@@ -27,6 +27,8 @@ import { CoachReviewDoc, type CoachReviewDocument } from "./coach-review.schema.
 
 /** Un análisis es una sola llamada con poco texto; el tope incluye los tokens de pensamiento. */
 const REVIEW_MAX_TOKENS = 2000;
+/** Intentos si la respuesta llega incompleta (a veces la IA se deja un campo, aunque sea obligatorio). */
+const REVIEW_ATTEMPTS = 2;
 /** Cuántas veces anteriores de la misma rutina se le pasan al entrenador, serie a serie. */
 const PREVIOUS_SESSIONS = 3;
 /** Un análisis que lleva más de esto «en marcha» se da por perdido (por ejemplo, si se reinició el servidor). */
@@ -35,6 +37,9 @@ const REVIEW_STALE_MS = 5 * 60 * 1000;
 const EMIT_REVIEW: Anthropic.Tool = {
   name: "emit_review",
   description: "Entrega tu opinión sobre el entreno y las mejoras para la próxima vez.",
+  // Modo estricto: la API obliga a que la respuesta cumpla el formulario. Sin él, `required` es solo una indicación y la
+  // IA puede dejarse campos (pasó el 2026-11-28 con la lista de mejoras).
+  strict: true,
   input_schema: {
     type: "object",
     properties: {
@@ -42,19 +47,20 @@ const EMIT_REVIEW: Anthropic.Tool = {
       comment: { type: "string", description: "Tu opinión en 2-4 frases." },
       suggestions: {
         type: "array",
-        maxItems: COACH_REVIEW_MAX_SUGGESTIONS,
         items: { type: "string" },
         description: "De 0 a 3 mejoras concretas para la próxima vez que haga esta rutina.",
       },
     },
     required: ["headline", "comment", "suggestions"],
+    additionalProperties: false,
   },
 };
 
 const reviewOutputSchema = z.object({
   headline: z.string().trim().min(1).max(160),
   comment: z.string().trim().min(1).max(1500),
-  suggestions: z.array(z.string().trim().min(1).max(300)).max(COACH_REVIEW_MAX_SUGGESTIONS),
+  // El modo estricto no admite `maxItems`: si llegan de más, se recortan.
+  suggestions: z.array(z.string().trim().min(1).max(300)).transform((list) => list.slice(0, COACH_REVIEW_MAX_SUGGESTIONS)),
 });
 
 const kg = (n: number) => String(n).replace(".", ",");
@@ -135,34 +141,7 @@ export class CoachReviewService {
             previous.map((s) => `${s.date.slice(0, 10)}:\n${formatSession(s, names)}`).join("\n\n"),
       ];
 
-      const response = await anthropic().messages.create({
-        model: MODEL,
-        max_tokens: REVIEW_MAX_TOKENS,
-        thinking: { type: "between_tools" },
-        output_config: { effort: "low" },
-        system: [
-          { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-          { type: "text", text: cardPrompt(card) },
-          { type: "text", text: REVIEW_PROMPT },
-        ],
-        tools: [EMIT_REVIEW],
-        messages: [{ role: "user", content: parts.join("\n\n") }],
-      });
-      // Control de coste: cada llamada guarda quién gastó cuántos tokens.
-      await this.usage.record(
-        userId,
-        MODEL,
-        {
-          inputTokens: response.usage.input_tokens,
-          outputTokens: response.usage.output_tokens,
-          cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
-          cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
-        },
-        response.stop_reason,
-      );
-
-      const block = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use" && b.name === "emit_review");
-      const output = reviewOutputSchema.parse(block?.input);
+      const output = await this.askReview(userId, card, parts.join("\n\n"));
 
       // El comentario queda también en la conversación: así se puede contestar al entrenador desde el chat.
       const message =
@@ -183,6 +162,52 @@ export class CoachReviewService {
     } catch (error) {
       this.logger.error(`El análisis del entreno falló: ${error instanceof Error ? error.message : String(error)}`);
       await this.model.updateOne({ _id: reviewId, status: "running" }, { $set: { status: "error" } }).catch(() => undefined);
+    }
+  }
+
+  /**
+   * Pide el análisis. Si la respuesta no cumple el formato se vuelve a pedir; en el último intento, una a la que solo le
+   * falte la lista de mejoras vale igual (sin mejoras): mejor el comentario que nada.
+   */
+  private async askReview(userId: string, card: string, content: string): Promise<z.infer<typeof reviewOutputSchema>> {
+    for (let attempt = 1; ; attempt++) {
+      const response = await anthropic().messages.create({
+        model: MODEL,
+        max_tokens: REVIEW_MAX_TOKENS,
+        thinking: { type: "between_tools" },
+        output_config: { effort: "low" },
+        system: [
+          { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
+          { type: "text", text: cardPrompt(card) },
+          { type: "text", text: REVIEW_PROMPT },
+        ],
+        tools: [EMIT_REVIEW],
+        messages: [{ role: "user", content }],
+      });
+      // Control de coste: cada llamada guarda quién gastó cuántos tokens.
+      await this.usage.record(
+        userId,
+        MODEL,
+        {
+          inputTokens: response.usage.input_tokens,
+          outputTokens: response.usage.output_tokens,
+          cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
+          cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
+        },
+        response.stop_reason,
+      );
+
+      const block = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use" && b.name === "emit_review");
+      const strict = reviewOutputSchema.safeParse(block?.input);
+      if (strict.success) return strict.data;
+
+      // En el registro solo van los campos que fallan, nunca el texto (son datos de salud).
+      const fields = strict.error.issues.map((i) => i.path.join(".") || "(respuesta)").join(", ");
+      this.logger.warn(`Análisis incompleto (intento ${attempt} de ${REVIEW_ATTEMPTS}, ${response.stop_reason}): ${fields}`);
+      if (attempt >= REVIEW_ATTEMPTS) {
+        const input = (block?.input ?? {}) as Record<string, unknown>;
+        return reviewOutputSchema.parse({ ...input, suggestions: input.suggestions ?? [] });
+      }
     }
   }
 
