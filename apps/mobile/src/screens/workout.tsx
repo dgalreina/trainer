@@ -102,7 +102,9 @@ export function WorkoutScreen() {
   const key = draftKey(id, rid);
 
   const [draft, setDraft] = useState<WorkoutDraft | null>(null);
+  // Lo último hecho de cada ejercicio: en cualquier rutina (para precargar) y solo en esta (para comparar).
   const [lastByExercise, setLast] = useState<Map<string, PerformedSet[]>>(new Map());
+  const [lastInRoutine, setLastInRoutine] = useState<Map<string, PerformedSet[]>>(new Map());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState<WorkoutSummary | null>(null);
@@ -121,19 +123,23 @@ export function WorkoutScreen() {
     loaded.current = true;
     (async () => {
       let last = new Map<string, PerformedSet[]>();
+      let inRoutine = new Map<string, PerformedSet[]>();
       try {
-        last = lastPerformed(await api.get<WorkoutSession[]>('/sessions?limit=30'));
+        const sessions = await api.get<WorkoutSession[]>('/sessions?limit=100');
+        last = lastPerformed(sessions);
+        inRoutine = lastPerformed(sessions.filter((s) => s.routineId === routine.id));
       } catch {
         // Sin historial no hay pistas ni precarga: el entreno se puede hacer igual.
       }
       setLast(last);
+      setLastInRoutine(inRoutine);
 
       const saved = parseDraft(await getItem(key));
       // Un entreno ya empezado se respeta; uno sin empezar se rehace si la rutina ha cambiado.
       const base =
         saved && (saved.startedAt !== null || saved.planSig === routineSignature(routine))
           ? saved
-          : buildDraft(id, routine, last);
+          : buildDraft(id, routine, inRoutine, last);
       setDraft(startAt !== null && base.startedAt === null ? { ...base, startedAt: startAt } : base);
     })();
   }, [routine, id, key]);
@@ -245,7 +251,13 @@ export function WorkoutScreen() {
       entries: d.entries.map((e, i) =>
         i !== entryIndex
           ? e
-          : { ...e, sets: e.sets.map((s, j) => (j === setIndex ? { ...s, [field]: text } : s)) },
+          : {
+              ...e,
+              sets: e.sets.map((s, j) =>
+                // Al cambiar el peso ya no es el prestado de otra rutina: se quita el «antes: × N».
+                j === setIndex ? { ...s, [field]: text, ...(field === 'weightKg' ? { fromReps: undefined } : {}) } : s,
+              ),
+            },
       ),
     }));
   }
@@ -476,7 +488,7 @@ export function WorkoutScreen() {
       {chainBlocks(draft.entries).map((block, blockIndex) => (
         <View key={blockIndex} style={block.length > 1 ? [styles.chain, { borderLeftColor: theme.primary }] : undefined}>
       {block.map(({ item: entry, index: entryIndex }, pos) => {
-        const last = lastByExercise.get(entry.exerciseId);
+        const last = lastInRoutine.get(entry.exerciseId);
         return (
           <View key={`${entry.exerciseId}-${entryIndex}`} style={block.length > 1 ? styles.chainItem : undefined}>
           <Card
@@ -574,6 +586,11 @@ export function WorkoutScreen() {
                   {delta !== null && (
                     <ThemedText type="small" themeColor="primaryText" style={styles.delta}>
                       {formatDelta(delta)} kg
+                    </ThemedText>
+                  )}
+                  {delta === null && set.fromReps !== undefined && (
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.delta}>
+                      antes: × {set.fromReps}
                     </ThemedText>
                   )}
                 </View>

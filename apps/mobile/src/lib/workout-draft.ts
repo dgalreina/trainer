@@ -16,6 +16,8 @@ export interface DraftSet {
   weightKg: string;
   /** Marcada como hecha: solo estas se guardan (salvo que no haya ninguna marcada). */
   done: boolean;
+  /** El peso viene de otra rutina y se hizo con estas repeticiones, distintas a las de ahora. Se quita al cambiar el peso. */
+  fromReps?: number;
 }
 
 export interface DraftEntry {
@@ -53,7 +55,8 @@ export interface WorkoutDraft {
 }
 
 /** Lo planeado de una rutina, en un texto comparable. */
-export const routineSignature = (routine: Routine) => JSON.stringify(routine.slots);
+// El número del principio es la versión de cómo se precargan los valores: al subirlo se rehacen los borradores sin empezar.
+export const routineSignature = (routine: Routine) => JSON.stringify([2, routine.slots]);
 
 export const draftKey = (trainingId: string, routineId: string) =>
   `trainer.draft.${trainingId}.${routineId}`;
@@ -62,7 +65,7 @@ const toText = (n?: number) => (n === undefined ? '' : String(n));
 
 /**
  * Última vez que se hizo cada ejercicio (sesiones de la más reciente a la más antigua).
- * Sirve para precargar pesos y para la pista "Última vez".
+ * Sirve para precargar pesos y marcar las diferencias.
  */
 export function lastPerformed(sessions: WorkoutSession[]): Map<string, PerformedSet[]> {
   const last = new Map<string, PerformedSet[]>();
@@ -74,11 +77,16 @@ export function lastPerformed(sessions: WorkoutSession[]): Map<string, Performed
   return last;
 }
 
-/** Entreno nuevo a partir de la rutina: el número de series es el planeado; los valores, los de la última vez y, sin historial, los planeados. */
+/**
+ * Entreno nuevo a partir de la rutina. Las series y repeticiones son SIEMPRE las de la rutina (son el objetivo). El peso es,
+ * por este orden: el de la última vez en esta misma rutina, el que traiga la rutina y, si no hay ninguno, el último usado
+ * en cualquier otra, como referencia. `inRoutine` y `anywhere` salen de `lastPerformed`.
+ */
 export function buildDraft(
   trainingId: string,
   routine: Routine,
-  last: Map<string, PerformedSet[]>,
+  inRoutine: Map<string, PerformedSet[]>,
+  anywhere: Map<string, PerformedSet[]>,
 ): WorkoutDraft {
   return {
     trainingId,
@@ -87,21 +95,32 @@ export function buildDraft(
     restEndsAt: null,
     planSig: routineSignature(routine),
     entries: routine.slots.map((slot, slotIndex) => {
-      const previous = last.get(slot.exerciseId) ?? [];
-      const planned = slot.sets.length > 0 ? slot.sets : previous;
+      const own = inRoutine.get(slot.exerciseId) ?? [];
+      const other = anywhere.get(slot.exerciseId) ?? [];
+      // Una rutina sin series para un ejercicio no marca objetivo: valen las de la última vez.
+      const planned: { reps?: number; weightKg?: number }[] =
+        slot.sets.length > 0 ? slot.sets : own.length > 0 ? own : other;
       return {
         exerciseId: slot.exerciseId,
         // Una superserie en el último ejercicio (datos antiguos) no tiene «siguiente»: es una serie normal.
         technique: slot.technique === 'ss' && slotIndex === routine.slots.length - 1 ? undefined : slot.technique,
         restSeconds: slot.restSeconds,
         notes: slot.notes,
-        sets: (planned.length > 0 ? planned : [{}]).map((set, i) => ({
-          // Lo de la última vez manda (así no sale marcada ninguna diferencia nada más abrir); lo planeado, solo si no hay historial.
+        sets: (planned.length > 0 ? planned : [{}]).map((set, i) => {
+          // Si hay más series que la otra vez, las de más toman como referencia la última que hubo.
+          const mine = own[i] ?? own[own.length - 1];
+          const elsewhere = other[i] ?? other[other.length - 1];
+          const known = mine?.weightKg ?? set.weightKg;
           // 0 repeticiones = «no anotadas»: se trata como si no hubiera dato.
-          reps: toText(previous[i]?.reps || set.reps),
-          weightKg: toText(previous[i]?.weightKg ?? set.weightKg),
-          done: false,
-        })),
+          const reps = set.reps || undefined;
+          const borrowed = known === undefined && elsewhere?.weightKg !== undefined;
+          return {
+            reps: toText(reps),
+            weightKg: toText(known ?? elsewhere?.weightKg),
+            done: false,
+            ...(borrowed && elsewhere.reps && elsewhere.reps !== reps ? { fromReps: elsewhere.reps } : {}),
+          };
+        }),
       };
     }),
   };
