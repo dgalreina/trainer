@@ -5,7 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { COACH_EDGE, COACH_ICON, useCoachIconBottom } from '@/components/coach/coach-layout';
 import { COACH_MARK } from '@/components/coach/coach-chat';
 import { CoachOrb } from '@/components/coach/coach-orb';
-import { FREEZE_ANIMATIONS_TEST } from '@/constants/freeze-test';
+import { useAppAwake } from '@/hooks/use-app-awake';
 import { useCoach } from '@/lib/coach';
 
 /**
@@ -17,11 +17,12 @@ export function CoachButton() {
   const { open, setOpen, expanded, excited } = useCoach();
   const bottom = useCoachIconBottom();
   const reduced = useReducedMotion();
+  const awake = useAppAwake();
   const breath = useRef(new Animated.Value(0)).current;
 
   // Respiración lenta (escala de 1 a 1,05): solo con el bocadillo cerrado y si el usuario no pide menos movimiento.
   useEffect(() => {
-    if (open || reduced || FREEZE_ANIMATIONS_TEST) {
+    if (open || reduced || !awake) {
       breath.setValue(0);
       return;
     }
@@ -33,7 +34,7 @@ export function CoachButton() {
     );
     loop.start();
     return () => loop.stop();
-  }, [open, reduced, breath]);
+  }, [open, reduced, awake, breath]);
 
   const scale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
 

@@ -11,8 +11,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { FREEZE_ANIMATIONS_TEST } from '@/constants/freeze-test';
 import type { ThemeColor } from '@/constants/theme';
+import { useAppAwake } from '@/hooks/use-app-awake';
 import { useTheme } from '@/hooks/use-theme';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -109,13 +109,14 @@ function DeformingLayer({ layer, excited, still }: { layer: Layer; excited: bool
  */
 export function CoachOrb({ size, excited = false }: { size: number; excited?: boolean }) {
   const reduced = useReducedMotion();
+  const awake = useAppAwake();
   const theme = useTheme();
   const glow = `glow${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <View pointerEvents="none" style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="-50 -50 100 100" style={StyleSheet.absoluteFill}>
         {LAYERS.map((layer, i) => (
-          <DeformingLayer key={i} layer={layer} excited={excited} still={reduced || FREEZE_ANIMATIONS_TEST} />
+          <DeformingLayer key={i} layer={layer} excited={excited} still={reduced || !awake} />
         ))}
         {/* Una lucecita blanca en el centro, por delante: si el fondo es de color, el centro se sigue viendo claro. */}
         <Defs>
