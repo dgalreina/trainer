@@ -4,6 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
+import { FREEZE_ANIMATIONS_TEST } from '@/constants/freeze-test';
 import type { ThemeColor } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
@@ -106,7 +107,7 @@ export function Waves({ height = 200, style }: { height?: number; style?: StyleP
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const reduceMotion = useReducedMotion();
   const focused = useIsFocused();
-  const time = useWaveTime(focused && !reduceMotion);
+  const time = useWaveTime(focused && !reduceMotion && !FREEZE_ANIMATIONS_TEST);
 
   return (
     <View pointerEvents="none" style={[styles.container, { height }, style]}>
