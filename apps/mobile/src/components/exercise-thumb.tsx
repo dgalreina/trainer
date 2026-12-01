@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { ExerciseMotion } from '@/components/exercise-motion';
@@ -17,13 +17,6 @@ const ZOOM_MAX = 420;
 const ZOOM_MARGIN = 120;
 /** Con al menos esta parte de la miniatura en pantalla, se mueve. */
 const VISIBLE_FRACTION = 0.5;
-/**
- * El fondo de los dibujos es casi blanco (de 246 a 253 sobre 255): se aclara lo justo para que quede blanco y no deje
- * sombra. (En la web el filtro va como texto: esta versión no entiende la forma de React Native.)
- */
-const WHITEN =
-  Platform.OS === 'web' ? ({ filter: 'brightness(1.05)' } as object) : { filter: [{ brightness: 1.05 }] };
-
 /** Si el elemento está en pantalla (web). En nativo siempre es verdadero. */
 function useOnScreen() {
   const ref = useRef<ComponentRef<typeof View>>(null);
@@ -46,9 +39,8 @@ function useOnScreen() {
 /**
  * El dibujo de un ejercicio en pequeño, moviéndose, para reconocerlo de un vistazo; al tocarlo se ve en grande. Solo se
  * mueven los que están en pantalla, y ninguno con la app en segundo plano (muchas animaciones seguidas pesan, y en el
- * iPhone dieron pantallas negras al volver a la app). Las ilustraciones tienen el fondo casi blanco: se mezclan en modo
- * «multiplicar» con el color de la tarjeta (`background`) y el recuadro desaparece. (Con el modo oscuro habrá que
- * revisarlo: multiplicado sobre oscuro no se vería.)
+ * iPhone dieron pantallas negras al volver a la app). Las ilustraciones son transparentes (ver
+ * `scripts/make-exercise-transparent.py`): se ven directamente sobre la tarjeta.
  */
 export function ExerciseThumb({
   name,
@@ -75,11 +67,8 @@ export function ExerciseThumb({
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`Ver en grande: ${name}`} onPress={() => setZoomed(true)}>
-        {/* El color va en la vista de fuera y la mezcla en la de dentro: así se mezcla siempre contra él. */}
-        <View ref={ref} style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}>
-          <View style={[styles.blend, WHITEN]}>
-            <ExerciseMotion frames={frames} animate={moving} />
-          </View>
+        <View ref={ref} style={styles.thumb}>
+          <ExerciseMotion frames={frames} animate={moving} />
         </View>
       </Pressable>
       {zoomed ? (
@@ -87,7 +76,7 @@ export function ExerciseThumb({
           {/* Tocar en cualquier sitio lo cierra. */}
           <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el dibujo" style={styles.backdrop} onPress={() => setZoomed(false)}>
             <View style={[styles.zoom, { backgroundColor: theme.background, maxWidth: Math.min(ZOOM_MAX, height - ZOOM_MARGIN) }]}>
-              <ExerciseMotion frames={frames} animate={awake && !reduced} style={WHITEN as ViewStyle} />
+              <ExerciseMotion frames={frames} animate={awake && !reduced} />
               <ThemedText type="smallBold" style={styles.zoomName}>
                 {name}
               </ThemedText>
@@ -101,7 +90,6 @@ export function ExerciseThumb({
 
 const styles = StyleSheet.create({
   thumb: { width: SIZE, height: SIZE },
-  blend: { width: SIZE, height: SIZE, mixBlendMode: 'multiply' },
   backdrop: {
     flex: 1,
     alignItems: 'center',

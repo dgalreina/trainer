@@ -19,7 +19,7 @@ export function ExerciseMotion({
   animate?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  // `position` va de 0 a frames.length - 1: la imagen k se funde sobre las anteriores entre k-1 y k.
+  // `position` va de 0 a frames.length - 1: cada entero es una posición del ejercicio.
   const position = useRef(new Animated.Value(0)).current;
   const last = frames.length - 1;
 
@@ -39,18 +39,33 @@ export function ExerciseMotion({
     return () => loop.stop();
   }, [animate, position, last]);
 
+  // Las ilustraciones son transparentes: no basta con poner una encima de otra, la anterior se vería a través. Al pasar
+  // de una a la siguiente, primero aparece entera la nueva (con la anterior aún puesta) y luego se va la anterior: así lo
+  // que no se mueve no parpadea.
+  const opacity = (k: number) => {
+    const from = k === 0 ? [] : [k - 1, k - 0.5];
+    const to = k === last ? [] : [k + 0.5, k + 1];
+    return position.interpolate({
+      inputRange: [...from, ...to],
+      outputRange: [...(k === 0 ? [] : [0, 1]), ...(k === last ? [] : [1, 0])],
+      extrapolate: 'clamp',
+    });
+  };
+
   return (
     <View style={[styles.box, style]}>
-      <Image source={frames[0]} style={styles.image} resizeMode="contain" />
-      {animate &&
-        frames.slice(1).map((frame, i) => (
+      {animate ? (
+        frames.map((frame, k) => (
           <Animated.Image
-            key={i}
+            key={k}
             source={frame}
-            style={[styles.image, styles.top, { opacity: position.interpolate({ inputRange: [i, i + 1], outputRange: [0, 1], extrapolate: 'clamp' }) }]}
+            style={[styles.image, k > 0 && styles.top, { opacity: opacity(k) }]}
             resizeMode="contain"
           />
-        ))}
+        ))
+      ) : (
+        <Image source={frames[0]} style={styles.image} resizeMode="contain" />
+      )}
     </View>
   );
 }
