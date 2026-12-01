@@ -9,6 +9,8 @@ import {
   TextInput,
   View,
   useWindowDimensions,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -21,7 +23,9 @@ import { FadingScroll } from '@/components/fading-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTypedText } from '@/hooks/use-typed-text';
 import { useCoach, type CoachMessage } from '@/lib/coach';
+import { tidyPartial } from '@/lib/rich-text';
 import { useDictation } from '@/lib/use-dictation';
 
 /** Preguntas para empezar, las que hará el usuario casi siempre. */
@@ -32,6 +36,14 @@ const SUGGESTIONS = [
   '¿Qué me recomiendas para crecer más?',
 ];
 
+/** Si la conversación crece de golpe más que esto (px) se baja con animación; lo que crece al escribirse, sin ella. */
+const SCROLL_ANIMATE_PX = 60;
+/** A menos de esto (px) del final se considera que se está abajo del todo y el chat sigue bajando solo. */
+const AT_END_PX = 24;
+/** Con subir más que esto (px) desde el final, el chat deja de bajar solo. */
+const LEFT_END_PX = 8;
+/** Tras cualquier movimiento hacia arriba el chat espera esto (ms) antes de volver a bajar solo. */
+const UP_PAUSE_MS = 250;
 /** Un toque más largo que esto (ms) cuenta como «mantener pulsado»: al soltar, el dictado se para. */
 const HOLD_MS = 450;
 /** Ancho máximo de la columna del chat a pantalla completa (en pantallas anchas queda centrada). */
@@ -85,11 +97,21 @@ function Bubble({
   message,
   onRequestChanges,
 }: {
-  message: Pick<CoachMessage, 'role' | 'text' | 'streaming' | 'error'> & { id?: string; proposal?: CoachMessage['proposal'] };
+  message: Pick<CoachMessage, 'role' | 'text' | 'streaming' | 'activity' | 'error'> & {
+    id?: string;
+    proposal?: CoachMessage['proposal'];
+  };
   onRequestChanges?: () => void;
 }) {
   const theme = useTheme();
   const mine = message.role === 'user';
+  // La respuesta del entrenador se va escribiendo; los avisos y lo del usuario salen de golpe.
+  // (El saludo es el único sin `id`: sale entero, aunque cambie al cargar el nombre.)
+  const { shown, typing } = useTypedText(message.text, mine || message.error || !message.id);
+  const unfinished = Boolean(message.streaming) || typing;
+  const body = unfinished ? tidyPartial(shown) : shown;
+  // Qué está consultando, cuando ya no queda texto por escribir.
+  const activity = message.streaming && !typing ? message.activity : undefined;
   return (
     <>
     <View style={[styles.row, mine ? styles.rowMine : styles.rowCoach]}>
@@ -103,13 +125,22 @@ function Bubble({
         {mine ? (
           <ThemedText>{message.text}</ThemedText>
         ) : (
-          // Las respuestas del entrenador llevan Markdown (negritas, listas): se pintan con formato.
-          <RichText text={message.text || (message.streaming ? '…' : '')} themeColor={message.error ? 'textSecondary' : undefined} />
+          <>
+            {/* Las respuestas del entrenador llevan Markdown (negritas, listas): se pintan con formato. */}
+            {body || !activity ? (
+              <RichText text={body || (unfinished ? '…' : '')} themeColor={message.error ? 'textSecondary' : undefined} />
+            ) : null}
+            {activity ? (
+              <ThemedText type="small" style={[{ color: theme.aiText }, body ? styles.activityBelow : null]}>
+                {activity}
+              </ThemedText>
+            ) : null}
+          </>
         )}
       </View>
     </View>
     {/* Si el entrenador propone un entrenamiento, debajo de su mensaje va la tarjeta para guardarlo o pedir cambios. */}
-    {!mine && message.proposal && message.id ? (
+    {!mine && message.proposal && message.id && !unfinished ? (
       <View style={[styles.row, styles.rowCoach]}>
         <ProposalCard
           messageId={message.id}
@@ -154,10 +185,50 @@ export function CoachChat() {
   });
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
+  // El chat baja solo según se escribe, salvo que el usuario haya subido a leer algo.
+  const atEnd = useRef(true);
+  const lastScrollY = useRef(0);
+  // Dónde estaba antes de empezar a subir, y cuándo subió por última vez: así también cuenta una subida muy lenta, píxel
+  // a píxel (sin la pausa, cada línea nueva la devolvería abajo antes de llegar a soltarse).
+  const lowestY = useRef(0);
+  const wentUpAt = useRef(0);
+  const touching = useRef(false);
+  const contentHeight = useRef(0);
+  function trackScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    const left = contentSize.height - layoutMeasurement.height - contentOffset.y;
+    const y = contentOffset.y;
+    // Subir con el final por debajo (si se encoge el contenido, la posición baja sola pero se sigue estando al final).
+    const goingUp = y < lastScrollY.current && left > 1;
+    if (goingUp) wentUpAt.current = Date.now();
+    if (atEnd.current) {
+      // Solo subir lo suelta: el desplazamiento automático siempre va hacia abajo.
+      if (!goingUp) lowestY.current = y;
+      else if (lowestY.current - y > LEFT_END_PX && left > LEFT_END_PX) atEnd.current = false;
+    } else if (y > lastScrollY.current && left < AT_END_PX) {
+      // Se vuelve a enganchar al bajar hasta el final.
+      atEnd.current = true;
+      lowestY.current = y;
+    }
+    lastScrollY.current = y;
+  }
+  function followEnd() {
+    atEnd.current = true;
+    lowestY.current = 0;
+    wentUpAt.current = 0;
+  }
+
   // La conversación ya está colocada en el último mensaje (hasta entonces se mantiene invisible, sin recorrido visible).
   const [positioned, setPositioned] = useState(false);
   useEffect(() => {
-    if (!open || !expanded) setPositioned(false);
+    if (open && expanded) return;
+    setPositioned(false);
+    atEnd.current = true;
+    touching.current = false;
+    lastScrollY.current = 0;
+    lowestY.current = 0;
+    wentUpAt.current = 0;
+    contentHeight.current = 0;
   }, [open, expanded]);
 
   // Aparece desde el icono: crece y se aclara (y se queda montado mientras se va, para poder animar la salida).
@@ -224,6 +295,7 @@ export function CoachChat() {
   function submit() {
     if (!draft.trim() || busy) return;
     dictation.stop();
+    followEnd();
     send(draft);
     setDraft('');
   }
@@ -307,8 +379,24 @@ export function CoachChat() {
               style={styles.messages}
               contentContainerStyle={[styles.messagesContent, { paddingTop: insets.top + HEADER_ORB + Spacing.three * 2 }]}
               keyboardShouldPersistTaps="handled"
-              onContentSizeChange={() => {
-                scroller.current?.scrollToEnd({ animated: positioned });
+              onScroll={trackScroll}
+              onTouchStart={() => {
+                touching.current = true;
+              }}
+              onTouchEnd={() => {
+                touching.current = false;
+              }}
+              onTouchCancel={() => {
+                touching.current = false;
+              }}
+              onContentSizeChange={(_, height) => {
+                const grown = height - contentHeight.current;
+                contentHeight.current = height;
+                // Con el dedo puesto no se mueve nada: se pelearía con el gesto.
+                const follow = atEnd.current && !touching.current && Date.now() - wentUpAt.current > UP_PAUSE_MS;
+                if (!positioned || follow) {
+                  scroller.current?.scrollToEnd({ animated: positioned && grown > SCROLL_ANIMATE_PX });
+                }
                 if (!positioned) requestAnimationFrame(() => setPositioned(true));
               }}>
               <Bubble message={{ role: 'coach', text: greeting }} />
@@ -318,7 +406,10 @@ export function CoachChat() {
                     <Pressable
                       key={text}
                       accessibilityRole="button"
-                      onPress={() => send(text)}
+                      onPress={() => {
+                        followEnd();
+                        send(text);
+                      }}
                       style={[styles.suggestion, { borderColor: theme.sky, backgroundColor: theme.background }]}>
                       <ThemedText type="small" style={{ color: theme.aiText }}>
                         {text}
@@ -444,6 +535,7 @@ const styles = StyleSheet.create({
   rowMine: { justifyContent: 'flex-end' },
   rowCoach: { justifyContent: 'flex-start' },
   bubble: { maxWidth: '88%', borderRadius: Radius.card, paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three },
+  activityBelow: { marginTop: Spacing.two },
   suggestions: { gap: Spacing.two, alignItems: 'flex-start' },
   suggestion: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   inputBox: {

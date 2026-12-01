@@ -27,8 +27,10 @@ export interface CoachMessage {
   id: string;
   role: 'user' | 'coach';
   text: string;
-  /** La respuesta aún está en camino. */
+  /** La respuesta aún está en camino (`text` es lo que lleva escrito). */
   streaming?: boolean;
+  /** Mientras está en camino: qué está consultando o preparando el entrenador. */
+  activity?: string;
   /** Un aviso (sin conexión, tope del mes...) en vez de una respuesta: no se manda a la IA como parte de la conversación. */
   error?: boolean;
   /** El entrenamiento que el entrenador propone en este mensaje (se enseña como tarjeta). */
@@ -36,10 +38,17 @@ export interface CoachMessage {
 }
 
 /** Cada cuánto se pregunta al servidor si ya hay respuesta, y cuánto se espera como máximo (ms). */
-const POLL_MS = 1500;
+const POLL_MS = 500;
+/** Tras varias respuestas sin novedades (por ejemplo, mientras prepara una propuesta) se pregunta más despacio (ms). */
+const POLL_IDLE_MS = 1200;
+const POLL_IDLE_AFTER = 4;
 const POLL_TIMEOUT_MS = 4 * 60 * 1000;
-/** Cuántos fallos de red seguidos se aguantan al preguntar por la respuesta. */
+/** Cuántos fallos de red seguidos se aguantan al preguntar por un análisis. */
 const POLL_MAX_FAILURES = 5;
+/** Cuánto se aguanta sin conseguir ninguna respuesta del servidor antes de rendirse en el chat (ms). */
+const POLL_OFFLINE_MS = 20 * 1000;
+/** Tras cada fallo se espera un poco más antes de volver a preguntar, hasta este máximo (ms). */
+const POLL_RETRY_MAX_MS = 3000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** El análisis de un entreno: cada cuánto se pregunta y cuánto se espera como máximo (ms). */
 const REVIEW_POLL_MS = 2000;
@@ -171,6 +180,8 @@ export function CoachProvider({ children }: { children: ReactNode }) {
     abort.current?.abort();
     abort.current = null;
     setBusy(false);
+    // La respuesta a medias desaparece al momento, sin esperar a la siguiente consulta.
+    setMessages((prev) => prev.filter((m) => !m.streaming));
   }, []);
 
   const setOpen = useCallback(
@@ -211,15 +222,39 @@ export function CoachProvider({ children }: { children: ReactNode }) {
           const startedAt = Date.now();
           let job: CoachJob = { status: 'running' };
           let failures = 0;
+          let unchanged = 0;
+          let seen = '';
+          let answeredAt = Date.now();
           while (job.status === 'running' && !controller.signal.aborted && Date.now() - startedAt < POLL_TIMEOUT_MS) {
-            await sleep(POLL_MS);
+            await sleep(
+              failures > 0
+                ? Math.min(POLL_RETRY_MAX_MS, POLL_MS * (failures + 1))
+                : unchanged >= POLL_IDLE_AFTER
+                  ? POLL_IDLE_MS
+                  : POLL_MS,
+            );
             if (controller.signal.aborted) break;
             try {
               job = await api.get<CoachJob>(`/coach/jobs/${jobId}`);
               failures = 0;
+              answeredAt = Date.now();
+              // Lo que lleva escrito, para ir enseñándolo.
+              if (job.status === 'running' && !controller.signal.aborted) {
+                const { partial = '', activity } = job;
+                const now = `${partial.length} ${activity ?? ''}`;
+                unchanged = now === seen ? unchanged + 1 : 0;
+                seen = now;
+                setMessages((prev) => {
+                  const current = prev.find((m) => m.id === reply.id);
+                  // Sin novedades no se repinta la conversación.
+                  if (!current || (current.text === partial && current.activity === activity)) return prev;
+                  return prev.map((m) => (m.id === reply.id ? { ...m, text: partial, activity } : m));
+                });
+              }
             } catch (e) {
               // Un fallo puntual de red no es el fin: el servidor sigue trabajando. Se rinde tras varios seguidos.
-              if (++failures >= POLL_MAX_FAILURES) throw e;
+              failures += 1;
+              if (Date.now() - answeredAt >= POLL_OFFLINE_MS) throw e;
             }
           }
           if (job.status === 'done') result = { text: job.reply ?? '', proposal: job.proposal };
@@ -237,7 +272,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === reply.id
-                ? { ...m, text: result.text, error: result.error, proposal: result.proposal, streaming: false }
+                ? { ...m, text: result.text, error: result.error, proposal: result.proposal, activity: undefined, streaming: false }
                 : m,
             ),
           );

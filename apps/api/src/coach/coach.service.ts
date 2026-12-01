@@ -9,11 +9,12 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import type { AiPlan, CoachJob, CoachMessage, CoachStoredMessage, CoachUsage } from "@trainer/shared";
-import { RateLimitError } from "@anthropic-ai/sdk";
+import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import type { AuthUser } from "../auth/current-user.decorator.js";
 import { SettingsService } from "../settings/settings.service.js";
 import { anthropic, MODEL } from "./anthropic.js";
 import { CoachContextService } from "./coach-context.service.js";
+import { activityFor, JobProgress } from "./coach-job-progress.js";
 import { CoachConversationService } from "./coach-conversation.service.js";
 import { CoachJobsService } from "./coach-jobs.service.js";
 import { CoachUsageService, estimateCostEur, monthKey } from "./coach-usage.service.js";
@@ -102,10 +103,13 @@ export class CoachService {
   }
 
   private async runJob(jobId: string, user: AuthUser, text: string): Promise<void> {
+    const progress = new JobProgress(({ partial, activity }) => this.jobs.progress(jobId, partial, activity));
     try {
-      const { reply, proposalId } = await this.chat(user, text);
+      const { reply, proposalId } = await this.chat(user, text, progress);
+      await progress.close();
       await this.jobs.complete(jobId, reply, proposalId);
     } catch (error) {
+      await progress.close();
       const { message, code } = describeError(error);
       if (!(error instanceof HttpException)) {
         this.logger.error(`El mensaje falló: ${error instanceof Error ? error.message : String(error)}`);
@@ -121,7 +125,9 @@ export class CoachService {
     if (job.status === "error") {
       return { status: "error", error: { message: job.errorMessage ?? "No he podido responder.", code: job.errorCode ?? undefined } };
     }
-    if (job.status === "running") return { status: "running" };
+    if (job.status === "running") {
+      return { status: "running", partial: job.partial ?? undefined, activity: job.activity ?? undefined };
+    }
     const proposal = job.proposalId ? (await this.proposals.views(userId, [job.proposalId])).get(job.proposalId) : undefined;
     return { status: "done", reply: job.reply ?? "", proposal };
   }
@@ -133,6 +139,7 @@ export class CoachService {
     }
     await this.conversation.clear(userId);
     await this.proposals.clearAll(userId);
+    await this.jobs.clearAll(userId);
   }
 
   /** La conversación guardada, con la tarjeta de propuesta (y su estado actual) en los mensajes que la llevan. */
@@ -148,13 +155,21 @@ export class CoachService {
    * entera. Si Claude necesita un dato concreto, pide una herramienta (`tool_use`): la ejecutamos con los datos del
    * usuario, le devolvemos el resultado y repetimos hasta que responde con texto (o se acaban las vueltas).
    */
-  private async chat(user: AuthUser, text: string): Promise<{ reply: string; proposalId: string | null }> {
+  private async chat(
+    user: AuthUser,
+    text: string,
+    progress: JobProgress,
+  ): Promise<{ reply: string; proposalId: string | null }> {
     const { userId } = user;
     const [card, past] = await Promise.all([this.context.buildCard(userId), this.conversation.history(userId)]);
     // Lo que se manda a Claude. Los pasos con herramientas viven solo aquí, en esta llamada: no se guardan en la conversación.
     const convo: Anthropic.MessageParam[] = trimHistory([...past, { role: "user", content: text }]);
 
-    let reply = "";
+    // Lo que escribe antes de consultar algo («Voy a mirar tus entrenos») también es parte de la respuesta: el usuario
+    // ya lo ha visto escribirse.
+    const preambles: string[] = [];
+    let answer = "";
+    let refused = false;
     let usedTools = false;
     let proposalId: string | null = null;
     let proposalKind: "training" | "diet" = "training";
@@ -162,19 +177,23 @@ export class CoachService {
       for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
         // Cada vuelta es una llamada que cuesta: el tope mensual se vuelve a comprobar (la primera ya lo hizo `startChat`).
         if (turn > 0) await this.assertQuota(user);
-        const response = await this.ask(userId, card, convo, turn === MAX_TOOL_TURNS - 1);
+        const response = await this.ask(userId, card, convo, turn === MAX_TOOL_TURNS - 1, progress);
         if (response.stop_reason !== "tool_use") {
-          reply = this.replyFrom(response);
+          answer = this.replyFrom(response);
+          refused = response.stop_reason === "refusal";
           break;
         }
 
         usedTools = true;
+        const preamble = this.textOf(response);
+        if (preamble) preambles.push(preamble);
         // Claude pide una o varias herramientas. Se ejecutan una tras otra (nunca en paralelo: una propuesta cuesta una
         // traducción) y todos los resultados vuelven en UN solo mensaje.
         convo.push({ role: "assistant", content: response.content });
         const results: Anthropic.ToolResultBlockParam[] = [];
         for (const block of response.content) {
           if (block.type !== "tool_use") continue;
+          progress.setActivity(activityFor(block.name));
           let content: unknown;
           if ((block.name === "proposeTraining" || block.name === "proposeDiet") && proposalId) {
             // Solo una propuesta por mensaje: la segunda no se prepara.
@@ -197,46 +216,52 @@ export class CoachService {
       this.logger.warn(`La respuesta falló tras preparar una propuesta: ${error instanceof Error ? error.message : String(error)}`);
     }
 
-    if (!reply && proposalId) {
-      reply =
+    if (!answer && proposalId) {
+      answer =
         proposalKind === "diet"
           ? "Te he preparado la dieta. Debajo tienes la tarjeta para guardarla o pedirme cambios."
           : "Te he preparado el entrenamiento. Debajo tienes la tarjeta para guardarlo o pedirme cambios.";
     }
     // Una respuesta vacía no se guarda: ensuciaría la conversación y el siguiente mensaje partiría de ella.
-    if (!reply) throw new ServiceUnavailableException("No he podido terminar la consulta. Inténtalo de nuevo.");
+    if (!answer) throw new ServiceUnavailableException("No he podido terminar la consulta. Inténtalo de nuevo.");
+    const reply = refused ? answer : [...preambles, answer].join("\n\n");
 
     await this.conversation.appendExchange(userId, text, reply, usedTools, proposalId);
     return { reply, proposalId };
   }
 
-  /** Una llamada a Claude: la ficha en el `system`, la conversación y las herramientas. Siempre se contabilizan los tokens. */
+  /**
+   * Una llamada a Claude, en streaming: la ficha en el `system`, la conversación y las herramientas. El texto se va
+   * anotando en `progress` según llega, y al empezar a usar una herramienta se dice cuál. Siempre se contabilizan los tokens.
+   */
   private async ask(
     userId: string,
     card: string,
     convo: Anthropic.MessageParam[],
     lastTurn: boolean,
+    progress: JobProgress,
   ): Promise<Anthropic.Message> {
+    const params: Anthropic.MessageStreamParams = {
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      // Un chat no necesita razonar a fondo: sin pensamiento extra y esfuerzo bajo (más rápido y barato). Los tokens
+      // de pensamiento cuentan contra max_tokens, así que dejarlos activos podría gastar la respuesta entera.
+      thinking: { type: "between_tools" },
+      output_config: { effort: "low" },
+      system: [
+        // Parte estable (se puede cachear: cambia solo cuando se edita el prompt)...
+        { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
+        // ...y la ficha, que cambia con los datos del usuario, después.
+        { type: "text", text: cardPrompt(card) },
+      ],
+      tools: TOOLS,
+      // En la última vuelta ya no se permiten más herramientas: tiene que contestar con lo que tenga.
+      ...(lastTurn ? { tool_choice: { type: "none" as const } } : {}),
+      messages: convo,
+    };
     let response: Anthropic.Message;
     try {
-      response = await anthropic().messages.create({
-        model: MODEL,
-        max_tokens: MAX_TOKENS,
-        // Un chat no necesita razonar a fondo: sin pensamiento extra y esfuerzo bajo (más rápido y barato). Los tokens
-        // de pensamiento cuentan contra max_tokens, así que dejarlos activos podría gastar la respuesta entera.
-        thinking: { type: "between_tools" },
-        output_config: { effort: "low" },
-        system: [
-          // Parte estable (se puede cachear: cambia solo cuando se edita el prompt)...
-          { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-          // ...y la ficha, que cambia con los datos del usuario, después.
-          { type: "text", text: cardPrompt(card) },
-        ],
-        tools: TOOLS,
-        // En la última vuelta ya no se permiten más herramientas: tiene que contestar con lo que tenga.
-        ...(lastTurn ? { tool_choice: { type: "none" as const } } : {}),
-        messages: convo,
-      });
+      response = await this.stream(userId, params, progress);
     } catch (error) {
       this.logger.error(`Anthropic falló: ${error instanceof Error ? error.message : String(error)}`);
       if (error instanceof RateLimitError) {
@@ -249,18 +274,58 @@ export class CoachService {
     }
 
     // Control de coste: cada llamada (también cada vuelta con herramientas) guarda quién gastó cuántos tokens.
-    await this.usage.record(
+    await this.recordUsage(userId, response.usage, response.stop_reason);
+    return response;
+  }
+
+  /**
+   * La respuesta en streaming. Los reintentos del SDK solo cubren el arranque: si el servicio falla ya empezada la
+   * respuesta y aún no se había escrito nada, se reintenta aquí una vez. Lo gastado en un intento fallido también cuenta.
+   */
+  private async stream(
+    userId: string,
+    params: Anthropic.MessageStreamParams,
+    progress: JobProgress,
+    retry = true,
+  ): Promise<Anthropic.Message> {
+    const stream = anthropic().messages.stream(params);
+    let wrote = false;
+    progress.startTurn();
+    stream.on("text", (delta) => {
+      wrote = true;
+      progress.addText(delta);
+    });
+    stream.on("streamEvent", (event) => {
+      if (event.type === "content_block_start" && event.content_block.type === "tool_use") {
+        progress.setActivity(activityFor(event.content_block.name));
+      }
+    });
+    try {
+      // El mensaje entero, igual que sin streaming (con las herramientas que pida y los tokens gastados).
+      return await stream.finalMessage();
+    } catch (error) {
+      const unfinished = stream.currentMessage;
+      if (unfinished) await this.recordUsage(userId, unfinished.usage, "error").catch(() => undefined);
+      // Un error que llega dentro del propio stream (por ejemplo, servicio saturado) no trae código HTTP.
+      if (retry && !wrote && error instanceof APIError && error.status === undefined) {
+        return this.stream(userId, params, progress, false);
+      }
+      throw error;
+    }
+  }
+
+  private recordUsage(userId: string, usage: Anthropic.Usage, stopReason: string | null): Promise<unknown> {
+    return this.usage.record(
       userId,
       MODEL,
       {
-        inputTokens: response.usage.input_tokens,
-        outputTokens: response.usage.output_tokens,
-        cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
-        cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
+        inputTokens: usage.input_tokens,
+        outputTokens: usage.output_tokens,
+        cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+        cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
       },
-      response.stop_reason,
+      stopReason,
     );
-    return response;
   }
 
   /** El texto de una respuesta que ya no pide herramientas. */
@@ -268,15 +333,20 @@ export class CoachService {
     if (response.stop_reason === "refusal") {
       return "Eso no te lo puedo responder. Pregúntame lo que quieras sobre tu entreno, tu dieta o tu progreso.";
     }
-    const answer = response.content
-      .filter((block): block is Anthropic.TextBlock => block.type === "text")
-      .map((block) => block.text)
-      .join("")
-      .trim();
+    const answer = this.textOf(response);
     // Sin texto (todo el tope se fue pensando): se devuelve vacío y `chat` avisa sin guardarlo.
     if (!answer) return "";
     // Si se cortó por el tope de tokens, que no acabe a media palabra sin avisar.
     return response.stop_reason === "max_tokens" ? `${answer}…` : answer;
+  }
+
+  /** El texto que lleva una respuesta (sin las peticiones de herramientas). */
+  private textOf(response: Anthropic.Message): string {
+    return response.content
+      .filter((block): block is Anthropic.TextBlock => block.type === "text")
+      .map((block) => block.text)
+      .join("")
+      .trim();
   }
 
   /** Lo que ha gastado el usuario este mes, frente a su tope. */

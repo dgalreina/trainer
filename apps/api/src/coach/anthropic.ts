@@ -11,5 +11,6 @@ export function anthropic(): Anthropic {
   if (!process.env.ANTHROPIC_API_KEY) {
     throw new ServiceUnavailableException("El entrenador no está disponible ahora mismo.");
   }
-  return (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }));
+  // Sin logs del SDK: si no entiende un trozo del stream, lo escribiría entero y puede llevar datos de salud.
+  return (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, logLevel: "off" }));
 }

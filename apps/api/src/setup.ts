@@ -7,5 +7,6 @@ export function configureApp(app: INestApplication): void {
     .split(",")
     .map((o) => o.trim());
 
-  app.enableCors({ origin: origins });
+  // `maxAge`: el navegador recuerda el permiso 10 minutos (el chat pregunta muy seguido mientras se contesta).
+  app.enableCors({ origin: origins, maxAge: 600 });
 }

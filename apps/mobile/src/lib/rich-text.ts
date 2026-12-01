@@ -30,6 +30,32 @@ export function parseInline(text: string): Inline[] {
   return out.length > 0 ? out : [{ text }];
 }
 
+/**
+ * Un texto a medio escribir → el mismo sin marcas colgando: una negrita sin cerrar se cierra (así ya se ve en negrita
+ * mientras se escribe) y una marca recién abierta o un «- » sin nada detrás no se enseñan todavía.
+ */
+export function tidyPartial(source: string): string {
+  const cut = source.lastIndexOf('\n') + 1;
+  const head = source.slice(0, cut);
+  let line = source.slice(cut).trimEnd();
+
+  if ((line.split('**').length - 1) % 2 === 1) {
+    if (line.endsWith('**')) line = line.slice(0, -2).trimEnd();
+    // «**texto*»: falta solo el último asterisco.
+    else line += line.endsWith('*') ? '*' : '**';
+  }
+  if ((line.split('`').length - 1) % 2 === 1) line = line.endsWith('`') ? line.slice(0, -1) : `${line}\``;
+  // Una cursiva sin cerrar: un asterisco que abre (no pegado a una letra o cifra por delante: «4*10» se deja) y que no
+  // forma parte de una marca completa.
+  const outside = line.replace(INLINE, (mark) => 'x'.repeat(mark.length));
+  const lone = outside.search(/(?<![\p{L}\p{N}*])\*(?![\s*])/u);
+  if (lone >= 0) line = line.slice(0, lone) + line.slice(lone + 1);
+  // El principio de una lista o de un título, aún sin texto.
+  if (/^\s*([-*•]|#{1,6}|\d{1,2}[.)])\s*$/.test(line)) line = '';
+
+  return (head + line).trimEnd();
+}
+
 /** Texto completo → bloques (párrafos, títulos, viñetas y listas numeradas). Las líneas en blanco separan párrafos. */
 export function parseBlocks(source: string): Block[] {
   const blocks: Block[] = [];

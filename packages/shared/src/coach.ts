@@ -41,7 +41,8 @@ export interface CoachReply {
 
 /**
  * El chat es asíncrono: una respuesta con herramientas o un entrenamiento tarda más de lo que aguanta el API Gateway
- * (30 s). La app envía el mensaje, recibe un `jobId` y pregunta cada poco hasta que está.
+ * (30 s). La app envía el mensaje, recibe un `jobId` y pregunta cada poco hasta que está. Mientras tanto recibe lo que
+ * lleva escrito (`partial`), así el texto va saliendo.
  */
 export interface CoachJobStarted {
   jobId: string;
@@ -49,6 +50,10 @@ export interface CoachJobStarted {
 export type CoachJobStatus = "running" | "done" | "error";
 export interface CoachJob {
   status: CoachJobStatus;
+  /** En marcha: lo que lleva escrito hasta ahora. */
+  partial?: string;
+  /** En marcha: qué está consultando o preparando («Mirando tus entrenos…»). */
+  activity?: string;
   reply?: string;
   proposal?: CoachProposal;
   error?: { message: string; code?: string };

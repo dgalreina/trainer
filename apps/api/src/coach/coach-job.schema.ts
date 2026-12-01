@@ -20,6 +20,13 @@ export class CoachJobDoc {
   @Prop({ type: String, default: null })
   proposalId!: string | null;
 
+  /** Mientras está en marcha: lo que lleva escrito y qué está consultando. Se borra al terminar. */
+  @Prop({ type: String, default: null })
+  partial!: string | null;
+
+  @Prop({ type: String, default: null })
+  activity!: string | null;
+
   @Prop({ type: String, default: null })
   errorMessage!: string | null;
 
