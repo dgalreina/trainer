@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Card } from '@/components/card';
 import { ExercisePicker } from '@/components/exercise-picker';
+import { ExerciseThumb } from '@/components/exercise-thumb';
 import { Button, Chip, ErrorText, LinkButton, NumberInput } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
 import { Screen } from '@/components/screen';
@@ -16,11 +17,12 @@ import { useTheme } from '@/hooks/use-theme';
 import { ReviewCard } from '@/components/coach/review-card';
 import { useCoach } from '@/lib/coach';
 import { SupersetMark } from '@/components/superset-mark';
-import { chainBlocks, chainLabels } from '@/lib/superset';
+import { chainBlocks } from '@/lib/superset';
 import { api } from '@/lib/api';
 import { beep, unlockAudio } from '@/lib/beep';
 import { confirmAction } from '@/lib/confirm';
 import { notifySessionsChanged, useSessionsVersion } from '@/lib/session-events';
+import { exerciseFrames } from '@/lib/exercise-images';
 import { useExercises } from '@/lib/exercises';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
 import { useTrainings } from '@/lib/trainings';
@@ -467,7 +469,6 @@ export function WorkoutScreen() {
     </View>
   );
 
-  const labels = chainLabels(draft.entries);
 
   return (
     <Screen title={title} subtitle={training.name} stacked fade onBack={goBack} footer={footer}>
@@ -487,14 +488,20 @@ export function WorkoutScreen() {
         <View key={blockIndex} style={block.length > 1 ? [styles.chain, { borderLeftColor: theme.primary }] : undefined}>
       {block.map(({ item: entry, index: entryIndex }, pos) => {
         const last = lastInRoutine.get(entry.exerciseId);
+        const exerciseName = byId.get(entry.exerciseId)?.name;
+        const frames = exerciseName ? exerciseFrames(exerciseName) : undefined;
         return (
           <View key={`${entry.exerciseId}-${entryIndex}`} style={block.length > 1 ? styles.chainItem : undefined}>
           <Card
             // Un ejercicio terminado se ve atenuado, como las rutinas hechas de «Hoy».
             style={[styles.exercise, (entry.finished || entry.skipped) && styles.finishedCard]}>
             <View style={styles.exerciseHeader}>
+              {/* El dibujo, por si no se recuerda qué ejercicio es (los creados por el usuario no tienen). */}
+              {exerciseName && frames ? (
+                <ExerciseThumb name={exerciseName} frames={frames} still={entry.finished || entry.skipped || picking} />
+              ) : null}
               <ThemedText type="smallBold" style={styles.exerciseTitle}>
-                {labels[entryIndex]}{'  '}{byId.get(entry.exerciseId)?.name ?? 'Ejercicio eliminado'}
+                {exerciseName ?? 'Ejercicio eliminado'}
               </ThemedText>
               {entry.finished ? (
                 <FinishedTick />
@@ -511,7 +518,7 @@ export function WorkoutScreen() {
                 </Pressable>
               )}
             </View>
-            {/* La superserie ya se ve en el bloque (filo, 1a/1b y marca «SUPERSERIE»). */}
+            {/* La superserie ya se ve en el bloque (filo y marca «SUPERSERIE»). */}
             {entry.technique && entry.technique !== 'ss' && (
               <ThemedText type="small" themeColor="primaryText">
                 {TECHNIQUE_LABELS[entry.technique]}
