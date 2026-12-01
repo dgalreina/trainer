@@ -1,6 +1,6 @@
 import { dayLabel, doneRoutineIds, type Routine, type WorkoutSession } from '@trainer/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -59,37 +59,37 @@ export function TodayScreen() {
   const { byId } = useExercises();
 
   // Rutinas hechas en el ciclo en curso (ver `doneRoutineIds`): salen de los entrenos terminados del entrenamiento actual.
-  // Se vuelven a pedir al entrar y cuando se guarda, edita o borra un entreno.
+  // Se vuelven a pedir cuando se guarda, edita o borra un entreno. Ojo: con `useEffect`, no `useFocusEffect`. Las pestañas
+  // están todas montadas a la vez y pasar de una a otra no cuenta como «entrar»: un entreno borrado en el calendario
+  // seguía saliendo aquí como hecho.
   const sessionsVersion = useSessionsVersion();
   const [done, setDone] = useState<Set<string>>(new Set());
   const resetAt = settings.routinesResetAt;
   // Todas las rutinas hechas: se avisa, pero los tics no se quitan solos.
   const allDone = !!activeTraining && activeTraining.routines.length > 0 && done.size === activeTraining.routines.length;
-  useFocusEffect(
-    useCallback(() => {
-      if (!activeTraining || activeTraining.routines.length === 0) {
-        setDone(new Set());
-        return;
-      }
-      let cancelled = false;
-      // Un entreno empezado antes del reinicio y terminado después también cuenta: se piden desde un día antes.
-      const from = resetAt
-        ? new Date(Date.parse(resetAt) - 24 * 3_600_000).toISOString()
-        : startOfDay(activeTraining.startDate).toISOString();
-      api
-        .get<WorkoutSession[]>(`/sessions?limit=100&from=${encodeURIComponent(from)}`)
-        .then((sessions) => {
-          if (cancelled) return;
-          const mine = sessions.filter((s) => s.trainingId === activeTraining.id);
-          setDone(doneRoutineIds(activeTraining.routines.map((r) => r.id), mine, resetAt));
-        })
-        // Sin conexión se dejan las marcas que había: no se desmarca nada por un fallo de red.
-        .catch(() => {});
-      return () => {
-        cancelled = true;
-      };
-    }, [activeTraining, resetAt, sessionsVersion]),
-  );
+  useEffect(() => {
+    if (!activeTraining || activeTraining.routines.length === 0) {
+      setDone(new Set());
+      return;
+    }
+    let cancelled = false;
+    // Un entreno empezado antes del reinicio y terminado después también cuenta: se piden desde un día antes.
+    const from = resetAt
+      ? new Date(Date.parse(resetAt) - 24 * 3_600_000).toISOString()
+      : startOfDay(activeTraining.startDate).toISOString();
+    api
+      .get<WorkoutSession[]>(`/sessions?limit=100&from=${encodeURIComponent(from)}`)
+      .then((sessions) => {
+        if (cancelled) return;
+        const mine = sessions.filter((s) => s.trainingId === activeTraining.id);
+        setDone(doneRoutineIds(activeTraining.routines.map((r) => r.id), mine, resetAt));
+      })
+      // Sin conexión se dejan las marcas que había: no se desmarca nada por un fallo de red.
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTraining, resetAt, sessionsVersion]);
 
   const openWorkout = (trainingId: string, routineId: string) =>
     router.push({ pathname: '/entreno/[id]/[rid]', params: { id: trainingId, rid: routineId } });
