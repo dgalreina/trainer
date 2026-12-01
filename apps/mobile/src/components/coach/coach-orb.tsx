@@ -66,10 +66,12 @@ function shapePath(radius: number, harmonics: readonly Harmonic[], t: number): s
   return `${d}Z`;
 }
 
-/** Cuánto más deprisa se deforman cuando el entrenador está «excitado»: se le acaba de pulsar o está respondiendo. */
+/** Cuánto más deprisa se deforman cuando se le acaba de pulsar. */
 const EXCITED_SPEEDUP = 7;
+/** Y cuando está pensando: tiene que notarse a simple vista. */
+const THINKING_SPEEDUP = 22;
 
-function DeformingLayer({ layer, excited, still }: { layer: Layer; excited: boolean; still: boolean }) {
+function DeformingLayer({ layer, speed, still }: { layer: Layer; speed: number; still: boolean }) {
   const theme = useTheme();
   const gradient = `fade${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const time = useSharedValue(0);
@@ -80,10 +82,10 @@ function DeformingLayer({ layer, excited, still }: { layer: Layer; excited: bool
       return;
     }
     // Se sigue desde el punto actual: al cambiar de velocidad la forma no salta.
-    const duration = layer.period / (excited ? EXCITED_SPEEDUP : 1);
+    const duration = layer.period / speed;
     time.value = withRepeat(withTiming(time.value + TAU, { duration, easing: Easing.linear }), -1);
     return () => cancelAnimation(time);
-  }, [excited, still, layer.period, time]);
+  }, [speed, still, layer.period, time]);
 
   const props = useAnimatedProps(() => ({ d: shapePath(layer.radius, layer.harmonics, time.value) }));
   const color = theme[layer.color];
@@ -105,18 +107,20 @@ function DeformingLayer({ layer, excited, still }: { layer: Layer; excited: bool
 /**
  * El icono del entrenador: unos círculos translúcidos (azul, verde azulado y un amarillo verdoso muy suave), uno encima de otro, cuyos bordes
  * se deforman con suavidad como ondas y se cruzan y mezclan. Sin fondo, salvo una lucecita blanca en el centro. Sale del salmón de la app a propósito: es la IA.
- * En reposo se deforma despacio; con `excited` (se acaba de pulsar o está respondiendo), más deprisa. Con «reducir movimiento» se queda quieto.
+ * En reposo se deforma despacio; con `excited` (se acaba de pulsar), más deprisa; con `thinking` (contestando o revisando
+ * un entreno), mucho más. Con «reducir movimiento» se queda quieto.
  */
-export function CoachOrb({ size, excited = false }: { size: number; excited?: boolean }) {
+export function CoachOrb({ size, excited = false, thinking = false }: { size: number; excited?: boolean; thinking?: boolean }) {
   const reduced = useReducedMotion();
   const awake = useAppAwake();
   const theme = useTheme();
   const glow = `glow${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const speed = thinking ? THINKING_SPEEDUP : excited ? EXCITED_SPEEDUP : 1;
   return (
     <View pointerEvents="none" style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="-50 -50 100 100" style={StyleSheet.absoluteFill}>
         {LAYERS.map((layer, i) => (
-          <DeformingLayer key={i} layer={layer} excited={excited} still={reduced || !awake} />
+          <DeformingLayer key={i} layer={layer} speed={speed} still={reduced || !awake} />
         ))}
         {/* Una lucecita blanca en el centro, por delante: si el fondo es de color, el centro se sigue viendo claro. */}
         <Defs>

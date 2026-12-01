@@ -31,6 +31,8 @@ export interface CoachMessage {
   streaming?: boolean;
   /** Mientras está en camino: qué está consultando o preparando el entrenador. */
   activity?: string;
+  /** El hueco de un entreno que se está revisando («Parar» no lo quita: no es una respuesta del chat). */
+  review?: boolean;
   /** Un aviso (sin conexión, tope del mes...) en vez de una respuesta: no se manda a la IA como parte de la conversación. */
   error?: boolean;
   /** El entrenamiento que el entrenador propone en este mensaje (se enseña como tarjeta). */
@@ -53,6 +55,22 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** El análisis de un entreno: cada cuánto se pregunta y cuánto se espera como máximo (ms). */
 const REVIEW_POLL_MS = 2000;
 const REVIEW_TIMEOUT_MS = 3 * 60 * 1000;
+/** Lo que dice al momento, mientras revisa el entreno (texto fijo: sale sin esperar a la IA y no cuesta nada). */
+const REVIEW_WAIT_PHRASES = [
+  '¡Buen entrenamiento! Voy a echarle un vistazo',
+  '¡Entreno hecho! Déjame revisarlo',
+  '¡Bien trabajado! Voy a ver cómo ha ido',
+];
+const REVIEW_FAILED = 'No he podido revisarlo esta vez.';
+/** Se ha dejado de esperar (sin cobertura, o tarda demasiado): puede que el análisis sí termine en el servidor. */
+const REVIEW_UNSEEN = 'No he podido recibir la revisión. Si ha terminado, la verás al volver a abrir la app.';
+
+/** Lo que dice el entrenador en el bocadillo cuando habla él primero. */
+export interface CoachNudge {
+  text: string;
+  /** Aún está pensando: se enseña con puntos animados. */
+  thinking?: boolean;
+}
 
 
 interface CoachValue {
@@ -73,8 +91,10 @@ interface CoachValue {
   greeting: string;
   /** Hay una respuesta en curso. */
   busy: boolean;
-  /** El icono está «excitado»: se acaba de pulsar (unos segundos) o hay una respuesta en curso. */
+  /** El icono está «excitado»: se acaba de pulsar (unos segundos) o está pensando. */
   excited: boolean;
+  /** Está pensando: contestando en el chat o revisando un entreno. El icono va mucho más deprisa. */
+  thinking: boolean;
   send: (text: string) => void;
   /** Cambia la propuesta de un mensaje (por ejemplo, al guardarla o descartarla). */
   updateProposal: (messageId: string, proposal: CoachProposal) => void;
@@ -85,7 +105,7 @@ interface CoachValue {
   /** Lo que ha gastado de IA este mes (null hasta que se pide). */
   usage: CoachUsage | null;
   /** Lo que dice el entrenador en el saludo pequeño cuando habla primero (null = el saludo de siempre). */
-  nudge: string | null;
+  nudge: CoachNudge | null;
   /**
    * El usuario acaba de guardar un entreno: el entrenador lo analiza en segundo plano y, al acabar, habla él primero
    * (saludo pequeño junto al icono). Sin IA en el plan o sin cuota no pasa nada, ni se muestra ningún error.
@@ -113,8 +133,16 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   const [messages, setMessages] = useState<CoachMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [usage, setUsage] = useState<CoachUsage | null>(null);
-  const [nudge, setNudge] = useState<string | null>(null);
+  const [nudge, setNudge] = useState<CoachNudge | null>(null);
+  // Cuántos entrenos está revisando ahora mismo.
+  const [reviewing, setReviewing] = useState(0);
   const openRef = useRef(false);
+  const expandedRef = useRef(false);
+  useEffect(() => {
+    expandedRef.current = expanded;
+  }, [expanded]);
+  // Cambia al cerrar sesión: lo que estuviera esperando un análisis ya no enseña nada.
+  const sessionRef = useRef(0);
   const abort = useRef<AbortController | null>(null);
   const [poked, setPoked] = useState(false);
   const pokeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,9 +156,11 @@ export function CoachProvider({ children }: { children: ReactNode }) {
     if (status === 'signedIn') return;
     abort.current?.abort();
     abort.current = null;
+    sessionRef.current += 1;
     setMessages([]);
     setUsage(null);
     setNudge(null);
+    setReviewing(0);
     setOpenState(false);
     setExpanded(false);
     setBusy(false);
@@ -181,7 +211,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
     abort.current = null;
     setBusy(false);
     // La respuesta a medias desaparece al momento, sin esperar a la siguiente consulta.
-    setMessages((prev) => prev.filter((m) => !m.streaming));
+    setMessages((prev) => prev.filter((m) => !m.streaming || m.review));
   }, []);
 
   const setOpen = useCallback(
@@ -290,40 +320,78 @@ export function CoachProvider({ children }: { children: ReactNode }) {
     [refreshUsage],
   );
 
+  // El entrenador habla él primero: saludo pequeño junto al icono, sin quitarle el chat de las manos a quien ya está en él.
+  const speak = useCallback(
+    (next: CoachNudge) => {
+      if (openRef.current && expandedRef.current) return;
+      setNudge(next);
+      setOpen(true, { greeting: true });
+    },
+    [setOpen],
+  );
+
   const reviewSession = useCallback(
     (sessionId: string) => {
+      const mine = sessionRef.current;
       void (async () => {
+        let reviewId: string;
         try {
-          const { reviewId } = await api.post<CoachReviewStarted>('/coach/reviews', { sessionId });
-          const startedAt = Date.now();
-          let failures = 0;
-          while (Date.now() - startedAt < REVIEW_TIMEOUT_MS) {
-            await sleep(REVIEW_POLL_MS);
-            try {
-              const job = await api.get<CoachReviewJob>(`/coach/reviews/${reviewId}`);
-              failures = 0;
-              if (job.status === 'error') return;
-              if (job.status === 'done') {
-                // El mensaje ya está en la conversación del servidor: aquí se añade para verlo sin recargar.
-                if (job.message) setMessages((prev) => [...prev, { id: newId(), role: 'coach', text: job.message ?? '' }]);
-                // Habla él primero, pero sin quitarle el chat de las manos a quien ya está hablando con él.
-                if (!openRef.current) {
-                  setNudge(job.headline ?? null);
-                  setOpen(true, { greeting: true });
-                }
-                void refreshUsage();
-                return;
-              }
-            } catch {
-              if (++failures >= POLL_MAX_FAILURES) return;
-            }
-          }
+          // El servidor contesta enseguida y analiza en segundo plano. Plan sin IA, sin cuota o sin conexión: el entreno
+          // ya está guardado y no se dice nada (todavía no se ha prometido ningún análisis).
+          ({ reviewId } = await api.post<CoachReviewStarted>('/coach/reviews', { sessionId }));
         } catch {
-          // Plan sin IA, sin cuota o sin conexión: el entreno ya está guardado y no hay nada que contar.
+          return;
         }
+        if (sessionRef.current !== mine) return;
+        // Mientras analiza: lo dice al momento, el icono se pone a pensar y en el chat queda el hueco de la respuesta.
+        const pendingId = newId();
+        setReviewing((n) => n + 1);
+        setMessages((prev) => [
+          ...prev,
+          { id: pendingId, role: 'coach', text: '', streaming: true, review: true, activity: 'Revisando tu entreno…' },
+        ]);
+        speak({ text: REVIEW_WAIT_PHRASES[Math.floor(Math.random() * REVIEW_WAIT_PHRASES.length)], thinking: true });
+
+        let result: string | null = null;
+        let failed = false;
+        const startedAt = Date.now();
+        let answeredAt = startedAt;
+        let last = false;
+        while (!last) {
+          await sleep(REVIEW_POLL_MS);
+          if (sessionRef.current !== mine) return;
+          // Agotado el tiempo (por ejemplo, el móvil bloqueado un buen rato) se pregunta una última vez.
+          last = Date.now() - startedAt >= REVIEW_TIMEOUT_MS;
+          try {
+            const job = await api.get<CoachReviewJob>(`/coach/reviews/${reviewId}`);
+            answeredAt = Date.now();
+            if (job.status === 'error') {
+              failed = true;
+              break;
+            }
+            if (job.status === 'done') {
+              result = job.message ?? null;
+              failed = result === null;
+              break;
+            }
+          } catch {
+            // Un corte no es un fallo del análisis: se aguanta un rato sin respuesta del servidor.
+            if (Date.now() - answeredAt >= POLL_OFFLINE_MS) break;
+          }
+        }
+        if (sessionRef.current !== mine) return;
+        setReviewing((n) => Math.max(0, n - 1));
+        const outcome = result ?? (failed ? REVIEW_FAILED : REVIEW_UNSEEN);
+        // La respuesta va al final de la conversación (en el servidor también queda ahí).
+        setMessages((prev) => [
+          ...prev.filter((m) => m.id !== pendingId),
+          { id: newId(), role: 'coach', text: outcome, error: result === null },
+        ]);
+        speak({ text: outcome });
+        void refreshUsage();
       })();
     },
-    [setOpen, refreshUsage],
+    [speak, refreshUsage],
   );
 
   const updateProposal = useCallback((messageId: string, proposal: CoachProposal) => {
@@ -333,9 +401,13 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   const clearConversation = useCallback(async () => {
     stop();
     await api.delete('/coach/messages');
+    // Los análisis en marcha se han borrado con ella: se deja de esperarlos.
+    sessionRef.current += 1;
+    setReviewing(0);
+    setNudge(null);
     setMessages([]);
-    setExpanded(false);
-  }, [stop]);
+    setOpen(false);
+  }, [stop, setOpen]);
 
   const value = useMemo<CoachValue>(
     () => ({
@@ -346,7 +418,8 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       messages,
       greeting,
       busy,
-      excited: busy || poked,
+      excited: busy || reviewing > 0 || poked,
+      thinking: busy || reviewing > 0,
       send,
       updateProposal,
       stop,
@@ -356,7 +429,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       reviewSession,
       refreshUsage,
     }),
-    [open, setOpen, expanded, messages, greeting, busy, poked, send, updateProposal, stop, clearConversation, usage, nudge, reviewSession, refreshUsage],
+    [open, setOpen, expanded, messages, greeting, busy, reviewing, poked, send, updateProposal, stop, clearConversation, usage, nudge, reviewSession, refreshUsage],
   );
   return <CoachContext.Provider value={value}>{children}</CoachContext.Provider>;
 }

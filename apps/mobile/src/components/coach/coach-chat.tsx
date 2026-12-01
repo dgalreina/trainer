@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { COACH_EDGE, COACH_ICON, useCoachIconBottom, useKeyboardInset } from '@/components/coach/coach-layout';
+import { CoachNudgeText } from '@/components/coach/coach-nudge';
 import { CoachOrb } from '@/components/coach/coach-orb';
 import { ProposalCard } from '@/components/coach/proposal-card';
 import { RichText } from '@/components/coach/rich-text';
@@ -164,7 +165,9 @@ function Bubble({
  * centra. Todo lo de la IA es azulado y verdoso, no salmón. Escape o la ✕ lo cierran; con el teclado, sube con él.
  */
 export function CoachChat() {
-  const { open, setOpen, expanded, setExpanded, messages, greeting, nudge, busy, excited, send, stop } = useCoach();
+  const { open, setOpen, expanded, setExpanded, messages, greeting, nudge, busy, excited, thinking, send, stop } = useCoach();
+  // Alto del bocadillo: si es más alto que el icono, la colita se queda abajo, a su altura.
+  const [bubbleHeight, setBubbleHeight] = useState(0);
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -369,20 +372,29 @@ export function CoachChat() {
           ]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Abrir el chat"
+            accessibilityLabel={nudge ? `${nudge.text}. Abrir el chat` : 'Abrir el chat'}
             onPress={() => setExpanded(true)}
+            onLayout={(e) => setBubbleHeight(e.nativeEvent.layout.height)}
             style={[
               styles.card,
               styles.greeting,
               { maxWidth: width - COACH_EDGE * 2 - COACH_ICON - COACH_GREETING_GAP, backgroundColor: theme.background, borderColor: theme.skySoft },
             ]}>
-            <ThemedText numberOfLines={nudge ? 3 : 2} style={styles.greetingText}>
-              {nudge ?? greeting}
-            </ThemedText>
+            {nudge ? (
+              <CoachNudgeText key={nudge.text} nudge={nudge} textStyle={styles.greetingText} />
+            ) : (
+              <ThemedText numberOfLines={2} style={styles.greetingText}>
+                {greeting}
+              </ThemedText>
+            )}
             {/* La colita, a la derecha y a media altura, apuntando al icono. */}
             <View
               pointerEvents="none"
-              style={[styles.sideTail, { backgroundColor: theme.background, borderColor: theme.skySoft }]}
+              style={[
+                styles.sideTail,
+                bubbleHeight > COACH_ICON && styles.sideTailLow,
+                { backgroundColor: theme.background, borderColor: theme.skySoft },
+              ]}
             />
           </Pressable>
         </Animated.View>
@@ -404,7 +416,7 @@ export function CoachChat() {
             <View pointerEvents="box-none" style={[styles.header, { top: insets.top }]}>
               {/* La orbe es el botón de cerrar: lleva una X dentro para que se entienda. */}
               <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el chat" onPress={() => setOpen(false)} hitSlop={8}>
-                <CoachOrb size={HEADER_ORB} excited={excited || busy} />
+                <CoachOrb size={HEADER_ORB} excited={excited} thinking={thinking} />
                 <View pointerEvents="none" style={styles.orbX}>
                   <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
                     <Path d="M6 6l12 12M18 6L6 18" stroke={theme.aiText} strokeOpacity={0.7} strokeWidth={2.2} strokeLinecap="round" />
@@ -546,7 +558,8 @@ const styles = StyleSheet.create({
     ...({ boxShadow: '0 8px 28px rgba(0, 0, 0, 0.18)' } as object),
   },
   // Fila de la altura del icono, para que el saludo quede centrado con él.
-  greetingRow: { position: 'absolute', zIndex: 49, height: COACH_ICON, justifyContent: 'center', alignItems: 'flex-end' },
+  // (Un bocadillo de varias líneas la hace crecer hacia arriba.)
+  greetingRow: { position: 'absolute', zIndex: 49, minHeight: COACH_ICON, justifyContent: 'center', alignItems: 'flex-end' },
   greeting: {
     position: 'relative',
     flexDirection: 'row',
@@ -566,6 +579,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     transform: [{ rotate: '45deg' }],
   },
+  sideTailLow: { top: 'auto', marginTop: 0, bottom: COACH_ICON / 2 - TAIL / 2 },
   // El contenedor se ajusta al contenido y solo encoge si no cabe (el bocadillo tiene un alto máximo).
   // Un margen arriba: la conversación no toca el borde de la pantalla (la parte de arriba de lo que se desplaza se corta ahí).
   // Un hueco debajo para que el texto no quede pegado al cuadro de escritura al hacer scroll.

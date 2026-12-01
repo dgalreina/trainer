@@ -8,35 +8,40 @@ import { CoachOrb } from '@/components/coach/coach-orb';
 import { useAppAwake } from '@/hooks/use-app-awake';
 import { useCoach } from '@/lib/coach';
 
+/** Medio latido (ms) y cuánto crece, en reposo y pensando. */
+const BREATH = { ms: 2800, scale: 1.05 };
+const PULSE = { ms: 380, scale: 1.16 };
+
 /**
  * El icono del entrenador: flotante abajo a la derecha, por encima de todas las pantallas. En reposo está tranquilo
  * (respira muy despacio y sus ondas se deforman con suavidad); al pulsarlo se excita unos segundos y sale el bocadillo.
+ * Mientras piensa, late deprisa.
  * Pulsarlo con el bocadillo abierto lo cierra. Siempre está en el mismo sitio, en todas las pantallas.
  */
 export function CoachButton() {
-  const { open, setOpen, expanded, excited } = useCoach();
+  const { open, setOpen, expanded, excited, thinking } = useCoach();
   const bottom = useCoachIconBottom();
   const reduced = useReducedMotion();
   const awake = useAppAwake();
   const breath = useRef(new Animated.Value(0)).current;
 
-  // Respiración lenta (escala de 1 a 1,05): solo con el bocadillo cerrado y si el usuario no pide menos movimiento.
+  // Respiración lenta con el bocadillo cerrado; pensando, un latido rápido (también con el bocadillo a la vista). Nada si
+  // el usuario pide menos movimiento.
+  const beat = thinking ? PULSE : BREATH;
   useEffect(() => {
-    if (open || reduced || !awake) {
+    if ((open && (expanded || !thinking)) || reduced || !awake) {
       breath.setValue(0);
       return;
     }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breath, { toValue: 1, duration: 2800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(breath, { toValue: 0, duration: 2800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
+    const move = (toValue: number, duration: number) =>
+      Animated.timing(breath, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
+    // Antes del ritmo nuevo vuelve con suavidad a su tamaño: si no, pegaría un salto.
+    const loop = Animated.sequence([move(0, 180), Animated.loop(Animated.sequence([move(1, beat.ms), move(0, beat.ms)]))]);
     loop.start();
     return () => loop.stop();
-  }, [open, reduced, awake, breath]);
+  }, [open, expanded, thinking, reduced, awake, beat, breath]);
 
-  const scale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
+  const scale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, beat.scale] });
 
   // Con el chat a pantalla completa la orbe vive en su cabecera: el icono flotante se va.
   if (open && expanded) return null;
@@ -48,7 +53,7 @@ export function CoachButton() {
         accessibilityLabel={open ? 'Cerrar el chat con tu entrenador' : 'Hablar con tu entrenador'}
         onPress={() => setOpen(!open)}
         style={styles.button}>
-        <CoachOrb size={COACH_ICON} excited={excited} />
+        <CoachOrb size={COACH_ICON} excited={excited} thinking={thinking} />
       </Pressable>
     </Animated.View>
   );
