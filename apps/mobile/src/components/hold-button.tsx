@@ -15,7 +15,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Cuánto hay que mantener pulsado (ms). */
-const HOLD_MS = 1000;
+const HOLD_MS = 2000;
 /** Cuánto tarda la barra en volver si se suelta antes (ms). */
 const RELEASE_MS = 180;
 /** Si el dedo se mueve más que esto (px), era un gesto para desplazar la pantalla: se cancela. */
