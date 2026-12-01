@@ -17,7 +17,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 
 import { COACH_EDGE, COACH_ICON, useCoachIconBottom, useKeyboardInset } from '@/components/coach/coach-layout';
 import { CoachNudgeText } from '@/components/coach/coach-nudge';
-import { CoachOrb } from '@/components/coach/coach-orb';
+import { ThinkingDots } from '@/components/coach/thinking-dots';
 import { ProposalCard } from '@/components/coach/proposal-card';
 import { RichText } from '@/components/coach/rich-text';
 import { FadingScroll } from '@/components/fading-scroll';
@@ -55,8 +55,9 @@ const CHAT_MAX_WIDTH = 720;
 /** Alto mínimo y máximo (unas 6 líneas) del cuadro de texto. */
 const INPUT_MIN_HEIGHT = 36;
 const INPUT_MAX_HEIGHT = 140;
-/** Tamaño de la orbe de la cabecera. */
-const HEADER_ORB = 48;
+/** Alto de la cabecera (lo que se deja libre arriba) y tamaño del botón de cerrar. */
+const HEADER_HEIGHT = 48;
+const CLOSE_SIZE = 40;
 /** Ancho máximo del saludo pequeño. */
 const GREETING_MAX_WIDTH = 300;
 /** Marca (solo web) para reconocer que un toque cae dentro del bocadillo o del icono y no cuenta como «fuera». */
@@ -131,13 +132,20 @@ function Bubble({
         ) : (
           <>
             {/* Las respuestas del entrenador llevan Markdown (negritas, listas): se pintan con formato. */}
-            {body || !activity ? (
-              <RichText text={body || (unfinished ? '…' : '')} themeColor={message.error ? 'textSecondary' : undefined} />
-            ) : null}
+            {body ? <RichText text={body} themeColor={message.error ? 'textSecondary' : undefined} /> : null}
             {activity ? (
-              <ThemedText type="small" style={[{ color: theme.aiText }, body ? styles.activityBelow : null]}>
-                {activity}
-              </ThemedText>
+              <View style={[styles.waiting, body ? styles.activityBelow : null]}>
+                <ThemedText type="small" style={{ color: theme.aiText }}>
+                  {activity.replace(/…$/, '')}
+                </ThemedText>
+                <ThinkingDots />
+              </View>
+            ) : !body && unfinished ? (
+              <View style={styles.waiting}>
+                <View style={styles.waitingDots}>
+                  <ThinkingDots />
+                </View>
+              </View>
             ) : null}
           </>
         )}
@@ -414,14 +422,16 @@ export function CoachChat() {
           <View style={styles.column}>
             {/* La cabecera flota sobre la conversación: los mensajes se ven hasta el borde de arriba de la pantalla. */}
             <View pointerEvents="box-none" style={[styles.header, { top: insets.top }]}>
-              {/* La orbe es el botón de cerrar: lleva una X dentro para que se entienda. */}
-              <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el chat" onPress={() => setOpen(false)} hitSlop={8}>
-                <CoachOrb size={HEADER_ORB} excited={excited} thinking={thinking} />
-                <View pointerEvents="none" style={styles.orbX}>
-                  <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-                    <Path d="M6 6l12 12M18 6L6 18" stroke={theme.aiText} strokeOpacity={0.7} strokeWidth={2.2} strokeLinecap="round" />
-                  </Svg>
-                </View>
+              {/* Solo la ✕, sobre un círculo para que se vea aunque pase texto por debajo. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar el chat"
+                onPress={() => setOpen(false)}
+                hitSlop={8}
+                style={[styles.close, { backgroundColor: theme.skySoft }]}>
+                <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+                  <Path d="M6 6l12 12M18 6L6 18" stroke={theme.aiText} strokeWidth={2.4} strokeLinecap="round" />
+                </Svg>
               </Pressable>
             </View>
 
@@ -433,7 +443,7 @@ export function CoachChat() {
               scrollRef={scroller}
               containerStyle={[styles.messagesBox, { opacity: positioned ? 1 : 0 }]}
               style={styles.messages}
-              contentContainerStyle={[styles.messagesContent, { paddingTop: insets.top + HEADER_ORB + Spacing.three * 2 }]}
+              contentContainerStyle={[styles.messagesContent, { paddingTop: insets.top + HEADER_HEIGHT + Spacing.three * 2 }]}
               keyboardShouldPersistTaps="handled"
               onScroll={trackScroll}
               onTouchStart={() => {
@@ -548,8 +558,11 @@ const styles = StyleSheet.create({
   full: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 49 },
   // La columna del chat: ocupa todo el ancho y, en pantallas anchas, se centra.
   column: { flex: 1, width: '100%', maxWidth: CHAT_MAX_WIDTH, alignSelf: 'center' },
-  header: { position: 'absolute', left: 0, right: 0, zIndex: 2, height: HEADER_ORB + Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: Spacing.three },
-  orbX: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  header: { position: 'absolute', left: 0, right: 0, zIndex: 2, height: HEADER_HEIGHT + Spacing.three, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: Spacing.three },
+  close: { width: CLOSE_SIZE, height: CLOSE_SIZE, borderRadius: CLOSE_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
+  // Los puntos solos, en el hueco de la respuesta; con aviso, a su lado.
+  waiting: { flexDirection: 'row', alignItems: 'center', minHeight: 22 },
+  waitingDots: { marginLeft: -8 },
   card: {
     position: 'absolute',
     zIndex: 49,

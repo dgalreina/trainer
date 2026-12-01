@@ -1,19 +1,16 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useState } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { ThinkingDots } from '@/components/coach/thinking-dots';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useAppAwake } from '@/hooks/use-app-awake';
 import { useTheme } from '@/hooks/use-theme';
 import type { CoachNudge } from '@/lib/coach';
 import { parseBlocks } from '@/lib/rich-text';
 
 /** Líneas que enseña como mucho el bocadillo. */
 const MAX_LINES = 3;
-/** Cada cuánto avanzan los puntos de «pensando» (ms). */
-const DOT_MS = 320;
 
 /** El Markdown del entrenador como texto corrido, sin marcas. */
 const plain = (text: string) =>
@@ -21,28 +18,6 @@ const plain = (text: string) =>
     .map((block) => block.inline.map((run) => run.text).join(''))
     .join(' ')
     .replace(/\s+/g, ' ');
-
-/** Tres puntos que se van encendiendo: se está pensando. */
-function Dots() {
-  const theme = useTheme();
-  const reduced = useReducedMotion();
-  const awake = useAppAwake();
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    if (reduced || !awake) return;
-    const timer = setInterval(() => setStep((n) => (n + 1) % 3), DOT_MS);
-    return () => clearInterval(timer);
-  }, [reduced, awake]);
-  return (
-    <Text accessibilityLabel="Pensando">
-      {[0, 1, 2].map((i) => (
-        <Text key={i} style={{ color: theme.aiText, opacity: reduced || i === step ? 1 : 0.25 }}>
-          {' ●'}
-        </Text>
-      ))}
-    </Text>
-  );
-}
 
 /**
  * Lo que dice el entrenador en el bocadillo cuando habla él primero. Mientras piensa, el texto lleva unos puntos animados.
@@ -59,7 +34,7 @@ export function CoachNudgeText({ nudge, textStyle }: { nudge: CoachNudge; textSt
     return (
       <ThemedText style={[textStyle, styles.shrink]}>
         {nudge.text}
-        <Dots />
+        <ThinkingDots />
       </ThemedText>
     );
   }
