@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Vibration,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+/** Cuánto hay que mantener pulsado (ms). */
+const HOLD_MS = 1000;
+/** Cuánto tarda la barra en volver si se suelta antes (ms). */
+const RELEASE_MS = 180;
+/** Si el dedo se mueve más que esto (px), era un gesto para desplazar la pantalla: se cancela. */
+const MOVE_CANCEL_PX = 12;
+/** Cuánto se queda a la vista el aviso de «Mantén pulsado» (ms). */
+const HINT_MS = 1800;
+
+/**
+ * Un botón que hay que mantener pulsado: una barra lo va rellenando y, al llenarse, hace la acción (sin esperar a que se
+ * suelte). Sustituye a las ventanas de «¿Seguro?»: evita los toques sin querer sin interrumpir. Si se suelta antes, la
+ * barra vuelve y el botón dice que hay que mantenerlo pulsado.
+ */
+export function HoldButton({
+  title,
+  hint,
+  onConfirm,
+  loading,
+}: {
+  title: string;
+  /** Lo que dice el botón al soltar antes de tiempo: «Mantén pulsado para finalizar». */
+  hint: string;
+  onConfirm: () => void;
+  loading?: boolean;
+}) {
+  const theme = useTheme();
+  const progress = useRef(new Animated.Value(0)).current;
+  const [showHint, setShowHint] = useState(false);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Hay una pulsación en marcha (ni completada ni cancelada).
+  const holding = useRef(false);
+  const start = useRef({ x: 0, y: 0 });
+
+  useEffect(
+    () => () => {
+      holding.current = false;
+      progress.stopAnimation();
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+    },
+    [progress],
+  );
+
+  function clearHint() {
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    hintTimer.current = null;
+    setShowHint(false);
+  }
+
+  function empty() {
+    Animated.timing(progress, { toValue: 0, duration: RELEASE_MS, useNativeDriver: false }).start();
+  }
+
+  function begin(e: GestureResponderEvent) {
+    if (loading) return;
+    clearHint();
+    holding.current = true;
+    start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+    progress.setValue(0);
+    Animated.timing(progress, { toValue: 1, duration: HOLD_MS, easing: Easing.linear, useNativeDriver: false }).start(
+      ({ finished }) => {
+        if (!finished || !holding.current) return;
+        holding.current = false;
+        // Solo vibra en Android: Safari no lo permite (en la app nativa irá con expo-haptics).
+        Vibration.vibrate(30);
+        progress.setValue(0);
+        onConfirm();
+      },
+    );
+  }
+
+  function release() {
+    if (!holding.current) return;
+    holding.current = false;
+    empty();
+    setShowHint(true);
+    hintTimer.current = setTimeout(() => setShowHint(false), HINT_MS);
+  }
+
+  function move(e: GestureResponderEvent) {
+    if (!holding.current) return;
+    // En la web este aviso trae el evento del navegador, sin normalizar: la posición está en `touches`.
+    const touch = (e.nativeEvent as unknown as { touches?: { pageX: number; pageY: number }[] }).touches?.[0];
+    const { pageX, pageY } = touch ?? e.nativeEvent;
+    if (Math.hypot(pageX - start.current.x, pageY - start.current.y) > MOVE_CANCEL_PX) cancel();
+  }
+
+  // Cancelada sin querer pulsar (se estaba desplazando la pantalla): sin aviso.
+  function cancel() {
+    if (!holding.current) return;
+    holding.current = false;
+    empty();
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="Mantén pulsado"
+      disabled={loading}
+      onPressIn={begin}
+      onPressOut={release}
+      onTouchMove={move}
+      onTouchCancel={cancel}
+      // Sin esto, mantener pulsado abre el menú del navegador (Android) y corta la pulsación.
+      {...({ onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault() } as object)}
+      style={[styles.button, { backgroundColor: theme.primarySoft, borderColor: theme.primary }]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.fill,
+          { backgroundColor: theme.primary, width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) },
+        ]}
+      />
+      <View pointerEvents="none">
+        {loading ? (
+          <ActivityIndicator color={theme.onPrimary} />
+        ) : (
+          // Cifras de ancho fijo: el tiempo de «Finalizar · 12:34» no hace bailar el texto cada segundo.
+          <ThemedText type="smallBold" style={{ color: theme.onPrimary, fontVariant: ['tabular-nums'] }}>
+            {showHint ? hint : title}
+          </ThemedText>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    borderRadius: Radius.control,
+    borderWidth: 1.5,
+    paddingVertical: Spacing.three - 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+    overflow: 'hidden',
+  },
+  fill: { position: 'absolute', top: 0, bottom: 0, left: 0 },
+});

@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Card } from '@/components/card';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Button, Chip, ErrorText, LinkButton, NumberInput } from '@/components/form';
+import { HoldButton } from '@/components/hold-button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { COACH_COLUMN } from '@/components/coach/coach-layout';
@@ -319,10 +320,7 @@ export function WorkoutScreen() {
       return setError('No hay nada que guardar: escribe el peso o las repeticiones de lo que has hecho, o marca alguna serie.');
     }
 
-    // Un toque sin querer no debe cerrar el entreno: se pide confirmación antes de guardarlo.
-    const ok = await confirmAction('Finalizar entreno', '¿Has terminado? Se guardará en tu calendario.', 'Finalizar', false);
-    if (!ok) return;
-
+    // (Un toque sin querer no cierra el entreno: el botón hay que mantenerlo pulsado.)
     setSaving(true);
     try {
       const saved = await api.post<WorkoutSession>('/sessions', result.payload);
@@ -700,7 +698,12 @@ export function WorkoutScreen() {
       {draft.startedAt !== null ? (
         <View style={{ gap: Spacing.two }}>
           <ErrorText message={error} />
-          <Button title={`Finalizar · ${formatClock((now - draft.startedAt) / 1000)}`} onPress={finish} loading={saving} />
+          <HoldButton
+            title={`Finalizar · ${formatClock((now - draft.startedAt) / 1000)}`}
+            hint="Mantén pulsado para finalizar"
+            onConfirm={finish}
+            loading={saving}
+          />
         </View>
       ) : (
         <ErrorText message={error} />
