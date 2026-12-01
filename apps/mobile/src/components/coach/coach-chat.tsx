@@ -36,8 +36,11 @@ const SUGGESTIONS = [
   '¿Qué me recomiendas para crecer más?',
 ];
 
-/** Si la conversación crece de golpe más que esto (px) se baja con animación; lo que crece al escribirse, sin ella. */
-const SCROLL_ANIMATE_PX = 60;
+/**
+ * Con qué suavidad se desliza hasta el final (ms): en cada fotograma se recorre una parte de lo que falta, así un renglón
+ * nuevo no hace saltar toda la pantalla.
+ */
+const GLIDE_MS = 130;
 /** A menos de esto (px) del final se considera que se está abajo del todo y el chat sigue bajando solo. */
 const AT_END_PX = 24;
 /** Con subir más que esto (px) desde el final, el chat deja de bajar solo. */
@@ -107,7 +110,7 @@ function Bubble({
   const mine = message.role === 'user';
   // La respuesta del entrenador se va escribiendo; los avisos y lo del usuario salen de golpe.
   // (El saludo es el único sin `id`: sale entero, aunque cambie al cargar el nombre.)
-  const { shown, typing } = useTypedText(message.text, mine || message.error || !message.id);
+  const { shown, typing } = useTypedText(message.text, mine || message.error || !message.id, message.streaming);
   const unfinished = Boolean(message.streaming) || typing;
   const body = unfinished ? tidyPartial(shown) : shown;
   // Qué está consultando, cuando ya no queda texto por escribir.
@@ -193,7 +196,6 @@ export function CoachChat() {
   const lowestY = useRef(0);
   const wentUpAt = useRef(0);
   const touching = useRef(false);
-  const contentHeight = useRef(0);
   function trackScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
     const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
     const left = contentSize.height - layoutMeasurement.height - contentOffset.y;
@@ -212,6 +214,48 @@ export function CoachChat() {
     }
     lastScrollY.current = y;
   }
+  const glideFrame = useRef<number | null>(null);
+  function stopGlide() {
+    if (glideFrame.current !== null) cancelAnimationFrame(glideFrame.current);
+    glideFrame.current = null;
+  }
+  useEffect(() => stopGlide, []);
+
+  /** Si el chat puede moverse solo: abajo del todo, sin el dedo puesto y sin acabar de subir. */
+  const canFollow = () => atEnd.current && !touching.current && Date.now() - wentUpAt.current > UP_PAUSE_MS;
+
+  // Web: se desliza hasta el final fotograma a fotograma. (En nativo se usa el desplazamiento del sistema.)
+  function glideToEnd() {
+    if (Platform.OS !== 'web') {
+      scroller.current?.scrollToEnd({ animated: true });
+      return;
+    }
+    if (glideFrame.current !== null) return;
+    let last = performance.now();
+    // Dónde la dejó el fotograma anterior.
+    let leftAt: number | null = null;
+    const step = (now: number) => {
+      glideFrame.current = null;
+      const node = (scroller.current as unknown as { getScrollableNode?: () => HTMLElement } | null)?.getScrollableNode?.();
+      if (!node || !canFollow()) return;
+      const left = node.scrollHeight - node.clientHeight - node.scrollTop;
+      if (left < 1) return;
+      // Si está más arriba de donde se dejó, la está subiendo el usuario: este deslizamiento le taparía el gesto, porque
+      // los avisos de scroll solo verían la suma de los dos movimientos.
+      if (leftAt !== null && node.scrollTop < leftAt - 0.5) {
+        wentUpAt.current = Date.now();
+        return;
+      }
+      const part = 1 - Math.exp(-Math.min(64, Math.max(0, now - last)) / GLIDE_MS);
+      last = now;
+      // Al menos 1 px: iOS redondea la posición y con menos no avanzaría.
+      node.scrollTop += Math.max(1, Math.round(left * part));
+      leftAt = node.scrollTop;
+      glideFrame.current = requestAnimationFrame(step);
+    };
+    glideFrame.current = requestAnimationFrame(step);
+  }
+
   function followEnd() {
     atEnd.current = true;
     lowestY.current = 0;
@@ -222,13 +266,13 @@ export function CoachChat() {
   const [positioned, setPositioned] = useState(false);
   useEffect(() => {
     if (open && expanded) return;
+    stopGlide();
     setPositioned(false);
     atEnd.current = true;
     touching.current = false;
     lastScrollY.current = 0;
     lowestY.current = 0;
     wentUpAt.current = 0;
-    contentHeight.current = 0;
   }, [open, expanded]);
 
   // Aparece desde el icono: crece y se aclara (y se queda montado mientras se va, para poder animar la salida).
@@ -389,15 +433,12 @@ export function CoachChat() {
               onTouchCancel={() => {
                 touching.current = false;
               }}
-              onContentSizeChange={(_, height) => {
-                const grown = height - contentHeight.current;
-                contentHeight.current = height;
-                // Con el dedo puesto no se mueve nada: se pelearía con el gesto.
-                const follow = atEnd.current && !touching.current && Date.now() - wentUpAt.current > UP_PAUSE_MS;
-                if (!positioned || follow) {
-                  scroller.current?.scrollToEnd({ animated: positioned && grown > SCROLL_ANIMATE_PX });
-                }
-                if (!positioned) requestAnimationFrame(() => setPositioned(true));
+              onContentSizeChange={() => {
+                // Al abrir sale ya en el último mensaje; después, se desliza (con el dedo puesto no se mueve nada).
+                if (!positioned) {
+                  scroller.current?.scrollToEnd({ animated: false });
+                  requestAnimationFrame(() => setPositioned(true));
+                } else if (canFollow()) glideToEnd();
               }}>
               <Bubble message={{ role: 'coach', text: greeting }} />
               {messages.length === 0 ? (
@@ -530,7 +571,8 @@ const styles = StyleSheet.create({
   // Un hueco debajo para que el texto no quede pegado al cuadro de escritura al hacer scroll.
   messagesBox: { flex: 1, marginTop: Spacing.three, marginBottom: Spacing.three },
   messages: { flex: 1 },
-  messagesContent: { padding: Spacing.three, gap: Spacing.two },
+  // El hueco de abajo deja sitio para que un renglón nuevo se vea entero mientras la conversación se desliza hacia él.
+  messagesContent: { padding: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.two },
   row: { flexDirection: 'row' },
   rowMine: { justifyContent: 'flex-end' },
   rowCoach: { justifyContent: 'flex-start' },
