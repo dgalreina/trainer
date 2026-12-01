@@ -68,6 +68,24 @@ export class CoachUsageService {
     };
   }
 
+  /** Lo gastado entre todos cada mes (UTC), solo los meses con alguna llamada, del más antiguo al más reciente. */
+  async totalsByMonth(): Promise<(UsageTotals & { month: string })[]> {
+    const rows = await this.model.aggregate<UsageTotals & { _id: string }>([
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },
+          calls: { $sum: 1 },
+          inputTokens: { $sum: "$inputTokens" },
+          outputTokens: { $sum: "$outputTokens" },
+          cacheReadTokens: { $sum: "$cacheReadTokens" },
+          cacheWriteTokens: { $sum: "$cacheWriteTokens" },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+    return rows.map(({ _id, ...rest }) => ({ month: _id, ...rest }));
+  }
+
   /** Lo gastado por cada usuario en un mes, con la última llamada. Solo números: nunca texto. */
   async monthByUser(month = monthKey(new Date())): Promise<(UsageTotals & { userId: string; lastUsedAt: Date })[]> {
     const { from, to } = monthRange(month);

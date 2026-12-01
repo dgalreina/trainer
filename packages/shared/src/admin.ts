@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AI_PLANS, type AiPlan } from "./coach";
 
-/** Un usuario en el panel de administración: quién es y cuánta IA ha gastado este mes. Nunca incluye sus datos de salud ni sus conversaciones. */
+/** Un usuario en el panel de administración: quién es y cuánta IA ha gastado en el mes consultado. Nunca incluye sus datos de salud ni sus conversaciones. */
 export interface AdminUser {
   userId: string;
   email: string | null;
@@ -20,13 +20,27 @@ export interface AdminUser {
   signedUpAt: string | null;
 }
 
+/** Lo gastado entre todos en un mes. */
+export interface AdminMonth {
+  /** "AAAA-MM" (UTC). */
+  month: string;
+  calls: number;
+  totalTokens: number;
+  costEur: number;
+}
+
 export interface AdminOverview {
-  /** "AAAA-MM". */
+  /** El mes consultado, "AAAA-MM". */
   month: string;
   totals: { users: number; calls: number; totalTokens: number; costEur: number };
-  /** De más a menos gasto. */
+  /** De más a menos gasto. En el mes actual salen todos; en uno pasado, solo quien usó la IA entonces. */
   users: AdminUser[];
+  /** Todos los meses desde el primero con gasto hasta el actual, del más reciente al más antiguo. */
+  months: AdminMonth[];
 }
+
+/** El parámetro `?month=` del panel. */
+export const adminMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes no válido");
 
 export const adminPlanSchema = z.object({ plan: z.enum(AI_PLANS) });
 export type AdminPlanUpdate = z.infer<typeof adminPlanSchema>;

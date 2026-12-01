@@ -4,6 +4,7 @@ import {
   type AdminPlanUpdate,
   type AppSuggestion,
   type SuggestionStatusUpdate,
+  adminMonthSchema,
   adminPlanSchema,
   suggestionStatusSchema,
 } from "@trainer/shared";
@@ -16,10 +17,10 @@ import { AdminService } from "./admin.service.js";
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
-  /** Todos los usuarios con su gasto de IA del mes. */
+  /** Los usuarios con su gasto de IA de un mes (`?month=AAAA-MM`; sin él, el actual) y el total de cada mes. */
   @Get("users")
-  users(): Promise<AdminOverview> {
-    return this.admin.overview();
+  users(@Query("month", new ZodPipe(adminMonthSchema.optional())) month?: string): Promise<AdminOverview> {
+    return this.admin.overview(month);
   }
 
   /** Lo que la IA quiso hacer y la app no pudo representar (`?resolved=1` para las ya resueltas). */

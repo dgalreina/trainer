@@ -6,8 +6,8 @@ import {
   type AppSuggestion,
   type SuggestionStatus,
 } from '@trainer/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Chip, Field } from '@/components/form';
@@ -28,9 +28,55 @@ function monthLabel(month: string): string {
   return new Date(year, m - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
 }
 
-function UserCard({ user, onPlan }: { user: AdminUser; onPlan: (plan: AiPlan) => void }) {
+const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Una flecha para pasar de mes; apagada si no hay más por ese lado. */
+function MonthArrow({ label, symbol, onPress }: { label: string; symbol: string; onPress?: () => void }) {
   const theme = useTheme();
-  const share = user.capTokens > 0 ? Math.min(1, user.totalTokens / user.capTokens) : 0;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={!onPress}
+      onPress={onPress}
+      hitSlop={8}
+      style={[styles.arrow, { backgroundColor: theme.backgroundSelected }, !onPress && styles.off]}>
+      <ThemedText type="smallBold">{symbol}</ThemedText>
+    </Pressable>
+  );
+}
+
+/** El gasto de cada mes, para compararlos de un vistazo; tocar uno lo abre. */
+function MonthHistory({ data, onSelect }: { data: AdminOverview; onSelect: (month: string) => void }) {
+  const theme = useTheme();
+  return (
+    <Card>
+      <ThemedText type="smallBold">Por meses</ThemedText>
+      {data.months.map((m) => (
+        <Pressable
+          key={m.month}
+          accessibilityRole="button"
+          accessibilityState={{ selected: m.month === data.month }}
+          onPress={() => onSelect(m.month)}
+          style={[styles.monthRow, m.month === data.month && { backgroundColor: theme.backgroundSelected }]}>
+          <View style={styles.header}>
+            <ThemedText type="small">{capitalize(monthLabel(m.month))}</ThemedText>
+            <ThemedText type="smallBold">{euros(m.costEur)}</ThemedText>
+          </View>
+          <ThemedText type="small" themeColor="textSecondary">
+            {number(m.totalTokens)} tokens · {number(m.calls)} {m.calls === 1 ? 'llamada' : 'llamadas'}
+          </ThemedText>
+        </Pressable>
+      ))}
+    </Card>
+  );
+}
+
+/** `past`: un mes ya cerrado. No se guarda qué plan tenía cada uno entonces: ni tope ni botones de plan. */
+function UserCard({ user, past, onPlan }: { user: AdminUser; past: boolean; onPlan: (plan: AiPlan) => void }) {
+  const theme = useTheme();
+  const cap = past ? 0 : user.capTokens;
+  const share = cap > 0 ? Math.min(1, user.totalTokens / cap) : 0;
   return (
     <Card>
       <View style={styles.header}>
@@ -49,14 +95,14 @@ function UserCard({ user, onPlan }: { user: AdminUser; onPlan: (plan: AiPlan) =>
         ) : null}
       </View>
 
-      {user.capTokens > 0 ? (
+      {cap > 0 ? (
         <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
           <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: share >= 1 ? theme.amber : theme.teal }]} />
         </View>
       ) : null}
       <ThemedText type="small">
         {number(user.totalTokens)}
-        {user.capTokens > 0 ? ` de ${number(user.capTokens)}` : ''} tokens · {user.calls}{' '}
+        {cap > 0 ? ` de ${number(cap)}` : ''} tokens · {user.calls}{' '}
         {user.calls === 1 ? 'llamada' : 'llamadas'} · {euros(user.costEur)}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
@@ -66,7 +112,7 @@ function UserCard({ user, onPlan }: { user: AdminUser; onPlan: (plan: AiPlan) =>
       </ThemedText>
 
       {/* A un administrador no se le cambia el plan: siempre es Pro. */}
-      {user.isAdmin ? null : (
+      {user.isAdmin || past ? null : (
         <View style={styles.plans}>
           {AI_PLANS.map((plan) => (
             <Chip key={plan} compact label={PLAN_LABEL[plan]} active={user.plan === plan} onPress={() => onPlan(plan)} />
@@ -165,32 +211,46 @@ function SuggestionsPanel() {
 }
 
 /**
- * «Admin» (solo administradores): quién usa la app y cuánta IA gasta cada uno este mes, y el plan de cada uno. Solo
- * números: nunca se ven conversaciones ni datos de salud de nadie.
+ * «Admin» (solo administradores): quién usa la app y cuánta IA gasta cada uno, este mes o uno anterior, y el plan de
+ * cada uno. Solo números: nunca se ven conversaciones ni datos de salud de nadie.
  */
 function UsersPanel() {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState(false);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
+  // Lo que se pide (mes null = el actual). Es un objeto nuevo cada vez para que volver a tocar un mes que falló lo
+  // reintente. Mientras llega el nuevo se sigue viendo el anterior.
+  const [wanted, setWanted] = useState<{ month: string | null }>({ month: null });
+  const latest = useRef(0);
 
   const load = useCallback(async () => {
+    const request = ++latest.current;
     try {
-      setData(await api.get<AdminOverview>('/admin/users'));
+      const next = await api.get<AdminOverview>(`/admin/users${wanted.month ? `?month=${wanted.month}` : ''}`);
+      // Si ya se ha pedido otro mes, esta respuesta llega tarde.
+      if (request !== latest.current) return;
+      setData(next);
       setError(false);
     } catch {
-      setError(true);
+      if (request === latest.current) setError(true);
     }
-  }, []);
+  }, [wanted]);
   useEffect(() => {
     void load();
   }, [load]);
+
+  function selectMonth(next: string) {
+    setWanted({ month: next === data?.months[0]?.month ? null : next });
+    setPage(0);
+  }
 
   async function setPlan(user: AdminUser, plan: AiPlan) {
     if (plan === user.plan) return;
     try {
       await api.patch(`/admin/users/${user.userId}/plan`, { plan });
-      await load();
+      // Recarga el mes elegido AHORA (puede haber cambiado mientras se guardaba).
+      setWanted((current) => ({ ...current }));
     } catch {
       setError(true);
     }
@@ -212,16 +272,28 @@ function UsersPanel() {
     );
   }
 
+  // Los meses vienen del más reciente al más antiguo.
+  const index = data.months.findIndex((m) => m.month === data.month);
+  const past = index > 0;
+  const older = data.months[index + 1]?.month;
+  const newer = past ? data.months[index - 1]?.month : undefined;
+
   return (
     <>
       <Card>
-        <ThemedText type="smallBold">Gasto de IA en {monthLabel(data.month)}</ThemedText>
+        <View style={styles.header}>
+          <MonthArrow label="Mes anterior" symbol="‹" onPress={older ? () => selectMonth(older) : undefined} />
+          <ThemedText type="smallBold">{capitalize(monthLabel(data.month))}</ThemedText>
+          <MonthArrow label="Mes siguiente" symbol="›" onPress={newer ? () => selectMonth(newer) : undefined} />
+        </View>
         <ThemedText type="subtitle">{euros(data.totals.costEur)}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {number(data.totals.totalTokens)} tokens · {number(data.totals.calls)} llamadas · {data.totals.users}{' '}
-          {data.totals.users === 1 ? 'usuario' : 'usuarios'}. Coste estimado: el real está en la factura de Anthropic.
+          {data.totals.users === 1 ? 'usuario' : 'usuarios'}
+          {past ? ' con uso' : ''}. Coste estimado: el real está en la factura de Anthropic.
         </ThemedText>
       </Card>
+      {data.months.length > 1 ? <MonthHistory data={data} onSelect={selectMonth} /> : null}
       {error ? (
         <ThemedText type="small" themeColor="textSecondary">
           No se ha podido actualizar. Inténtalo de nuevo.
@@ -242,7 +314,9 @@ function UsersPanel() {
       ) : (
         visible
           .slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)
-          .map((user) => <UserCard key={user.userId} user={user} onPlan={(plan) => void setPlan(user, plan)} />)
+          .map((user) => (
+            <UserCard key={user.userId} user={user} past={past} onPlan={(plan) => void setPlan(user, plan)} />
+          ))
       )}
       {pages > 1 ? (
         <View style={styles.pager}>
@@ -267,6 +341,8 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
   off: { opacity: 0.35 },
+  arrow: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  monthRow: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.two, borderRadius: Spacing.two, gap: Spacing.half },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   plans: { flexDirection: 'row', gap: Spacing.two },
 });
