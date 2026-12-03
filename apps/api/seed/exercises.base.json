@@ -1,610 +1,802 @@
 [
   {
     "name": "Curl de muñeca con barra",
-    "category": "antebrazo"
+    "category": "antebrazo",
+    "equipment": ["barra"]
   },
   {
     "name": "Curl de muñeca inverso",
-    "category": "antebrazo"
+    "category": "antebrazo",
+    "equipment": ["barra"]
   },
   {
     "name": "Paseo del granjero (farmer walk)",
-    "category": "antebrazo"
+    "category": "antebrazo",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Curl 21s",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["barra"]
   },
   {
     "name": "Curl concentrado",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Curl de bíceps con barra",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["barra"]
   },
   {
     "name": "Curl de bíceps con mancuernas",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Curl en banco Scott (predicador)",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["barra", "banco_scott"]
   },
   {
     "name": "Curl en máquina",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["maquina"]
   },
   {
     "name": "Curl en polea",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["polea"]
   },
   {
     "name": "Curl Bayesian en polea",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["polea"]
   },
   {
     "name": "Curl inverso con barra",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["barra"]
   },
   {
     "name": "Curl martillo",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Crunch abdominal",
-    "category": "core"
+    "category": "core",
+    "equipment": []
   },
   {
     "name": "Crunch en polea",
-    "category": "core"
+    "category": "core",
+    "equipment": ["polea"]
   },
   {
     "name": "Dragon flag",
-    "category": "core"
+    "category": "core",
+    "equipment": ["banco"]
   },
   {
     "name": "Elevación de piernas colgado",
-    "category": "core"
+    "category": "core",
+    "equipment": ["barra_dominadas"]
   },
   {
     "name": "Elevación de piernas tumbado",
-    "category": "core"
+    "category": "core",
+    "equipment": []
   },
   {
     "name": "Elevación de rodillas colgado",
-    "category": "core"
+    "category": "core",
+    "equipment": ["barra_dominadas"]
   },
   {
     "name": "Encogimiento abdominal en máquina",
-    "category": "core"
+    "category": "core",
+    "equipment": ["maquina"]
   },
   {
     "name": "Escaladores (mountain climbers)",
-    "category": "core"
+    "category": "core",
+    "equipment": []
   },
   {
     "name": "Giro ruso (russian twist)",
-    "category": "core"
+    "category": "core",
+    "equipment": []
   },
   {
     "name": "Plancha abdominal",
-    "category": "core"
+    "category": "core",
+    "equipment": []
   },
   {
     "name": "Plancha lateral",
-    "category": "core"
+    "category": "core",
+    "equipment": []
   },
   {
     "name": "Rueda abdominal (ab wheel)",
-    "category": "core"
+    "category": "core",
+    "equipment": ["rueda_abdominal"]
   },
   {
     "name": "Buenos días",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra"]
   },
   {
     "name": "Dominadas",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra_dominadas"]
   },
   {
     "name": "Dominadas asistidas en máquina",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["maquina"]
   },
   {
     "name": "Dominadas supinas",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra_dominadas"]
   },
   {
     "name": "Encogimientos de hombros con barra",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra"]
   },
   {
     "name": "Encogimientos de hombros con mancuernas",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Face pull",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["polea"]
   },
   {
     "name": "Hiperextensiones",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["maquina"]
   },
   {
     "name": "Jalón al pecho",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["polea"]
   },
   {
     "name": "Jalón al pecho agarre cerrado",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["polea"]
   },
   {
     "name": "Jalón tras nuca",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["polea"]
   },
   {
     "name": "Pullover en polea alta (brazos rectos)",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["polea"]
   },
   {
     "name": "Peso muerto",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra"]
   },
   {
     "name": "Peso muerto con trap bar",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["trap_bar"]
   },
   {
     "name": "Peso muerto rumano",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra"]
   },
   {
     "name": "Peso muerto sumo",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra"]
   },
   {
     "name": "Pull-over en polea",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["polea"]
   },
   {
     "name": "Remo con barra",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra"]
   },
   {
     "name": "Remo con mancuerna a una mano",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Remo en máquina",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["maquina"]
   },
   {
     "name": "Remo en polea baja (sentado)",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["polea"]
   },
   {
     "name": "Remo en T",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra"]
   },
   {
     "name": "Remo invertido (australiano)",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra", "rack"]
   },
   {
     "name": "Remo pendlay",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra"]
   },
   {
     "name": "Remo renegado",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Arrastre de trineo (sled pull)",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["trineo"]
   },
   {
     "name": "Battle ropes",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["cuerdas_batida"]
   },
   {
     "name": "Bicicleta estática",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["bicicleta"]
   },
   {
     "name": "Burpees",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": []
   },
   {
     "name": "Cinta de correr",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["cinta"]
   },
   {
     "name": "Comba (salto de cuerda)",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["comba"]
   },
   {
     "name": "Empuje de trineo (sled push)",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["trineo"]
   },
   {
     "name": "Jumping jacks",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": []
   },
   {
     "name": "Kettlebell swing",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["kettlebell"]
   },
   {
     "name": "Remo en máquina (rowing)",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["remo_cardio"]
   },
   {
     "name": "Saltos al cajón (box jumps)",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["cajon"]
   },
   {
     "name": "Sprints",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": []
   },
   {
     "name": "Wall balls",
-    "category": "funcional"
+    "category": "funcional",
+    "equipment": ["balon_medicinal"]
   },
   {
     "name": "Elevación posterior en máquina",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["maquina"]
   },
   {
     "name": "Elevaciones frontales con barra",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["barra"]
   },
   {
     "name": "Elevaciones frontales con mancuernas",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Elevaciones laterales con mancuernas",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Elevaciones laterales en banco inclinado",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Elevaciones laterales en polea",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["polea"]
   },
   {
     "name": "Pájaros (elevación posterior)",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Press Arnold",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Press militar con barra",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["barra"]
   },
   {
     "name": "Press militar con mancuernas",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Press militar en máquina",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["maquina"]
   },
   {
     "name": "Press tras nuca",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["barra", "rack"]
   },
   {
     "name": "Remo al mentón",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["barra"]
   },
   {
     "name": "Clean (cargada)",
-    "category": "olimpicos"
+    "category": "olimpicos",
+    "equipment": ["barra"]
   },
   {
     "name": "Clean and jerk",
-    "category": "olimpicos"
+    "category": "olimpicos",
+    "equipment": ["barra"]
   },
   {
     "name": "Push press",
-    "category": "olimpicos"
+    "category": "olimpicos",
+    "equipment": ["barra"]
   },
   {
     "name": "Snatch (arrancada)",
-    "category": "olimpicos"
+    "category": "olimpicos",
+    "equipment": ["barra"]
   },
   {
     "name": "Thruster",
-    "category": "olimpicos"
+    "category": "olimpicos",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Turkish get-up",
-    "category": "olimpicos"
+    "category": "olimpicos",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Aperturas con mancuernas",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Aperturas inclinadas con mancuernas",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Contractora (pec deck)",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["maquina"]
   },
   {
     "name": "Cruces en polea (cable crossover)",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["polea"]
   },
   {
     "name": "Cruces en polea baja",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["polea"]
   },
   {
     "name": "Cruces en polea media",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["polea"]
   },
   {
     "name": "Flexiones de brazos",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": []
   },
   {
     "name": "Flexiones diamante",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": []
   },
   {
     "name": "Fondos en paralelas",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["paralelas"]
   },
   {
     "name": "Press de banca con agarre cerrado",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["barra", "banco", "rack"]
   },
   {
     "name": "Press de banca con barra",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["barra", "banco", "rack"]
   },
   {
     "name": "Press de banca con mancuernas",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Press de banca declinado con barra",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["barra", "banco", "rack"]
   },
   {
     "name": "Press de banca declinado con mancuernas",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Press de banca en máquina Smith",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["maquina_smith"]
   },
   {
     "name": "Press de banca inclinado con barra",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["barra", "banco", "rack"]
   },
   {
     "name": "Press de banca inclinado con mancuernas",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Press en máquina",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["maquina"]
   },
   {
     "name": "Pullover con mancuerna",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Abducción de cadera en máquina",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Aducción de cadera en máquina",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Curl femoral de pie",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Curl femoral nórdico",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": []
   },
   {
     "name": "Curl femoral sentado",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Curl femoral tumbado",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Elevación de gemelos de pie",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": []
   },
   {
     "name": "Elevación de gemelos en prensa",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Elevación de gemelos sentado",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Extensión de cuádriceps",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Hip thrust con barra",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["barra", "banco"]
   },
   {
     "name": "Patada de glúteo en polea",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["polea"]
   },
   {
     "name": "Peso muerto a una pierna",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": []
   },
   {
     "name": "Prensa de piernas",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Puente de glúteo",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": []
   },
   {
     "name": "Puente de glúteo a una pierna",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": []
   },
   {
     "name": "Sentadilla búlgara",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["banco"]
   },
   {
     "name": "Sentadilla con barra",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["barra", "rack"]
   },
   {
     "name": "Sentadilla en máquina Smith",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina_smith"]
   },
   {
     "name": "Sentadilla frontal",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["barra", "rack"]
   },
   {
     "name": "Sentadilla goblet",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Sentadilla hack",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Sissy squat",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": []
   },
   {
     "name": "Step-up con mancuernas",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Zancada inversa",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": []
   },
   {
     "name": "Zancada lateral",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": []
   },
   {
     "name": "Zancadas caminando",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": []
   },
   {
     "name": "Zancadas con mancuernas",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Extensión de tríceps en máquina",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["maquina"]
   },
   {
     "name": "Extensión de tríceps en polea (barra)",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["polea"]
   },
   {
     "name": "Extensión de tríceps en polea (cuerda)",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["polea"]
   },
   {
     "name": "Extensión de tríceps sobre la cabeza con mancuerna",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Fondos en banco",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["banco"]
   },
   {
     "name": "Fondos en paralelas (tríceps)",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["paralelas"]
   },
   {
     "name": "Patada de tríceps con mancuerna",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["mancuernas"]
   },
   {
     "name": "Press francés con barra",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["barra", "banco"]
   },
   {
     "name": "Press francés con mancuerna",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Remo Dorian",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["barra"]
   },
   {
     "name": "Curl Scott inverso",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["barra", "banco_scott"]
   },
   {
     "name": "Elevaciones laterales sentado",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Prensa de piernas con pies altos",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina"]
   },
   {
     "name": "Jalón al pecho agarre inverso",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["polea"]
   },
   {
     "name": "Remo en polea con barra agarre inverso",
-    "category": "espalda"
+    "category": "espalda",
+    "equipment": ["polea"]
   },
   {
     "name": "Curl con mancuernas en banco inclinado",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["mancuernas", "banco"]
   },
   {
     "name": "Extensión de tríceps a una mano en polea agarre inverso",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["polea"]
   },
   {
     "name": "Extensión de tríceps sobre la cabeza en polea",
-    "category": "triceps"
+    "category": "triceps",
+    "equipment": ["polea"]
   },
   {
     "name": "Elevaciones frontales en polea",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["polea"]
   },
   {
     "name": "Press militar en máquina Smith",
-    "category": "hombros"
+    "category": "hombros",
+    "equipment": ["maquina_smith"]
   },
   {
     "name": "Zancadas en máquina Smith",
-    "category": "piernas"
+    "category": "piernas",
+    "equipment": ["maquina_smith"]
   },
   {
     "name": "Press inclinado en máquina",
-    "category": "pecho"
+    "category": "pecho",
+    "equipment": ["maquina"]
   },
   {
     "name": "Curl araña",
-    "category": "biceps"
+    "category": "biceps",
+    "equipment": ["barra", "banco"]
+  },
+  {
+    "name": "Press de pecho con goma",
+    "category": "pecho",
+    "equipment": ["gomas"]
+  },
+  {
+    "name": "Remo con goma",
+    "category": "espalda",
+    "equipment": ["gomas"]
+  },
+  {
+    "name": "Jalón con goma",
+    "category": "espalda",
+    "equipment": ["gomas"]
+  },
+  {
+    "name": "Press de hombros con goma",
+    "category": "hombros",
+    "equipment": ["gomas"]
+  },
+  {
+    "name": "Elevaciones laterales con goma",
+    "category": "hombros",
+    "equipment": ["gomas"]
+  },
+  {
+    "name": "Curl de bíceps con goma",
+    "category": "biceps",
+    "equipment": ["gomas"]
+  },
+  {
+    "name": "Extensión de tríceps con goma",
+    "category": "triceps",
+    "equipment": ["gomas"]
+  },
+  {
+    "name": "Patada de glúteo con goma",
+    "category": "piernas",
+    "equipment": ["gomas"]
   }
 ]

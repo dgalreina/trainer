@@ -17,6 +17,7 @@ import type {
   CoachReviewStarted,
   CoachStoredMessage,
   CoachUsage,
+  CoachWelcomeStarted,
 } from '@trainer/shared';
 
 import { ApiError, api } from '@/lib/api';
@@ -96,6 +97,8 @@ interface CoachValue {
   /** Está pensando: contestando en el chat o revisando un entreno. El icono va mucho más deprisa. */
   thinking: boolean;
   send: (text: string) => void;
+  /** El entrenador se presenta a un usuario nuevo (el servidor solo lo hace la primera vez) y se abre el chat. */
+  welcome: () => void;
   /** Cambia la propuesta de un mensaje (por ejemplo, al guardarla o descartarla). */
   updateProposal: (messageId: string, proposal: CoachProposal) => void;
   /** Corta la respuesta en curso. */
@@ -127,7 +130,7 @@ const newId = () => `m${nextId++}`;
  * en el layout raíz, así la conversación sigue al cambiar de pantalla. Por ahora responde en modo de prueba.
  */
 export function CoachProvider({ children }: { children: ReactNode }) {
-  const { profile } = useMe();
+  const { profile, refreshProfile } = useMe();
   const [open, setOpenState] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [messages, setMessages] = useState<CoachMessage[]>([]);
@@ -234,6 +237,85 @@ export function CoachProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Sigue un mensaje que el servidor está contestando en segundo plano, hasta pintar la respuesta en `replyId`.
+  const follow = useCallback(
+    async (start: () => Promise<string>, replyId: string, controller: AbortController) => {
+      let result: { text: string; error?: boolean; proposal?: CoachProposal };
+      try {
+        // El chat es asíncrono: se envía el mensaje, el servidor lo trabaja en segundo plano y aquí se pregunta por él.
+        const jobId = await start();
+        const startedAt = Date.now();
+        let job: CoachJob = { status: 'running' };
+        let failures = 0;
+        let unchanged = 0;
+        let seen = '';
+        let answeredAt = Date.now();
+        while (job.status === 'running' && !controller.signal.aborted && Date.now() - startedAt < POLL_TIMEOUT_MS) {
+          await sleep(
+            failures > 0
+              ? Math.min(POLL_RETRY_MAX_MS, POLL_MS * (failures + 1))
+              : unchanged >= POLL_IDLE_AFTER
+                ? POLL_IDLE_MS
+                : POLL_MS,
+          );
+          if (controller.signal.aborted) break;
+          try {
+            job = await api.get<CoachJob>(`/coach/jobs/${jobId}`);
+            failures = 0;
+            answeredAt = Date.now();
+            // Lo que lleva escrito, para ir enseñándolo.
+            if (job.status === 'running' && !controller.signal.aborted) {
+              const { partial = '', activity } = job;
+              const now = `${partial.length} ${activity ?? ''}`;
+              unchanged = now === seen ? unchanged + 1 : 0;
+              seen = now;
+              setMessages((prev) => {
+                const current = prev.find((m) => m.id === replyId);
+                // Sin novedades no se repinta la conversación.
+                if (!current || (current.text === partial && current.activity === activity)) return prev;
+                return prev.map((m) => (m.id === replyId ? { ...m, text: partial, activity } : m));
+              });
+            }
+          } catch (e) {
+            // Un fallo puntual de red no es el fin: el servidor sigue trabajando. Se rinde tras varios seguidos.
+            failures += 1;
+            if (Date.now() - answeredAt >= POLL_OFFLINE_MS) throw e;
+          }
+        }
+        if (job.status === 'done') result = { text: job.reply ?? '', proposal: job.proposal };
+        else if (job.status === 'error') result = { text: job.error?.message ?? 'No he podido responder.', error: true };
+        else result = { text: 'Está tardando más de lo normal. Vuelve a abrir el chat en un momento.', error: true };
+      } catch (e) {
+        // El servidor ya manda el mensaje listo para enseñar («Has llegado al límite de este mes…»).
+        result = {
+          text: e instanceof ApiError ? e.message : 'No he podido responder ahora mismo. Inténtalo de nuevo.',
+          error: true,
+        };
+      }
+      // Si se cerró el chat mientras tanto, la respuesta se descarta (la llamada ya se ha hecho y se ha cobrado).
+      if (!controller.signal.aborted) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === replyId
+              ? { ...m, text: result.text, error: result.error, proposal: result.proposal, activity: undefined, streaming: false }
+              : m,
+          ),
+        );
+      } else {
+        setMessages((prev) => prev.filter((m) => m.id !== replyId));
+      }
+      // Si se cortó antes (`stop`), ya está libre y quizá haya otra llamada en curso: no tocar nada.
+      if (abort.current === controller) {
+        abort.current = null;
+        setBusy(false);
+      }
+      void refreshUsage();
+      // Lo que le haya contado y él haya guardado (dónde entrena, su material…) se ve también en Mis datos.
+      void refreshProfile();
+    },
+    [refreshUsage, refreshProfile],
+  );
+
   const send = useCallback(
     (raw: string) => {
       const text = raw.trim();
@@ -244,81 +326,37 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       setBusy(true);
       const controller = new AbortController();
       abort.current = controller;
-      void (async () => {
-        let result: { text: string; error?: boolean; proposal?: CoachProposal };
-        try {
-          // El chat es asíncrono: se envía el mensaje, el servidor lo trabaja en segundo plano y aquí se pregunta por él.
-          const { jobId } = await api.post<CoachJobStarted>('/coach/chat', { message: text });
-          const startedAt = Date.now();
-          let job: CoachJob = { status: 'running' };
-          let failures = 0;
-          let unchanged = 0;
-          let seen = '';
-          let answeredAt = Date.now();
-          while (job.status === 'running' && !controller.signal.aborted && Date.now() - startedAt < POLL_TIMEOUT_MS) {
-            await sleep(
-              failures > 0
-                ? Math.min(POLL_RETRY_MAX_MS, POLL_MS * (failures + 1))
-                : unchanged >= POLL_IDLE_AFTER
-                  ? POLL_IDLE_MS
-                  : POLL_MS,
-            );
-            if (controller.signal.aborted) break;
-            try {
-              job = await api.get<CoachJob>(`/coach/jobs/${jobId}`);
-              failures = 0;
-              answeredAt = Date.now();
-              // Lo que lleva escrito, para ir enseñándolo.
-              if (job.status === 'running' && !controller.signal.aborted) {
-                const { partial = '', activity } = job;
-                const now = `${partial.length} ${activity ?? ''}`;
-                unchanged = now === seen ? unchanged + 1 : 0;
-                seen = now;
-                setMessages((prev) => {
-                  const current = prev.find((m) => m.id === reply.id);
-                  // Sin novedades no se repinta la conversación.
-                  if (!current || (current.text === partial && current.activity === activity)) return prev;
-                  return prev.map((m) => (m.id === reply.id ? { ...m, text: partial, activity } : m));
-                });
-              }
-            } catch (e) {
-              // Un fallo puntual de red no es el fin: el servidor sigue trabajando. Se rinde tras varios seguidos.
-              failures += 1;
-              if (Date.now() - answeredAt >= POLL_OFFLINE_MS) throw e;
-            }
-          }
-          if (job.status === 'done') result = { text: job.reply ?? '', proposal: job.proposal };
-          else if (job.status === 'error') result = { text: job.error?.message ?? 'No he podido responder.', error: true };
-          else result = { text: 'Está tardando más de lo normal. Vuelve a abrir el chat en un momento.', error: true };
-        } catch (e) {
-          // El servidor ya manda el mensaje listo para enseñar («Has llegado al límite de este mes…»).
-          result = {
-            text: e instanceof ApiError ? e.message : 'No he podido responder ahora mismo. Inténtalo de nuevo.',
-            error: true,
-          };
-        }
-        // Si se cerró el chat mientras tanto, la respuesta se descarta (la llamada ya se ha hecho y se ha cobrado).
-        if (!controller.signal.aborted) {
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === reply.id
-                ? { ...m, text: result.text, error: result.error, proposal: result.proposal, activity: undefined, streaming: false }
-                : m,
-            ),
-          );
-        } else {
-          setMessages((prev) => prev.filter((m) => m.id !== reply.id));
-        }
-        // Si se cortó antes (`stop`), ya está libre y quizá haya otra llamada en curso: no tocar nada.
+      void follow(async () => (await api.post<CoachJobStarted>('/coach/chat', { message: text })).jobId, reply.id, controller);
+    },
+    [follow],
+  );
+
+  const welcome = useCallback(() => {
+    if (abort.current) return;
+    const controller = new AbortController();
+    abort.current = controller;
+    setBusy(true);
+    void (async () => {
+      let jobId: string | null = null;
+      try {
+        ({ jobId } = await api.post<CoachWelcomeStarted>('/coach/welcome', {}));
+      } catch {
+        // Sin conexión o sin cupo: se volverá a intentar la próxima vez que se abra la app.
+      }
+      if (!jobId || controller.signal.aborted) {
         if (abort.current === controller) {
           abort.current = null;
           setBusy(false);
         }
-        void refreshUsage();
-      })();
-    },
-    [refreshUsage],
-  );
+        return;
+      }
+      const reply: CoachMessage = { id: newId(), role: 'coach', text: '', streaming: true };
+      setMessages((prev) => [...prev, reply]);
+      setOpen(true);
+      const id = jobId;
+      await follow(async () => id, reply.id, controller);
+    })();
+  }, [follow, setOpen]);
 
   // El entrenador habla él primero: saludo pequeño junto al icono, sin quitarle el chat de las manos a quien ya está en él.
   const speak = useCallback(
@@ -421,6 +459,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       excited: busy || reviewing > 0 || poked,
       thinking: busy || reviewing > 0,
       send,
+      welcome,
       updateProposal,
       stop,
       clearConversation,
@@ -429,7 +468,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       reviewSession,
       refreshUsage,
     }),
-    [open, setOpen, expanded, messages, greeting, busy, reviewing, poked, send, updateProposal, stop, clearConversation, usage, nudge, reviewSession, refreshUsage],
+    [open, setOpen, expanded, messages, greeting, busy, reviewing, poked, send, welcome, updateProposal, stop, clearConversation, usage, nudge, reviewSession, refreshUsage],
   );
   return <CoachContext.Provider value={value}>{children}</CoachContext.Provider>;
 }

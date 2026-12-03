@@ -12,8 +12,8 @@ const PROGRESS_TIMEOUT_MS = 2000;
 export class CoachJobsService {
   constructor(@InjectModel(CoachJobDoc.name) private readonly model: Model<CoachJobDoc>) {}
 
-  create(userId: string): Promise<CoachJobDocument> {
-    return this.model.create({ userId, status: "running" });
+  create(userId: string, welcome = false): Promise<CoachJobDocument> {
+    return this.model.create({ userId, status: "running", welcome });
   }
 
   /** Da por perdidos los mensajes que llevan demasiado «en marcha» (si no, el índice único bloquearía al usuario). */

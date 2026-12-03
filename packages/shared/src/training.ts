@@ -104,6 +104,10 @@ export const userSettingsSchema = z.object({
   extraBurnKcal: z.number().int().min(0).max(3000).nullable(),
   /** Si el gasto extra se recalcula solo (una vez al día, con datos suficientes) o solo a mano. */
   extraBurnAuto: z.boolean(),
+  /** Cuándo terminó (o saltó) la bienvenida de usuario nuevo. Null = no la ha visto. */
+  onboardedAt: z.iso.datetime({ offset: true }).nullable(),
+  /** El entrenador ya se presentó (solo lo cambia el servidor). */
+  coachWelcomed: z.boolean(),
 });
 export type UserSettings = z.infer<typeof userSettingsSchema>;
 
@@ -117,6 +121,7 @@ export const updateUserSettingsSchema = z.object({
   /** Gasto diario extra (kcal) que se suma al basal en las gráficas; null lo quita. */
   extraBurnKcal: z.number().int().min(0).max(3000).nullable().optional(),
   extraBurnAuto: z.boolean().optional(),
+  onboardedAt: z.iso.datetime({ offset: true }).optional(),
 });
 export type UpdateUserSettings = z.infer<typeof updateUserSettingsSchema>;
 

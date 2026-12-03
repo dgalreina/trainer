@@ -25,6 +25,13 @@ export class SettingsDoc {
   @Prop({ type: String, default: "gratis" })
   aiPlan!: string;
 
+  @Prop({ type: Date, default: null })
+  onboardedAt!: Date | null;
+
+  // Cuándo se presentó el entrenador: manda el servidor (no está en UpdateUserSettings).
+  @Prop({ type: Date, default: null })
+  coachWelcomedAt!: Date | null;
+
   @Prop({ type: [{ _id: false, from: String, dietId: { type: String, default: null } }], default: [] })
   dietSchedule!: { from: string; dietId: string | null }[];
 }

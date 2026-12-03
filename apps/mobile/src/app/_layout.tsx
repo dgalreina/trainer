@@ -9,6 +9,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AutoCalibration } from '@/components/auto-calibration';
 import { CoachButton } from '@/components/coach/coach-button';
 import { CoachChat } from '@/components/coach/coach-chat';
+import { OnboardingGate } from '@/components/onboarding-gate';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CoachProvider } from '@/lib/coach';
 import { DietsProvider } from '@/lib/diets';
@@ -40,6 +41,7 @@ function RootNavigator() {
         <Stack.Screen name="ejercicios" />
         <Stack.Screen name="alimentos" />
         <Stack.Screen name="mi-dieta/[id]" />
+        <Stack.Screen name="bienvenida" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
@@ -48,6 +50,7 @@ function RootNavigator() {
     {/* El entrenador: un icono flotante sobre todas las pantallas y su chat. */}
     {signedIn ? (
       <>
+        <OnboardingGate />
         <CoachButton />
         <CoachChat />
       </>

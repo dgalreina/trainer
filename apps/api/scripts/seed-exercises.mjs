@@ -18,11 +18,11 @@ const col = mongoose.connection.db.collection("exercises");
 const now = new Date();
 
 const result = await col.bulkWrite(
-  exercises.map(({ name, category }) => ({
+  exercises.map(({ name, category, equipment }) => ({
     updateOne: {
       filter: { ownerId: null, nameKey: exerciseNameKey(name) },
       update: {
-        $set: { name, category, updatedAt: now },
+        $set: { name, category, equipment, updatedAt: now },
         $setOnInsert: { archived: false, createdAt: now, __v: 0 },
       },
       upsert: true,

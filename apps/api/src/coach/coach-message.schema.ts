@@ -24,6 +24,10 @@ export class CoachMessageDoc {
   @Prop({ type: String, default: null })
   proposalId?: string | null;
 
+  /** Un aviso de la app que abre la conversación (la presentación): Claude lo lee, el usuario no lo ve. */
+  @Prop({ type: Boolean, default: false })
+  hidden?: boolean;
+
   // Se pone a mano (no con `timestamps`): el mensaje del usuario y la respuesta se guardan a la vez y deben quedar en orden.
   @Prop({ type: Date, required: true })
   createdAt!: Date;

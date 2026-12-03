@@ -1,4 +1,4 @@
-import type { ActivityLevel, Goal, Sex } from '@trainer/shared';
+import type { ActivityLevel, ExperienceLevel, Goal, Sex, TrainingPlace } from '@trainer/shared';
 
 export const SEX_LABELS: Record<Sex, string> = {
   mujer: 'Mujer',
@@ -18,4 +18,16 @@ export const GOAL_LABELS: Record<Goal, string> = {
   perder_grasa: 'Perder grasa',
   mantener: 'Mantener',
   ganar_musculo: 'Ganar músculo',
+};
+
+export const EXPERIENCE_LABELS: Record<ExperienceLevel, { title: string; hint: string }> = {
+  principiante: { title: 'Principiante', hint: 'Empiezo ahora o llevo mucho tiempo sin entrenar' },
+  intermedio: { title: 'Intermedio', hint: 'Entreno desde hace meses y conozco los ejercicios' },
+  avanzado: { title: 'Avanzado', hint: 'Años entrenando en serio' },
+};
+
+export const PLACE_LABELS: Record<TrainingPlace, { title: string; hint: string }> = {
+  gimnasio: { title: 'En el gimnasio', hint: 'Con máquinas, barras y mancuernas' },
+  casa_material: { title: 'En casa, con material', hint: 'Mancuernas, gomas, banco… tu entrenador te preguntará qué tienes' },
+  casa_sin_material: { title: 'En casa, sin material', hint: 'Solo con el peso del cuerpo' },
 };

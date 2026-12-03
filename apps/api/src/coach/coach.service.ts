@@ -8,7 +8,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import type { AiPlan, CoachJob, CoachMessage, CoachStoredMessage, CoachUsage } from "@trainer/shared";
+import type { AiPlan, CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, CoachWelcomeStarted } from "@trainer/shared";
 import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import type { AuthUser } from "../auth/current-user.decorator.js";
 import { SettingsService } from "../settings/settings.service.js";
@@ -22,7 +22,7 @@ import { CoachProposalsService } from "./proposals/coach-proposals.service.js";
 import { CoachToolsService } from "./tools/coach-tools.service.js";
 import { TOOLS } from "./tools/definitions.js";
 import { MONTHLY_TOKEN_CAP } from "./plans.js";
-import { SYSTEM_PROMPT, cardPrompt } from "./prompts/index.js";
+import { SYSTEM_PROMPT, WELCOME_MESSAGE, cardPrompt } from "./prompts/index.js";
 
 /**
  * Tope de tokens de cada respuesta: acota lo que puede costar una sola llamada. Incluye los tokens de pensamiento (con
@@ -102,10 +102,40 @@ export class CoachService {
     return { jobId: job.id };
   }
 
-  private async runJob(jobId: string, user: AuthUser, text: string): Promise<void> {
+  /**
+   * El entrenador se presenta a un usuario nuevo. Solo la primera vez y sin conversación previa; lo que «dice» el
+   * usuario es un aviso de la app que no se le enseña.
+   */
+  async startWelcome(user: AuthUser): Promise<CoachWelcomeStarted> {
+    await this.assertQuota(user);
+    const [settings, stored] = await Promise.all([this.settings.get(user.userId), this.conversation.list(user.userId, 1)]);
+    if (settings.coachWelcomed) return { jobId: null };
+    // Quien ya hablaba con él no necesita presentación (tampoco si algún día borra la conversación).
+    if (stored.length > 0) {
+      await this.settings.markCoachWelcomed(user.userId);
+      return { jobId: null };
+    }
+    await this.jobs.expireStale(user.userId);
+    let job;
+    try {
+      job = await this.jobs.create(user.userId, true);
+    } catch (error) {
+      // Ya hay uno en marcha. Si es la propia presentación (se recargó la app a medias), se sigue esa.
+      if ((error as { code?: number }).code === 11000) {
+        const running = await this.jobs.findRunning(user.userId);
+        return { jobId: running?.welcome ? running.id : null };
+      }
+      throw error;
+    }
+    void this.runJob(job.id, user, WELCOME_MESSAGE, true);
+    return { jobId: job.id };
+  }
+
+  private async runJob(jobId: string, user: AuthUser, text: string, welcome = false): Promise<void> {
     const progress = new JobProgress(({ partial, activity }) => this.jobs.progress(jobId, partial, activity));
     try {
-      const { reply, proposalId } = await this.chat(user, text, progress);
+      const { reply, proposalId } = await this.chat(user, text, progress, welcome);
+      if (welcome) await this.settings.markCoachWelcomed(user.userId);
       await progress.close();
       await this.jobs.complete(jobId, reply, proposalId);
     } catch (error) {
@@ -159,6 +189,7 @@ export class CoachService {
     user: AuthUser,
     text: string,
     progress: JobProgress,
+    hideText = false,
   ): Promise<{ reply: string; proposalId: string | null }> {
     const { userId } = user;
     const [card, past] = await Promise.all([this.context.buildCard(userId), this.conversation.history(userId)]);
@@ -226,7 +257,7 @@ export class CoachService {
     if (!answer) throw new ServiceUnavailableException("No he podido terminar la consulta. Inténtalo de nuevo.");
     const reply = refused ? answer : [...preambles, answer].join("\n\n");
 
-    await this.conversation.appendExchange(userId, text, reply, usedTools, proposalId);
+    await this.conversation.appendExchange(userId, text, reply, usedTools, proposalId, hideText);
     return { reply, proposalId };
   }
 

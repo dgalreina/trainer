@@ -15,7 +15,7 @@ import { todayISO } from '@/lib/dates';
 import { useDiets } from '@/lib/diets';
 import { useTrainings } from '@/lib/trainings';
 
-const EMPTY: UserSettings = { activeTrainingId: null, activeDietId: null, dietSchedule: [], routinesResetAt: null, extraBurnKcal: null, extraBurnAuto: true };
+const EMPTY: UserSettings = { activeTrainingId: null, activeDietId: null, dietSchedule: [], routinesResetAt: null, extraBurnKcal: null, extraBurnAuto: true, onboardedAt: null, coachWelcomed: false };
 
 interface SettingsValue {
   settings: UserSettings;
@@ -32,6 +32,8 @@ interface SettingsValue {
   clearExtraBurn: () => Promise<void>;
   /** Ya han llegado los ajustes del servidor (hasta entonces `settings` son los de por defecto). */
   loaded: boolean;
+  /** Marca la bienvenida como vista. */
+  finishOnboarding: () => Promise<void>;
   /** La dieta que el usuario sigue ahora, si la hay. */
   activeDiet: Diet | null;
   /** Desde hoy se sigue esa dieta (sin fin, hasta que se cambia o se quita con `null`). */
@@ -49,6 +51,8 @@ const normalize = (s: UserSettings): UserSettings => ({
   routinesResetAt: s.routinesResetAt ?? null,
   extraBurnKcal: s.extraBurnKcal ?? null,
   extraBurnAuto: s.extraBurnAuto ?? true,
+  // Con una API anterior no llegan: `onboardedAt` se queda sin definir (no es `null`) y la bienvenida no se enseña.
+  coachWelcomed: s.coachWelcomed ?? true,
 });
 
 /** Qué entrenamiento y qué dieta tiene el usuario en marcha ahora. */
@@ -100,6 +104,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings(normalize(await api.put<UserSettings>('/me/settings', { activeDietId: id, dietSince: todayISO() })));
   }, []);
 
+  const finishOnboarding = useCallback(async () => {
+    setSettings(normalize(await api.put<UserSettings>('/me/settings', { onboardedAt: new Date().toISOString() })));
+  }, []);
+
   const activeTraining = useMemo(
     () => trainings.find((t) => t.id === settings.activeTrainingId) ?? null,
     [trainings, settings.activeTrainingId],
@@ -125,8 +133,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<SettingsValue>(
-    () => ({ settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, loaded, activeDiet, setActiveDiet, dietOn }),
-    [settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, loaded, activeDiet, setActiveDiet, dietOn],
+    () => ({ settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, finishOnboarding, loaded, activeDiet, setActiveDiet, dietOn }),
+    [settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, finishOnboarding, loaded, activeDiet, setActiveDiet, dietOn],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

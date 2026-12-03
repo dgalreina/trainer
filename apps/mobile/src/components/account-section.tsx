@@ -71,6 +71,7 @@ export function AccountSection() {
         />
       ) : null}
 
+      <Button title="Repetir la bienvenida" variant="secondary" onPress={() => router.push('/bienvenida')} />
       <Button
         title="Catálogo de ejercicios"
         variant="secondary"

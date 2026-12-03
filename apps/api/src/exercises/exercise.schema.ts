@@ -20,6 +20,10 @@ export class ExerciseDoc {
 
   @Prop({ type: Boolean, default: false })
   archived!: boolean;
+
+  // Material mínimo que pide (catálogo base; ver EQUIPMENT). Null = sin etiquetar (los que crea el usuario).
+  @Prop({ type: [String], default: null })
+  equipment!: string[] | null;
 }
 
 export type ExerciseDocument = HydratedDocument<ExerciseDoc>;

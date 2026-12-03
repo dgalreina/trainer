@@ -12,6 +12,8 @@ import {
   type TrainingProposal,
   dietLimitProblem,
   dietProposalPayloadSchema,
+  availableEquipment,
+  canDoWith,
   foodMacros,
   searchExercises,
   searchFoods,
@@ -22,6 +24,7 @@ import { isValidObjectId, type Model } from "mongoose";
 import { DietsService } from "../../diets/diets.service.js";
 import { ExercisesService } from "../../exercises/exercises.service.js";
 import { FoodsService } from "../../foods/foods.service.js";
+import { ProfileService } from "../../profile/profile.service.js";
 import { SettingsService } from "../../settings/settings.service.js";
 import { TrainingsService } from "../../trainings/trainings.service.js";
 import { AppSuggestionDoc } from "./app-suggestion.schema.js";
@@ -87,13 +90,23 @@ export class CoachProposalsService {
     private readonly diets: DietsService,
     private readonly dietTranslator: DietTranslator,
     private readonly targets: NutritionTargetsService,
+    private readonly profile: ProfileService,
   ) {}
 
   async createTraining(
     userId: string,
     design: TrainingDesign,
   ): Promise<{ proposal: TrainingProposal; substitutions: Substitution[] }> {
-    const catalog = await this.exercises.list(userId);
+    // Quien entrena en casa solo puede recibir ejercicios de su material: el traductor no ve ningún otro.
+    const profile = await this.profile.get(userId);
+    if (profile.trainingPlace === "casa_material" && profile.equipment === null) {
+      throw new ProposalError(
+        "Entrena en casa y aún no sabes qué material tiene. Pregúntaselo, guárdalo con saveTrainingSetup y vuelve a proponer.",
+      );
+    }
+    const available = availableEquipment(profile);
+    const catalog = (await this.exercises.listWithEquipment(userId)).filter((e) => canDoWith(e.equipment, available));
+    if (catalog.length === 0) throw new ProposalError("No hay ejercicios disponibles para su material ahora mismo.");
     const nameById = new Map(catalog.map((e) => [e.id, e.name]));
 
     let translated;

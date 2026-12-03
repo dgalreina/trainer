@@ -22,8 +22,12 @@ import { useAuth } from '@/lib/auth';
 interface MeValue {
   profile: Profile;
   loading: boolean;
+  /** No se pudo cargar el perfil o el último peso. */
+  error: boolean;
   /** Guarda solo lo que se pasa; `null` borra un dato. Devuelve el perfil completo. */
   saveProfile: (changes: UpdateProfile) => Promise<Profile>;
+  /** Vuelve a pedir el perfil (el entrenador puede haber guardado cosas en él). */
+  refreshProfile: () => Promise<void>;
   /** La pesada más reciente, o null si nunca se ha pesado. */
   latestWeight: WeightEntry | null;
   addWeight: (entry: CreateWeightEntry) => Promise<WeightEntry>;
@@ -42,6 +46,7 @@ export function MeProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE);
   const [latestWeight, setLatestWeight] = useState<WeightEntry | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [weightsVersion, setWeightsVersion] = useState(0);
 
   const loadLatest = useCallback(
@@ -59,15 +64,27 @@ export function MeProvider({ children }: { children: ReactNode }) {
     // `allSettled`: «cargando» solo termina cuando han acabado las dos peticiones. Con `Promise.all`,
     // si una fallaba se marcaba como cargado con la otra aún en vuelo y los formularios se rellenaban
     // con el perfil vacío. Si alguna falla, la app sigue funcionando con ese dato vacío.
-    Promise.allSettled([api.get<Profile>('/me/profile').then(setProfile), loadLatest()]).then(() =>
-      setLoading(false),
-    );
+    setError(false);
+    Promise.allSettled([api.get<Profile>('/me/profile').then(setProfile), loadLatest()]).then((results) => {
+      setError(results.some((r) => r.status === 'rejected'));
+      setLoading(false);
+    });
   }, [status, loadLatest]);
 
   const saveProfile = useCallback(async (changes: UpdateProfile) => {
     const saved = await api.put<Profile>('/me/profile', changes);
     setProfile(saved);
     return saved;
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    try {
+      const next = await api.get<Profile>('/me/profile');
+      // Sin cambios se deja el mismo objeto: así no se pisa lo que haya a medio escribir en Mis datos.
+      setProfile((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+    } catch {
+      // Se queda con el que había.
+    }
   }, []);
 
   const addWeight = useCallback(
@@ -100,8 +117,8 @@ export function MeProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<MeValue>(
-    () => ({ profile, loading, saveProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion }),
-    [profile, loading, saveProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion],
+    () => ({ profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion }),
+    [profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion],
   );
 
   return <MeContext.Provider value={value}>{children}</MeContext.Provider>;

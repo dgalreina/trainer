@@ -25,6 +25,8 @@ const ACTIVITIES: Record<string, string> = {
   getNutritionSummary: "Mirando lo que has comido…",
   getActiveDiet: "Mirando tu dieta…",
   proposeDiet: "Preparando tu dieta…",
+  saveTrainingSetup: "Apuntándolo…",
+  listMyExercises: "Mirando qué puedes hacer en casa…",
 };
 
 export const activityFor = (tool: string): string => ACTIVITIES[tool] ?? "Consultando tus datos…";

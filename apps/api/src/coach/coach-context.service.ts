@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { ageFromBirthDate, trainingProgress } from "@trainer/shared";
+import { EQUIPMENT_LABELS, ageFromBirthDate, trainingProgress } from "@trainer/shared";
 import { ProfileService } from "../profile/profile.service.js";
 import { SettingsService } from "../settings/settings.service.js";
 import { TrainingsService } from "../trainings/trainings.service.js";
@@ -47,6 +47,18 @@ export class CoachContextService {
         : "Todavía no ha registrado su peso.",
     );
     if (profile.notes) lines.push(`Lesiones y notas que te ha dado: ${profile.notes}`);
+    lines.push(profile.experience ? `Experiencia entrenando: ${profile.experience}.` : "No sabes su experiencia entrenando.");
+    if (profile.daysPerWeek) lines.push(`Puede entrenar ${profile.daysPerWeek} días por semana.`);
+    if (profile.trainingPlace === "gimnasio") lines.push("Entrena en un gimnasio.");
+    else if (profile.trainingPlace === "casa_sin_material") lines.push("Entrena en casa sin material.");
+    else if (profile.trainingPlace === "casa_material") {
+      lines.push(
+        profile.equipment === null
+          ? "Entrena en casa con material, pero aún NO sabes cuál: pregúntaselo."
+          : `Entrena en casa. Material: ${profile.equipment.map((e) => EQUIPMENT_LABELS[e]).join(", ") || "ninguno"}.`,
+      );
+      if (profile.equipmentNotes) lines.push(`Detalles de su material: ${profile.equipmentNotes}`);
+    } else lines.push("No sabes dónde entrena (gimnasio o casa).");
 
     if (settings.activeTrainingId) {
       const training = await this.trainings.get(userId, settings.activeTrainingId).catch(() => null);

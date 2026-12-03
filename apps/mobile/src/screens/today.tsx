@@ -14,7 +14,9 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { startOfDay } from '@/lib/dates';
 import { confirmAction } from '@/lib/confirm';
+import { useCoach } from '@/lib/coach';
 import { useExercises } from '@/lib/exercises';
+import { useMe } from '@/lib/me';
 import { useNewTraining } from '@/lib/new-training';
 import { routineSummary } from '@/lib/routine-summary';
 import { useSessionsVersion } from '@/lib/session-events';
@@ -34,7 +36,12 @@ export function TodayScreen() {
     }, [refresh]),
   );
   const newTraining = useNewTraining();
-  const { activeTraining, settings, resetRoutines } = useSettings();
+  const { activeTraining, settings, loaded, resetRoutines } = useSettings();
+  const { profile } = useMe();
+  const { usage, setOpen } = useCoach();
+  const hasAi = (usage?.capTokens ?? 0) > 0;
+  // Sin ningún entrenamiento: qué se le ofrece primero.
+  const welcomePending = loaded && settings.onboardedAt === null && profile.name === null;
 
   // Rutinas con el entreno empezado y sin finalizar: viven como borrador en el dispositivo. Se vuelve a mirar cada
   // vez que se entra en la pestaña (también al volver atrás desde el entreno).
@@ -124,11 +131,21 @@ export function TodayScreen() {
             {trainings.length === 0 ? 'Aún no tienes entrenamiento' : 'No hay un entrenamiento actual'}
           </ThemedText>
           <ThemedText themeColor="textSecondary">
-            {trainings.length === 0
-              ? 'Pronto podrás hablar con tu entrenador y te preparará uno según lo que necesites. Mientras tanto, puedes crear el tuyo a mano.'
-              : 'Elige cuál estás haciendo ahora para verlo aquí.'}
+            {trainings.length > 0
+              ? 'Elige cuál estás haciendo ahora para verlo aquí.'
+              : welcomePending
+                ? 'Contesta unas preguntas rápidas para ajustar la app a ti.'
+                : hasAi
+                  ? 'Pídeselo a tu entrenador: te prepara uno a tu medida. También puedes empezar con una plantilla o crearlo a mano.'
+                  : 'Empieza con una plantilla en «Entrenos» o crea el tuyo a mano.'}
           </ThemedText>
+          {trainings.length === 0 && welcomePending ? (
+            <Button title="Hacer la bienvenida" onPress={() => router.push('/bienvenida')} />
+          ) : trainings.length === 0 && hasAi ? (
+            <Button title="Hablar con mi entrenador" onPress={() => setOpen(true)} />
+          ) : null}
           <Button
+            variant={trainings.length === 0 && (welcomePending || hasAi) ? 'secondary' : 'primary'}
             title={trainings.length === 0 ? 'Crear un entrenamiento' : 'Elegir entrenamiento'}
             onPress={() =>
               trainings.length === 0

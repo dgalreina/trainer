@@ -22,7 +22,7 @@ export class CoachConversationService {
 
   /** Los últimos mensajes, del más antiguo al más reciente. */
   async list(userId: string, limit = COACH_MAX_STORED_MESSAGES): Promise<StoredWithProposal[]> {
-    const docs = await this.model.find({ userId }).sort({ createdAt: -1 }).limit(limit);
+    const docs = await this.model.find({ userId, hidden: { $ne: true } }).sort({ createdAt: -1 }).limit(limit);
     return docs.reverse().map(toStored);
   }
 
@@ -46,10 +46,11 @@ export class CoachConversationService {
     reply: string,
     usedTools = false,
     proposalId: string | null = null,
+    hideUserText = false,
   ): Promise<void> {
     const now = Date.now();
     await this.model.insertMany([
-      { userId, role: "user", content: userText, createdAt: new Date(now) },
+      { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now) },
       { userId, role: "assistant", content: reply, usedTools, proposalId, createdAt: new Date(now + 1) },
     ]);
     await this.prune(userId);

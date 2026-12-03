@@ -9,6 +9,7 @@ import {
   type CoachSend,
   type CoachStoredMessage,
   type CoachUsage,
+  type CoachWelcomeStarted,
   type Diet,
   type Training,
   type StartReview,
@@ -37,6 +38,13 @@ export class CoachController {
   @HttpCode(202)
   chat(@CurrentUser() user: AuthUser, @Body(new ZodPipe(coachSendSchema)) body: CoachSend): Promise<CoachJobStarted> {
     return this.coach.startChat(user, body.message);
+  }
+
+  /** El entrenador se presenta (solo la primera vez). */
+  @Post("welcome")
+  @HttpCode(202)
+  welcome(@CurrentUser() user: AuthUser): Promise<CoachWelcomeStarted> {
+    return this.coach.startWelcome(user);
   }
 
   /** Cómo va un mensaje: en marcha, contestado (con la propuesta de entrenamiento si la hay) o con error. */

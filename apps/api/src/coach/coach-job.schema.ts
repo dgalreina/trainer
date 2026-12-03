@@ -11,6 +11,10 @@ export class CoachJobDoc {
   @Prop({ type: String, required: true })
   userId!: string;
 
+  /** Es la presentación del entrenador. */
+  @Prop({ type: Boolean, default: false })
+  welcome?: boolean;
+
   @Prop({ type: String, enum: ["running", "done", "error"], default: "running" })
   status!: CoachJobStatus;
 

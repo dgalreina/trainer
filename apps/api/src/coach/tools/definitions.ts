@@ -1,8 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { EQUIPMENT, EXPERIENCE_LEVELS, TRAINING_PLACES } from "@trainer/shared";
 import { z } from "zod";
 
 /**
- * Las herramientas de solo lectura del entrenador. Claude lee la `description` para decidir cuándo usar cada una, así
+ * Las herramientas del entrenador. Casi todas son de solo lectura; `saveTrainingSetup` guarda en el perfil del propio
+ * usuario cómo entrena, y las propuestas no se guardan sin que él las acepte. Claude lee la `description` para decidir cuándo usar cada una, así
  * que es lo más importante. Ninguna recibe `userId`: lo pone el servidor, y solo se leen datos del propio usuario.
  */
 export const TOOLS: Anthropic.Tool[] = [
@@ -85,6 +87,39 @@ export const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "saveTrainingSetup",
+    description:
+      "Guarda en el perfil del usuario cómo entrena. Úsala en cuanto te cuente (o corrija) dónde entrena, qué material " +
+      "tiene en casa, cuántos días puede, su experiencia o una lesión o preferencia que convenga recordar. Manda solo lo " +
+      "que haya cambiado. `equipment` es la lista COMPLETA de lo que tiene en casa (sustituye a la anterior): incluye solo " +
+      "lo que te haya dicho que tiene, sin suponer nada (unas mancuernas no implican banco). Pon pesos y detalles en " +
+      "equipmentNotes.",
+    input_schema: {
+      type: "object",
+      properties: {
+        trainingPlace: { type: "string", enum: [...TRAINING_PLACES] },
+        equipment: {
+          type: "array",
+          items: { type: "string", enum: [...EQUIPMENT] },
+          description:
+            "banco = banco o apoyo firme; rack = soportes o jaula para la barra; paralelas = para fondos; maquina = máquinas de gimnasio",
+        },
+        equipmentNotes: { type: "string", description: "Detalles en sus palabras, por ejemplo «mancuernas de hasta 20 kg»" },
+        daysPerWeek: { type: "integer", minimum: 1, maximum: 7 },
+        experience: { type: "string", enum: [...EXPERIENCE_LEVELS] },
+        addNote: { type: "string", description: "Lesión, molestia o preferencia nueva que añadir a sus notas, en una frase" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "listMyExercises",
+    description:
+      "Para quien entrena en casa: TODOS los ejercicios del catálogo que puede hacer con su material, por categoría. " +
+      "Llámala antes de diseñarle un entrenamiento y elige de esa lista.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
     name: "proposeTraining",
     description:
       "Propone al usuario un entrenamiento completo que acabas de diseñar. Diséñalo como lo haría un buen entrenador, sin " +
@@ -148,7 +183,7 @@ export const TOOLS: Anthropic.Tool[] = [
     name: "getDietTargets",
     description:
       "Los datos para diseñar una dieta a esta persona, calculados por la app: sus calorías y macros orientativos de cada " +
-      "día y los topes duros (mínimo y máximo de calorías, máximo de proteína). Si faltan datos de su perfil (peso, altura, " +
+      "día y el tope duro (mínimo de calorías; no hay máximo). Si faltan datos de su perfil (peso, altura, " +
       "edad, sexo, actividad u objetivo) devuelve cuáles faltan: entonces NO diseñes la dieta, pídeselos. Llámala SIEMPRE " +
       "antes de proponer una dieta.",
     input_schema: {
@@ -197,7 +232,7 @@ export const TOOLS: Anthropic.Tool[] = [
     description:
       "Propone al usuario una dieta completa (un día tipo) que acabas de diseñar. Diseña las comidas con su hora y, en " +
       "cada una, los alimentos por su nombre con los GRAMOS de cada uno (no pongas calorías ni macros: las calcula la app). " +
-      "La app comprueba los topes: si la dieta se sale, te devuelve el motivo y debes ajustar las cantidades y volver a " +
+      "La app comprueba el mínimo de calorías: si la dieta no llega, te devuelve el motivo y debes ajustar las cantidades y volver a " +
       "llamar. Se le enseña al usuario una tarjeta para guardarla; no se guarda sin que la acepte. Llámala UNA vez con la " +
       "dieta entera.",
     input_schema: {
@@ -258,5 +293,13 @@ export const searchExercisesInput = z.object({
 export const searchFoodsInput = searchExercisesInput;
 export const dietTargetsInput = z.object({ goal: z.enum(["perder_grasa", "mantener", "ganar_musculo"]).optional() });
 export const nutritionSummaryInput = z.object({ days: z.number().int().min(1).max(28).default(7) });
+export const trainingSetupInput = z.object({
+  trainingPlace: z.enum(TRAINING_PLACES).optional(),
+  equipment: z.array(z.enum(EQUIPMENT)).max(EQUIPMENT.length).optional(),
+  equipmentNotes: z.string().trim().max(500).optional(),
+  daysPerWeek: z.number().int().min(1).max(7).optional(),
+  experience: z.enum(EXPERIENCE_LEVELS).optional(),
+  addNote: z.string().trim().min(1).max(300).optional(),
+});
 // El diseño libre lo valida el esquema compartido: es el mismo que usa el traductor.
 export { dietDesignSchema, trainingDesignSchema } from "@trainer/shared";

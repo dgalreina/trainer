@@ -20,6 +20,11 @@ export class ProfileService {
       activityLevel: doc.activityLevel ?? null,
       goal: doc.goal ?? null,
       notes: doc.notes ?? null,
+      experience: doc.experience ?? null,
+      trainingPlace: doc.trainingPlace ?? null,
+      daysPerWeek: doc.daysPerWeek ?? null,
+      equipment: doc.equipment ? [...doc.equipment] : null,
+      equipmentNotes: doc.equipmentNotes ?? null,
     };
   }
 

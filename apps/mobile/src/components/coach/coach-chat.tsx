@@ -462,7 +462,8 @@ export function CoachChat() {
                   requestAnimationFrame(() => setPositioned(true));
                 } else if (canFollow()) glideToEnd();
               }}>
-              <Bubble message={{ role: 'coach', text: greeting }} />
+              {/* Si la conversación la abre él (su presentación), el saludo fijo sobraría: saludaría dos veces. */}
+              {messages[0]?.role === 'coach' ? null : <Bubble message={{ role: 'coach', text: greeting }} />}
               {messages.length === 0 ? (
                 <View style={styles.suggestions}>
                   {SUGGESTIONS.map((text) => (

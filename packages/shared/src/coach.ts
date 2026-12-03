@@ -47,6 +47,10 @@ export interface CoachReply {
 export interface CoachJobStarted {
   jobId: string;
 }
+/** La presentación del entrenador a un usuario nuevo. `jobId` null = ya se presentó (o ya hay conversación). */
+export interface CoachWelcomeStarted {
+  jobId: string | null;
+}
 export type CoachJobStatus = "running" | "done" | "error";
 export interface CoachJob {
   status: CoachJobStatus;

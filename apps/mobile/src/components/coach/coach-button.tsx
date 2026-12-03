@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -23,6 +24,7 @@ export function CoachButton() {
   const bottom = useCoachIconBottom();
   const reduced = useReducedMotion();
   const awake = useAppAwake();
+  const pathname = usePathname();
   const breath = useRef(new Animated.Value(0)).current;
 
   // Respiración lenta con el bocadillo cerrado; pensando, un latido rápido (también con el bocadillo a la vista). Nada si
@@ -44,7 +46,8 @@ export function CoachButton() {
   const scale = breath.interpolate({ inputRange: [0, 1], outputRange: [1, beat.scale] });
 
   // Con el chat a pantalla completa la orbe vive en su cabecera: el icono flotante se va.
-  if (open && expanded) return null;
+  // En la bienvenida todavía no se ha presentado.
+  if ((open && expanded) || pathname === '/bienvenida') return null;
 
   return (
     <Animated.View pointerEvents="box-none" {...COACH_MARK} style={[styles.wrap, { bottom, right: COACH_EDGE, transform: [{ scale }] }]}>

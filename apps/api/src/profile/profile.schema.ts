@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import type { ActivityLevel, Goal, Sex } from "@trainer/shared";
+import type { ActivityLevel, Equipment, ExperienceLevel, Goal, Sex, TrainingPlace } from "@trainer/shared";
 import type { HydratedDocument } from "mongoose";
 
 @Schema({ timestamps: true, collection: "profiles" })
@@ -28,6 +28,22 @@ export class ProfileDoc {
 
   @Prop({ type: String, default: null })
   notes!: string | null;
+
+  @Prop({ type: String, default: null })
+  experience!: ExperienceLevel | null;
+
+  @Prop({ type: String, default: null })
+  trainingPlace!: TrainingPlace | null;
+
+  @Prop({ type: Number, default: null })
+  daysPerWeek!: number | null;
+
+  // Sin `default: []`: null es «aún no se sabe», distinto de «no tiene nada».
+  @Prop({ type: [String], default: null })
+  equipment!: Equipment[] | null;
+
+  @Prop({ type: String, default: null })
+  equipmentNotes!: string | null;
 }
 
 export type ProfileDocument = HydratedDocument<ProfileDoc>;

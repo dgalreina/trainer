@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EQUIPMENT } from "./equipment";
 
 /**
  * Sexo para el cálculo de calorías (Mifflin-St Jeor distingue hombre y mujer). "no_indicado" es
@@ -14,6 +15,12 @@ export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
 export const GOALS = ["perder_grasa", "mantener", "ganar_musculo"] as const;
 export type Goal = (typeof GOALS)[number];
 
+export const EXPERIENCE_LEVELS = ["principiante", "intermedio", "avanzado"] as const;
+export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
+
+export const TRAINING_PLACES = ["gimnasio", "casa_material", "casa_sin_material"] as const;
+export type TrainingPlace = (typeof TRAINING_PLACES)[number];
+
 /**
  * Datos personales. Todos son opcionales: se rellenan cuando el usuario quiere, y `null` es
  * "sin dato". El servidor devuelve siempre el perfil completo, con `null` donde falta algo.
@@ -28,6 +35,15 @@ export const profileSchema = z.object({
   goal: z.enum(GOALS).nullable(),
   /** Lesiones, limitaciones, preferencias: lo que el entrenador debe tener en cuenta. */
   notes: z.string().trim().max(1000).nullable(),
+  /** Cuánto sabe de entrenar. */
+  experience: z.enum(EXPERIENCE_LEVELS).nullable(),
+  trainingPlace: z.enum(TRAINING_PLACES).nullable(),
+  /** Días por semana que puede entrenar. */
+  daysPerWeek: z.number().int().min(1).max(7).nullable(),
+  /** En casa: el material que tiene (lo pregunta el entrenador; se puede editar en Mis datos). */
+  equipment: z.array(z.enum(EQUIPMENT)).max(EQUIPMENT.length).nullable(),
+  /** Detalles del material en sus palabras («mancuernas de hasta 20 kg, gomas fuertes»). */
+  equipmentNotes: z.string().trim().max(500).nullable(),
 });
 export type Profile = z.infer<typeof profileSchema>;
 
@@ -43,6 +59,11 @@ export const EMPTY_PROFILE: Profile = {
   activityLevel: null,
   goal: null,
   notes: null,
+  experience: null,
+  trainingPlace: null,
+  daysPerWeek: null,
+  equipment: null,
+  equipmentNotes: null,
 };
 
 /** Años cumplidos el día `today` ("AAAA-MM-DD"), por días de calendario. */

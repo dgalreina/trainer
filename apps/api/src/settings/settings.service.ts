@@ -39,7 +39,14 @@ export class SettingsService {
       routinesResetAt: doc?.routinesResetAt ? doc.routinesResetAt.toISOString() : null,
       extraBurnKcal: doc?.extraBurnKcal ?? null,
       extraBurnAuto: doc?.extraBurnAuto ?? true,
+      onboardedAt: doc?.onboardedAt ? doc.onboardedAt.toISOString() : null,
+      coachWelcomed: Boolean(doc?.coachWelcomedAt),
     };
+  }
+
+  /** El entrenador ya se presentó: no se repite aunque se borre la conversación. */
+  async markCoachWelcomed(userId: string): Promise<void> {
+    await this.model.updateOne({ userId }, { $set: { coachWelcomedAt: new Date() } }, { upsert: true });
   }
 
   /** El plan de IA del usuario. Sin dato, `gratis` (sin acceso). */
@@ -72,8 +79,9 @@ export class SettingsService {
         (await this.diets.exists({ _id: dto.activeDietId, userId }));
       if (!exists) throw new BadRequestException("Esa dieta no existe");
     }
-    const { dietSince, routinesResetAt, ...changes } = dto;
+    const { dietSince, routinesResetAt, onboardedAt, ...changes } = dto;
     const set: Record<string, unknown> = { ...changes };
+    if (onboardedAt !== undefined) set.onboardedAt = new Date(onboardedAt);
     if (routinesResetAt !== undefined) set.routinesResetAt = routinesResetAt ? new Date(routinesResetAt) : null;
     // Al cambiar de entrenamiento actual empieza un ciclo nuevo de rutinas hechas.
     if (dto.activeTrainingId !== undefined && routinesResetAt === undefined) {

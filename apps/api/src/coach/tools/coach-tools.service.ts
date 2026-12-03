@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import {
+  availableEquipment,
+  canDoWith,
   dayLabel,
   dayMeals,
   dietIdOn,
@@ -10,9 +12,11 @@ import {
   sumMacros,
   trainingProgress,
 } from "@trainer/shared";
+import type { z } from "zod";
 import { DietsService } from "../../diets/diets.service.js";
 import { ExercisesService } from "../../exercises/exercises.service.js";
 import { FoodsService } from "../../foods/foods.service.js";
+import { ProfileService } from "../../profile/profile.service.js";
 import { MealLogsService } from "../../meal-logs/meal-logs.service.js";
 import { SessionsService } from "../../sessions/sessions.service.js";
 import { SettingsService } from "../../settings/settings.service.js";
@@ -30,12 +34,15 @@ import {
   searchExercisesInput,
   searchFoodsInput,
   trainingDesignSchema,
+  trainingSetupInput,
   weightTrendInput,
   dailyStepsInput,
 } from "./definitions.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_PROGRESS_ROWS = 60;
+/** El tope de las notas del perfil (ver `profileSchema`). */
+const MAX_NOTES = 1000;
 
 /** La app es para España por ahora: los días y las horas de las comidas se cuentan en hora de Madrid, no en la del servidor (UTC). */
 const TIME_ZONE = "Europe/Madrid";
@@ -103,6 +110,7 @@ export class CoachToolsService {
     private readonly diets: DietsService,
     private readonly mealLogs: MealLogsService,
     private readonly nutrition: NutritionTargetsService,
+    private readonly profile: ProfileService,
   ) {}
 
   /** Ejecuta la herramienta `name`. Un fallo no rompe el chat: se devuelve `{ error }` para que Claude lo explique. */
@@ -130,6 +138,10 @@ export class CoachToolsService {
         return await this.activeTraining(userId);
       case "searchExercises":
         return await this.searchCatalog(userId, searchExercisesInput.parse(input));
+      case "saveTrainingSetup":
+        return await this.saveTrainingSetup(userId, trainingSetupInput.parse(input));
+      case "listMyExercises":
+        return await this.myExercises(userId);
       case "getDietTargets":
         return await this.dietTargets(userId, dietTargetsInput.parse(input));
       case "searchFoods":
@@ -143,10 +155,47 @@ export class CoachToolsService {
     }
   }
 
+  /** Los ejercicios que puede hacer donde entrena (en casa, solo los de su material). */
+  private async doableExercises(userId: string) {
+    const [profile, catalog] = await Promise.all([this.profile.get(userId), this.exercises.listWithEquipment(userId)]);
+    const available = availableEquipment(profile);
+    return { atHome: available !== null, exercises: catalog.filter((e) => canDoWith(e.equipment, available)) };
+  }
+
+  private async myExercises(userId: string) {
+    const { atHome, exercises } = await this.doableExercises(userId);
+    if (!atHome) return { message: "No consta que entrene en casa: puede usar todo el catálogo (búscalo con searchExercises)." };
+    const byCategory: Record<string, string[]> = {};
+    for (const e of exercises) (byCategory[e.category] ??= []).push(e.name);
+    return {
+      exercises: byCategory,
+      note: "Si de un grupo no hay ningún ejercicio, no lo metas en el diseño: díselo y sugiere el material que le haría falta.",
+    };
+  }
+
+  /** Lo que cuenta sobre cómo entrena se queda en su perfil (él lo ve y lo corrige en Yo > Mis datos). */
+  private async saveTrainingSetup(userId: string, { addNote, ...setup }: z.infer<typeof trainingSetupInput>) {
+    let notes: string | undefined;
+    let notesFull = false;
+    if (addNote) {
+      const before = (await this.profile.get(userId)).notes;
+      const joined = before ? `${before}\n${addNote}` : addNote;
+      if (joined.length > MAX_NOTES) notesFull = true;
+      else notes = joined;
+    }
+    await this.profile.update(userId, { ...setup, ...(notes === undefined ? {} : { notes }) });
+    return { ok: true, ...(notesFull ? { notes: "La nota no cabe: pídele que resuma sus notas en Yo > Mis datos." } : {}) };
+  }
+
   private async searchCatalog(userId: string, { query }: { query: string }) {
-    const found = searchExercises(await this.exercises.list(userId), query, 12);
+    const { atHome, exercises } = await this.doableExercises(userId);
+    const found = searchExercises(exercises, query, 12);
     if (found.length === 0) {
-      return { message: `No hay ningún ejercicio parecido a «${query}» en el catálogo. Puedes diseñar con él igualmente.` };
+      return {
+        message: atHome
+          ? `Con su material no hay ningún ejercicio parecido a «${query}». Mira los que sí puede hacer con listMyExercises.`
+          : `No hay ningún ejercicio parecido a «${query}» en el catálogo. Puedes diseñar con él igualmente.`,
+      };
     }
     return { exercises: found.map((e) => ({ name: e.name, category: e.category })) };
   }

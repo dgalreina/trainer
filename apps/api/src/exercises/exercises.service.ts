@@ -50,6 +50,18 @@ export class ExercisesService {
     return docs.map(toExercise);
   }
 
+  /**
+   * Como `list`, con el material de cada uno (lo usa el entrenador para quien entrena en casa). Los que creó el usuario
+   * no están etiquetados (`null`): en casa no se le proponen, porque pudo crearlos en un gimnasio.
+   */
+  async listWithEquipment(userId: string): Promise<(Exercise & { equipment: string[] | null })[]> {
+    const docs = await this.model.find({ archived: false, ownerId: { $in: [null, userId] } }).sort({ nameKey: 1 });
+    return docs.map((doc) => ({
+      ...toExercise(doc),
+      equipment: doc.equipment ? [...doc.equipment] : null,
+    }));
+  }
+
   /** Si ya existe uno visible con ese nombre, lo devuelve en vez de duplicarlo. */
   async findOrCreate(userId: string, dto: CreateExercise): Promise<Exercise> {
     const nameKey = exerciseNameKey(dto.name);
