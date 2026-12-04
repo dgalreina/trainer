@@ -11,13 +11,17 @@ import {
 } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DateField } from '@/components/date-field';
-import { Button, Chip, ErrorText, Field, LinkButton, NumberInput } from '@/components/form';
-import { OptionRows } from '@/components/option-rows';
-import { Screen } from '@/components/screen';
+import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
+import { Button, Chip, ErrorText, Field, NumberInput } from '@/components/form';
+import { ChoiceCard, LogoMark, Question, type OnboardingIcon } from '@/components/onboarding-parts';
 import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Waves, WAVES_HEIGHT } from '@/components/waves';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useCoach } from '@/lib/coach';
@@ -29,16 +33,12 @@ import { useSettings } from '@/lib/settings';
 const STEPS = ['hola', 'tu', 'cuerpo', 'objetivo', 'experiencia', 'lugar', 'dias', 'notas'] as const;
 type Step = (typeof STEPS)[number];
 
-const TITLES: Record<Step, string> = {
-  hola: 'Te damos la bienvenida',
-  tu: 'Sobre ti',
-  cuerpo: 'Tu cuerpo',
-  objetivo: '¿Qué quieres conseguir?',
-  experiencia: '¿Cuánto has entrenado?',
-  lugar: '¿Dónde vas a entrenar?',
-  dias: '¿Cuántos días a la semana?',
-  notas: '¿Algo que deba saber?',
-};
+const GOAL_ICONS: Record<Goal, OnboardingIcon> = { perder_grasa: 'llama', mantener: 'equilibrio', ganar_musculo: 'mancuerna' };
+const EXPERIENCE_ICONS: Record<ExperienceLevel, OnboardingIcon> = { principiante: 'nivel1', intermedio: 'nivel2', avanzado: 'nivel3' };
+const PLACE_ICONS: Record<TrainingPlace, OnboardingIcon> = { gimnasio: 'mancuerna', casa_material: 'casa', casa_sin_material: 'persona' };
+
+/** Lo que tarda en deslizarse de una pregunta a otra. */
+const SLIDE_MS = 380;
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -55,6 +55,8 @@ export function OnboardingScreen() {
   const { profile, loading, saveProfile, latestWeight, addWeight } = useMe();
   const { settings, loaded, finishOnboarding } = useSettings();
   const { usage, messages } = useCoach();
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
 
   const [index, setIndex] = useState(0);
   const [name, setName] = useState('');
@@ -138,132 +140,243 @@ export function OnboardingScreen() {
     }
   }
 
+  /** Cambia de pregunta (el teclado se quita: si no, se quedaría abierto sobre una que no tiene campos). */
+  function goTo(target: number) {
+    setError(null);
+    Keyboard.dismiss();
+    if (Platform.OS === 'web') (document.activeElement as HTMLElement | null)?.blur();
+    setIndex(target);
+  }
+
   function next() {
     const wrong = problem();
     if (wrong) return setError(wrong);
-    setError(null);
-    if (last) void finish();
-    else setIndex(index + 1);
+    if (last) {
+      setError(null);
+      void finish();
+    } else goTo(index + 1);
   }
 
   if (loading || !loaded) {
     return (
-      <Screen stacked title="">
+      <ThemedView style={styles.loading}>
         <ActivityIndicator color={theme.primary} />
-      </Screen>
+      </ThemedView>
     );
   }
 
-  return (
-    <Screen
-      stacked
-      title={TITLES[step]}
-      onBack={
-        index > 0
-          ? () => {
-              setError(null);
-              setIndex(index - 1);
-            }
-          : undefined
-      }>
-      {step !== 'hola' ? (
-        <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          {index} de {STEPS.length - 1}
+  const content = (key: Step) =>
+    key === 'hola' ? (
+      <View style={styles.hello}>
+        <LogoMark size={150} />
+        <ThemedText style={styles.centered}>
+          Cuéntame un poco sobre ti y lo ajusto todo a tu medida: tus entrenos, tus calorías y tu progreso.
         </ThemedText>
-      ) : null}
-
-      {step === 'hola' ? (
-        <>
-          <ThemedText>
-            Con unas pocas preguntas la app se ajusta a ti: calcula lo que gastas, y tu entrenador sabrá desde el principio
-            con quién habla.
-          </ThemedText>
-          <ThemedText themeColor="textSecondary">
-            Es un minuto. Puedes dejar en blanco lo que quieras y cambiarlo después en «Yo».
-          </ThemedText>
-        </>
-      ) : step === 'tu' ? (
-        <>
-          <Field label="¿Cómo te llamas?" value={name} onChangeText={setName} placeholder="Tu nombre" />
-          <DateField label="Fecha de nacimiento" value={birthDate} onChange={setBirthDate} />
-          <ThemedText type="smallBold" themeColor="textSecondary">
-            Sexo (para calcular las calorías)
-          </ThemedText>
-          <View style={styles.chips}>
-            {SEXES.map((value) => (
-              <Chip key={value} label={SEX_LABELS[value]} active={sex === value} onPress={() => setSex(sex === value ? null : value)} />
-            ))}
-          </View>
-        </>
-      ) : step === 'cuerpo' ? (
-        <>
-          <View style={styles.numberRow}>
-            <ThemedText type="smallBold">Altura (cm)</ThemedText>
-            <NumberInput accessibilityLabel="Altura en centímetros" placeholder="cm" value={height} onChangeText={setHeight} />
-          </View>
-          <View style={styles.numberRow}>
-            <ThemedText type="smallBold">Peso (kg)</ThemedText>
-            <NumberInput accessibilityLabel="Peso en kilos" placeholder="kg" value={weight} onChangeText={setWeight} />
-          </View>
-        </>
-      ) : step === 'objetivo' ? (
-        <OptionRows options={GOALS.map((value) => ({ value, title: GOAL_LABELS[value] }))} selected={goal} onSelect={setGoal} />
-      ) : step === 'experiencia' ? (
-        <OptionRows
-          options={EXPERIENCE_LEVELS.map((value) => ({ value, ...EXPERIENCE_LABELS[value] }))}
-          selected={experience}
-          onSelect={setExperience}
-        />
-      ) : step === 'lugar' ? (
-        <OptionRows
-          options={TRAINING_PLACES.map((value) => ({ value, ...PLACE_LABELS[value] }))}
-          selected={place}
-          onSelect={setPlace}
-        />
-      ) : step === 'dias' ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+          Es un minuto. Puedes dejar en blanco lo que quieras.
+        </ThemedText>
+      </View>
+    ) : key === 'tu' ? (
+      <Question title="¿Cómo te llamas?">
+        <Field value={name} onChangeText={setName} placeholder="Tu nombre" accessibilityLabel="¿Cómo te llamas?" />
+        <DateField label="Fecha de nacimiento" value={birthDate} onChange={setBirthDate} />
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          Sexo (para calcular las calorías)
+        </ThemedText>
         <View style={styles.chips}>
-          {DAYS.map((value) => (
-            <Chip
-              key={value}
-              label={value === 1 ? '1 día' : `${value} días`}
-              active={days === value}
-              onPress={() => setDays(days === value ? null : value)}
-            />
+          {SEXES.map((value) => (
+            <Chip key={value} label={SEX_LABELS[value]} active={sex === value} onPress={() => setSex(sex === value ? null : value)} />
           ))}
         </View>
-      ) : (
-        <>
-          <Field
-            label="Lesiones, molestias o preferencias"
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="Por ejemplo: me molesta el hombro derecho"
-            multiline
-            numberOfLines={4}
-            style={styles.notes}
+      </Question>
+    ) : key === 'cuerpo' ? (
+      <Question title="Tu cuerpo, hoy" hint="Con esto se calcula lo que gastas cada día.">
+        <View style={styles.numberRow}>
+          <ThemedText type="smallBold">Altura (cm)</ThemedText>
+          <NumberInput field accessibilityLabel="Altura en centímetros" placeholder="cm" value={height} onChangeText={setHeight} />
+        </View>
+        <View style={styles.numberRow}>
+          <ThemedText type="smallBold">Peso (kg)</ThemedText>
+          <NumberInput field accessibilityLabel="Peso en kilos" placeholder="kg" value={weight} onChangeText={setWeight} />
+        </View>
+      </Question>
+    ) : key === 'objetivo' ? (
+      <Question title="¿Qué quieres conseguir?">
+        {GOALS.map((value) => (
+          <ChoiceCard
+            key={value}
+            icon={GOAL_ICONS[value]}
+            title={GOAL_LABELS[value]}
+            active={goal === value}
+            onPress={() => setGoal(goal === value ? null : value)}
           />
-          {willMeetCoach ? (
-            <ThemedText themeColor="textSecondary">
-              Ahora conocerás a tu entrenador: te preguntará lo que falte y te preparará un entrenamiento si quieres.
-            </ThemedText>
-          ) : null}
-        </>
-      )}
+        ))}
+      </Question>
+    ) : key === 'experiencia' ? (
+      <Question title="¿Cuánto has entrenado?">
+        {EXPERIENCE_LEVELS.map((value) => (
+          <ChoiceCard
+            key={value}
+            icon={EXPERIENCE_ICONS[value]}
+            {...EXPERIENCE_LABELS[value]}
+            active={experience === value}
+            onPress={() => setExperience(experience === value ? null : value)}
+          />
+        ))}
+      </Question>
+    ) : key === 'lugar' ? (
+      <Question title="¿Dónde vas a entrenar?">
+        {TRAINING_PLACES.map((value) => (
+          <ChoiceCard
+            key={value}
+            icon={PLACE_ICONS[value]}
+            {...PLACE_LABELS[value]}
+            active={place === value}
+            onPress={() => setPlace(place === value ? null : value)}
+          />
+        ))}
+      </Question>
+    ) : key === 'dias' ? (
+      <Question title="¿Cuántos días a la semana?" hint="Los que puedas cumplir de verdad.">
+        <View style={styles.days}>
+          {DAYS.map((value) => {
+            const active = days === value;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityLabel={value === 1 ? '1 día' : `${value} días`}
+                accessibilityState={{ selected: active }}
+                onPress={() => setDays(active ? null : value)}
+                style={[
+                  styles.day,
+                  {
+                    backgroundColor: active ? theme.primary : theme.background,
+                    borderColor: active ? theme.primary : theme.backgroundSelected,
+                  },
+                ]}>
+                <ThemedText type="smallBold" style={active ? { color: theme.onPrimary } : undefined}>
+                  {value}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Question>
+    ) : (
+      <Question title="¿Algo que deba saber?" hint="Lesiones, molestias o preferencias.">
+        <Field
+          accessibilityLabel="Lesiones, molestias o preferencias"
+          value={notes}
+          onChangeText={setNotes}
+          placeholder="Por ejemplo: me molesta el hombro derecho"
+          multiline
+          numberOfLines={4}
+          style={styles.notes}
+        />
+        {willMeetCoach ? (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+            Ahora conocerás a tu entrenador: te preguntará lo que falte y te preparará un entrenamiento si quieres.
+          </ThemedText>
+        ) : null}
+      </Question>
+    );
 
-      <ErrorText message={error} />
-      <Button
-        title={step === 'hola' ? 'Empezar' : last ? (willMeetCoach ? 'Conocer a mi entrenador' : 'Terminar') : 'Siguiente'}
-        onPress={next}
-        loading={saving}
-      />
-      {!last && !saving ? <LinkButton title="Saltar la bienvenida" centered onPress={() => void finish()} /> : null}
-    </Screen>
+  return (
+    <ThemedView style={styles.root}>
+      <Waves height={WAVES_HEIGHT} />
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.top}>
+          <View style={styles.side}>{index > 0 ? <BackButton onPress={() => goTo(index - 1)} /> : null}</View>
+          <View style={[styles.side, styles.sideRight]}>
+            {!last && !saving ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Saltar la bienvenida" onPress={() => void finish()} hitSlop={10}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Saltar
+                </ThemedText>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+
+        {/* Todas las preguntas en fila: al avanzar la fila se desliza (lo anima el navegador). */}
+        <View style={styles.viewport} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+          {width > 0 ? (
+            <View style={[styles.strip, { width: width * STEPS.length, transform: [{ translateX: -index * width }] }, slide(reduced, 'transform')]}>
+              {STEPS.map((key, i) => (
+                <View
+                  key={key}
+                  aria-hidden={i !== index}
+                  // Oculta salvo la actual (la que sale se ve hasta que acaba de salir): así no se llega a ella con el teclado.
+                  style={[{ width }, { visibility: i === index ? 'visible' : 'hidden' } as object, slide(reduced, 'visibility')]}>
+                  <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.page}>
+                    {content(key)}
+                  </ScrollView>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.bottom}>
+          {/* En la primera pantalla ocupa su sitio sin verse: el botón no salta al empezar. */}
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Pregunta ${index} de ${STEPS.length - 1}`}
+            aria-hidden={index === 0}
+            style={[styles.track, { backgroundColor: theme.backgroundSelected, opacity: index === 0 ? 0 : 1 }]}>
+            <View
+              style={[
+                styles.bar,
+                { backgroundColor: theme.primary, width: `${(index / (STEPS.length - 1)) * 100}%` },
+                slide(reduced, 'width'),
+              ]}
+            />
+          </View>
+          <ErrorText message={error} />
+          <Button
+            title={step === 'hola' ? 'Empezar' : last ? (willMeetCoach ? 'Conocer a mi entrenador' : 'Terminar') : 'Siguiente'}
+            onPress={next}
+            loading={saving}
+          />
+        </View>
+      </SafeAreaView>
+    </ThemedView>
   );
 }
 
+/** La transición de la web para esa propiedad; ninguna si el usuario pide menos movimiento. */
+const slide = (reduced: boolean, property: string) =>
+  ({
+    transitionProperty: property,
+    transitionDuration: reduced ? '0ms' : `${SLIDE_MS}ms`,
+    transitionTimingFunction: 'cubic-bezier(0.45, 0, 0.2, 1)',
+  }) as object;
+
 const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  root: { flex: 1, alignItems: 'center' },
+  safe: { flex: 1, width: '100%', maxWidth: 520 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
+  side: { width: BACK_BUTTON_SIZE + Spacing.two, height: BACK_BUTTON_SIZE, justifyContent: 'center' },
+  sideRight: { alignItems: 'flex-end', paddingRight: Spacing.two },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden', marginBottom: Spacing.three },
+  bar: { height: 6, borderRadius: 3 },
+  viewport: { flex: 1, overflow: 'hidden' },
+  strip: { flex: 1, flexDirection: 'row' },
+  // El hueco de arriba es de las ondas: ningún título se mete en ellas, tampoco en un móvil bajo.
+  page: { flexGrow: 1, justifyContent: 'center', gap: Spacing.three, paddingHorizontal: Spacing.four, paddingTop: WAVES_HEIGHT - 100, paddingBottom: Spacing.four },
+  bottom: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.five, gap: Spacing.two },
+  hello: { alignItems: 'center', gap: Spacing.three },
+  logo: { width: 132, height: 132, borderRadius: 32, marginBottom: Spacing.two },
+  helloTitle: { textAlign: 'center' },
   centered: { textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   numberRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
-  notes: { minHeight: 96, textAlignVertical: 'top' },
+  days: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.three },
+  day: { width: 60, height: 60, borderRadius: 30, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  notes: { minHeight: 110, textAlignVertical: 'top' },
 });
