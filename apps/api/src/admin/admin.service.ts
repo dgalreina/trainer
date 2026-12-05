@@ -9,7 +9,8 @@ import { InjectModel } from "@nestjs/mongoose";
 import type { AdminMonth, AdminOverview, AdminUser, AiPlan, AppSuggestion, SuggestionStatus } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
 import { CoachUsageService, estimateCostEur, monthKey, type UsageTotals } from "../coach/coach-usage.service.js";
-import { MONTHLY_TOKEN_CAP } from "../coach/plans.js";
+import { MONTHLY_TOKEN_CAP, MONTHLY_VOICE_CHARS } from "../coach/plans.js";
+import { VoiceService } from "../coach/voice/voice.service.js";
 import { AppSuggestionDoc } from "../coach/proposals/app-suggestion.schema.js";
 import { ProfileDoc } from "../profile/profile.schema.js";
 import { SettingsService } from "../settings/settings.service.js";
@@ -49,6 +50,7 @@ export class AdminService {
   constructor(
     private readonly usage: CoachUsageService,
     private readonly settings: SettingsService,
+    private readonly voice: VoiceService,
     @InjectModel(ProfileDoc.name) private readonly profiles: Model<ProfileDoc>,
     @InjectModel(AppSuggestionDoc.name) private readonly suggestionsModel: Model<AppSuggestionDoc>,
   ) {}
@@ -74,11 +76,12 @@ export class AdminService {
     const current = monthKey(new Date());
     // Un mes futuro no tiene nada: se enseña el actual.
     const month = requested && requested < current ? requested : current;
-    const [cognitoUsers, admins, usage, history] = await Promise.all([
+    const [cognitoUsers, admins, usage, history, voiceChars] = await Promise.all([
       this.listUsers(ListUsersCommand, { UserPoolId: poolId }),
       this.listUsers(ListUsersInGroupCommand, { UserPoolId: poolId, GroupName: "admin" }),
       this.usage.monthByUser(month),
       this.usage.totalsByMonth(),
+      this.voice.monthByUser(month),
     ]);
     const adminIds = new Set(admins.map((u) => attr(u, "sub")));
     const usageById = new Map(usage.map((u) => [u.userId, u]));
@@ -87,7 +90,7 @@ export class AdminService {
     const known = new Map<string, UserType | null>(cognitoUsers.map((u) => [attr(u, "sub") ?? "", u]));
     for (const u of usage) if (!known.has(u.userId)) known.set(u.userId, null);
     // En un mes pasado solo interesa quien usó la IA entonces (los demás quizá ni existían).
-    const ids = [...known.keys()].filter((id) => id && (month === current || usageById.has(id)));
+    const ids = [...known.keys()].filter((id) => id && (month === current || usageById.has(id) || voiceChars.has(id)));
 
     const [plans, profiles] = await Promise.all([
       this.settings.aiPlans(ids),
@@ -110,6 +113,8 @@ export class AdminService {
         totalTokens: u ? allTokens(u) : 0,
         capTokens: MONTHLY_TOKEN_CAP[plan],
         costEur: u ? estimateCostEur(u) : 0,
+        voiceChars: voiceChars.get(userId) ?? 0,
+        voiceCapChars: MONTHLY_VOICE_CHARS[plan],
         lastUsedAt: u?.lastUsedAt.toISOString() ?? null,
         signedUpAt: cognitoUser?.UserCreateDate?.toISOString() ?? null,
       };
@@ -124,7 +129,9 @@ export class AdminService {
         calls: users.reduce((s, u) => s + u.calls, 0),
         totalTokens: users.reduce((s, u) => s + u.totalTokens, 0),
         costEur: Math.round(users.reduce((s, u) => s + u.costEur, 0) * 10_000) / 10_000,
+        voiceChars: users.reduce((s, u) => s + u.voiceChars, 0),
       },
+      voiceCapChars: this.voice.totalCap(),
       users,
     };
   }

@@ -105,6 +105,12 @@ function UserCard({ user, past, onPlan }: { user: AdminUser; past: boolean; onPl
         {cap > 0 ? ` de ${number(cap)}` : ''} tokens · {user.calls}{' '}
         {user.calls === 1 ? 'llamada' : 'llamadas'} · {euros(user.costEur)}
       </ThemedText>
+      {user.voiceChars > 0 || (!past && (user.voiceCapChars ?? 0) > 0) ? (
+        <ThemedText type="small">
+          Voz: {number(user.voiceChars ?? 0)}
+          {!past && user.voiceCapChars > 0 ? ` de ${number(user.voiceCapChars)}` : ''} caracteres
+        </ThemedText>
+      ) : null}
       <ThemedText type="small" themeColor="textSecondary">
         {user.lastUsedAt
           ? `Última vez: ${new Date(user.lastUsedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
@@ -291,6 +297,9 @@ function UsersPanel() {
           {number(data.totals.totalTokens)} tokens · {number(data.totals.calls)} llamadas · {data.totals.users}{' '}
           {data.totals.users === 1 ? 'usuario' : 'usuarios'}
           {past ? ' con uso' : ''}. Coste estimado: el real está en la factura de Anthropic.
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Voz: {number(data.totals.voiceChars ?? 0)} de {number(data.voiceCapChars ?? 0)} caracteres gratis.
         </ThemedText>
       </Card>
       {data.months.length > 1 ? <MonthHistory data={data} onSelect={selectMonth} /> : null}

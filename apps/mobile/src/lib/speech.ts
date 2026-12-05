@@ -1,105 +1,198 @@
 /**
- * Leer en voz alta lo que dice el entrenador, con la voz del propio dispositivo (Web Speech API): gratis y sin mandar
- * nada a ningún servicio nuestro. Solo en la web; en nativo no se ofrece (haría falta `expo-speech`).
+ * Leer en voz alta lo que dice el entrenador. Primero la voz de pago (la pide al servidor, que controla los topes) y, si
+ * no se puede (tope del mes, sin conexión…), la del propio dispositivo (Web Speech API). Solo en la web.
  * Hay una sola voz para toda la app: empezar a leer un mensaje corta el que sonaba.
  */
+import { speechChunks, speechText, type SpeechResponse } from '@trainer/shared';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { parseBlocks } from '@/lib/rich-text';
+import { ApiError, api } from '@/lib/api';
 
 /** Los textos largos se leen a trozos: algunos navegadores cortan una locución larga a medias. */
 const CHUNK_CHARS = 200;
 /** Voces de broma o muy robóticas que Apple también ofrece en español. */
-const NOVELTY_VOICES = /^(Eddy|Flo|Grandma|Grandpa|Abuela|Abuelo|Reed|Rocko|Sandy|Shelley)/;
-
+const NOVELTY_VOICES = /^(Eddy|Flo|Grandma|Grandpa|Abuela|Abuelo|Reed|Rocko|Sandy|Shelley)\b/;
 export const speechSupported =
   Platform.OS === 'web' && typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 
-/** El Markdown de una respuesta → lo que se dice: sin marcas ni emojis y con las notaciones del gimnasio en palabras. */
-export function speechText(markdown: string): string {
-  return parseBlocks(markdown)
-    .map((block) => block.inline.map((part) => part.text).join('').trim())
-    .filter(Boolean)
-    // Cada párrafo o viñeta termina en pausa.
-    .map((line) => (/[.!?:;,…]$/.test(line) ? line : `${line}.`))
-    .join(' ')
-    // El «por» de las series, que la voz leería como «signo de multiplicación» o como la letra: el «×» siempre (va antes
-    // de quitar emojis, que se llevaría su variante gruesa) y la «x» cuando va suelta o pegada a una cifra.
-    .replace(/\s*[×✕✖]\uFE0F?\s*/g, ' por ')
-    .replace(/(?<=\d)\s*[x*]\s*(?=[\d(])/gi, ' por ')
-    .replace(/(?<=\s)x(?=\s)/gi, 'por')
-    .replace(/(?<!\p{L})x(?=\d)/giu, 'por ')
-    .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
-    // «12-10-8-8» son las repeticiones de cada serie; «8-12», un intervalo. Una fecha (con el año) se deja como está.
-    .replace(/(?<![\d-])\d{1,3}(?:-\d{1,3}){2,}(?![\d-])/g, (chain) => chain.split('-').join(', '))
-    .replace(/(?<![\d-])(\d{1,3})\s?[-–]\s?(\d{1,3})(?![\d-])/g, '$1 a $2')
-    .replace(/\s+/g, ' ')
-    .trim();
+interface SpeechState {
+  /** El mensaje que se está leyendo (o preparando). */
+  id: string | null;
+  loading: boolean;
+  /** Un aviso bajo un mensaje: se ha acabado la voz del mes. Solo la primera vez. */
+  notice: { id: string; text: string } | null;
 }
 
-function chunks(text: string): string[] {
-  const out: string[] = [];
-  // Por frases (el punto de «2.500» no acaba ninguna: hace falta un espacio detrás); una frase enorme se parte por palabras.
-  for (const sentence of text.split(/(?<=[.!?…]\s)/)) {
-    const pieces = sentence.length > CHUNK_CHARS ? (sentence.match(new RegExp(`.{1,${CHUNK_CHARS}}(\\s|$)`, 'g')) ?? [sentence]) : [sentence];
-    for (const piece of pieces) {
-      const last = out.length - 1;
-      if (last >= 0 && out[last].length + piece.length <= CHUNK_CHARS) out[last] += piece;
-      else out.push(piece);
-    }
-  }
-  return out;
-}
-
-let speaking: string | null = null;
+const IDLE: SpeechState = { id: null, loading: false, notice: null };
+let state = IDLE;
+// Cada lectura tiene su número: lo que llegue de una ya cortada no cuenta.
+let turn = 0;
+let player: HTMLAudioElement | null = null;
+let silentUrl: string | null = null;
 // Las locuciones en curso: si nadie las guarda, Chrome puede perderlas y no avisar de que han terminado.
 let queue: SpeechSynthesisUtterance[] = [];
+// El audio ya pedido (solo en memoria): repetir no vuelve a gastar.
+const cache = new Map<string, string>();
+// Lo que se está pidiendo: parar y volver a pulsar antes de que llegue no lo pide (ni lo cobra) dos veces.
+const pending = new Map<string, Promise<string>>();
+// Cambia al cerrar sesión: lo que llegue de la cuenta anterior no se guarda.
+let account = 0;
+let quotaWarned = false;
 const listeners = new Set<() => void>();
 
-function setSpeaking(id: string | null) {
-  speaking = id;
+function update(next: Partial<SpeechState>) {
+  state = { ...state, ...next };
   listeners.forEach((listener) => listener());
 }
 
-export function stopSpeech(): void {
-  if (!speechSupported || speaking === null) return;
+function silence() {
+  turn += 1;
   queue = [];
   window.speechSynthesis.cancel();
-  setSpeaking(null);
+  if (player) {
+    player.onended = null;
+    player.onerror = null;
+    player.onpause = null;
+    player.pause();
+  }
 }
 
-/** Hay que llamarla desde un toque: si no, iOS no deja sonar nada. */
-export function speak(id: string, markdown: string): void {
-  if (!speechSupported) return;
-  window.speechSynthesis.cancel();
+export function stopSpeech(): void {
+  if (!speechSupported || state.id === null) return;
+  silence();
+  update({ id: null, loading: false });
+}
+
+/** Al cerrar sesión: se calla y se olvida el audio (son respuestas de esa cuenta). */
+export function resetSpeech(): void {
+  stopSpeech();
+  cache.forEach((url) => URL.revokeObjectURL(url));
+  cache.clear();
+  pending.clear();
+  account += 1;
+  quotaWarned = false;
+  update(IDLE);
+}
+
+function speakWithDevice(mine: number, markdown: string) {
   const voices = window.speechSynthesis.getVoices();
   const spanish = voices.filter((v) => v.lang.startsWith('es') && !NOVELTY_VOICES.test(v.name));
   const voice = spanish.find((v) => v.lang.replace('_', '-') === 'es-ES') ?? spanish[0];
-  const parts = chunks(speechText(markdown)).map((text) => {
+  const parts = speechChunks(speechText(markdown), CHUNK_CHARS).map((text) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = voice?.lang ?? 'es-ES';
     if (voice) utterance.voice = voice;
     return utterance;
   });
-  if (parts.length === 0) return setSpeaking(null);
+  if (parts.length === 0) return update({ id: null, loading: false });
   queue = parts;
-  // Los avisos de una lectura ya cortada llegan tarde: solo cuentan los de la que está en curso.
   const finish = () => {
-    if (queue !== parts) return;
+    if (mine !== turn) return;
     queue = [];
-    setSpeaking(null);
+    update({ id: null });
   };
   parts[parts.length - 1].onend = finish;
   parts.forEach((utterance) => {
     utterance.onerror = () => {
-      if (queue !== parts) return;
+      if (mine !== turn) return;
       window.speechSynthesis.cancel();
       finish();
     };
   });
-  setSpeaking(id);
+  update({ loading: false });
   parts.forEach((utterance) => window.speechSynthesis.speak(utterance));
+}
+
+/**
+ * Una décima de segundo de silencio (WAV de 8 bits a 8 kHz): sonarlo dentro del toque deja que el audio de verdad, que
+ * llega después, pueda sonar en iOS.
+ */
+function silentClip(): string {
+  const samples = 800;
+  const bytes = new Uint8Array(44 + samples).fill(128, 44);
+  const view = new DataView(bytes.buffer);
+  const text = (at: number, value: string) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + samples, true);
+  text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // un canal
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 8000, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  text(36, 'data');
+  view.setUint32(40, samples, true);
+  return URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+}
+
+function toUrl(base64: string): string {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+}
+
+function fetchAudio(markdown: string): Promise<string> {
+  const running = pending.get(markdown);
+  if (running) return running;
+  const owner = account;
+  const request = api
+    .post<SpeechResponse>('/coach/speech', { text: markdown })
+    .then(({ audio }) => {
+      const url = toUrl(audio);
+      if (owner === account) cache.set(markdown, url);
+      return url;
+    })
+    .finally(() => pending.delete(markdown));
+  pending.set(markdown, request);
+  return request;
+}
+
+async function play(mine: number, url: string) {
+  const audio = player!;
+  const done = () => mine === turn && update({ id: null, loading: false });
+  audio.onended = done;
+  audio.onerror = done;
+  audio.src = url;
+  await audio.play();
+  if (mine !== turn) return;
+  // Una llamada, Siri o quitar los auriculares lo paran sin que termine: el botón no debe quedarse en «parar».
+  audio.onpause = done;
+  update({ loading: false });
+}
+
+/** Hay que llamarla desde un toque: si no, iOS no deja sonar nada. */
+export function speak(id: string, markdown: string): void {
+  if (!speechSupported) return;
+  silence();
+  const mine = turn;
+  update({ id, loading: true, notice: null });
+
+  // Todo lo que iOS exige hacer dentro del toque, antes de esperar a nada.
+  player ??= new Audio();
+  const cached = cache.get(markdown);
+  if (!cached) {
+    player.src = silentUrl ??= silentClip();
+    player.play().catch(() => {});
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  }
+
+  void (async () => {
+    try {
+      const url = cached ?? (await fetchAudio(markdown));
+      if (mine !== turn) return;
+      await play(mine, url);
+    } catch (err) {
+      if (mine !== turn) return;
+      // El API Gateway también contesta 429 si hay demasiadas peticiones: solo se avisa si es por el cupo de voz.
+      if (err instanceof ApiError && err.status === 429 && err.message.includes('voz') && !quotaWarned) {
+        quotaWarned = true;
+        update({ notice: { id, text: 'Se ha acabado la voz de este mes: sigo con la del móvil.' } });
+      }
+      speakWithDevice(mine, markdown);
+    }
+  })();
 }
 
 // Al irse a otra app se calla.
@@ -109,14 +202,14 @@ if (speechSupported) {
   });
 }
 
-/** El id del mensaje que se está leyendo, o null. */
-export function useSpeaking(): string | null {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => speaking,
-    () => null,
-  );
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+/** Qué se está leyendo. */
+export function useSpeech(): SpeechState {
+  return useSyncExternalStore(subscribe, () => state, () => IDLE);
 }

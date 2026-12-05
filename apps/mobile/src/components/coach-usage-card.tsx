@@ -1,4 +1,5 @@
 import type { AiPlan } from '@trainer/shared';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -23,11 +24,18 @@ function monthLabel(month: string): string {
  */
 export function CoachUsageCard() {
   const theme = useTheme();
-  const { usage } = useCoach();
+  const { usage, refreshUsage } = useCoach();
+  // Escuchar respuestas también gasta: se pide de nuevo al abrir la tarjeta.
+  useEffect(() => {
+    void refreshUsage();
+  }, [refreshUsage]);
   if (!usage) return null;
 
   const hasAccess = usage.capTokens > 0;
   const share = hasAccess ? Math.min(1, usage.totalTokens / usage.capTokens) : 0;
+  // Con una API anterior no llegan los datos de la voz.
+  const voiceCap = usage.voiceCapChars ?? 0;
+  const voiceShare = voiceCap > 0 ? Math.min(1, usage.voiceChars / voiceCap) : 0;
 
   return (
     <Card>
@@ -50,6 +58,21 @@ export function CoachUsageCard() {
             {usage.calls} {usage.calls === 1 ? 'mensaje' : 'mensajes'} · entrada {number(usage.inputTokens)} · salida{' '}
             {number(usage.outputTokens)} · coste estimado {usage.costEur.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} €
           </ThemedText>
+          {share >= 1 ? <ThemedText type="small">Has llegado al límite: el entrenador vuelve el día 1.</ThemedText> : null}
+
+          {voiceCap > 0 ? (
+            <>
+              <View style={[styles.track, styles.voice, { backgroundColor: theme.backgroundSelected }]}>
+                <View style={[styles.fill, { width: `${voiceShare * 100}%`, backgroundColor: voiceShare >= 1 ? theme.amber : theme.sky }]} />
+              </View>
+              <ThemedText type="small">
+                {number(usage.voiceChars)} de {number(voiceCap)} caracteres de voz
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {voiceShare >= 1 ? 'Agotados: hasta el día 1 se lee con la voz del móvil.' : 'Al agotarlos se lee con la voz del móvil.'}
+              </ThemedText>
+            </>
+          ) : null}
         </>
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
@@ -64,4 +87,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
+  voice: { marginTop: Spacing.two },
 });

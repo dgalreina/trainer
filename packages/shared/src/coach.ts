@@ -79,4 +79,7 @@ export interface CoachUsage {
   capTokens: number;
   /** Coste estimado en euros. Orientativo: el real sale de la factura de Anthropic. */
   costEur: number;
+  /** Caracteres leídos este mes con la voz de pago, y su tope según el plan (pasado, lee la voz del móvil). */
+  voiceChars: number;
+  voiceCapChars: number;
 }

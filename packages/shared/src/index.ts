@@ -22,3 +22,5 @@ export * from "./session-stats";
 export * from "./exercise-progress";
 export * from "./day-meals";
 export * from "./steps";
+export * from "./rich-text";
+export * from "./speech";

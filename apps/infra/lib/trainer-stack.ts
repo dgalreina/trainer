@@ -30,6 +30,8 @@ export interface TrainerStackProps extends StackProps {
   mongoUriParam: string;
   /** Nombre del parámetro SecureString de SSM con la clave de Anthropic (solo en el backend). */
   anthropicKeyParam: string;
+  /** Clave de Google Text-to-Speech (la voz del entrenador), en SSM como SecureString. */
+  googleTtsKeyParam: string;
   alertEmail: string;
   /** Importe mensual (USD) a partir del cual avisa AWS Budgets. */
   monthlyBudgetUsd: number;
@@ -76,6 +78,9 @@ export class TrainerStack extends Stack {
     const anthropicKey = StringParameter.fromSecureStringParameterAttributes(this, "AnthropicKey", {
       parameterName: props.anthropicKeyParam,
     });
+    const googleTtsKey = StringParameter.fromSecureStringParameterAttributes(this, "GoogleTtsKey", {
+      parameterName: props.googleTtsKeyParam,
+    });
     // El panel de administración lista los usuarios de Cognito (solo lectura, solo este user pool).
     taskDefinition.addToTaskRolePolicy(
       new PolicyStatement({
@@ -94,11 +99,14 @@ export class TrainerStack extends Stack {
         COGNITO_USER_POOL_ID: props.userPoolId,
         COGNITO_CLIENT_ID: props.userPoolClientId,
         CORS_ORIGINS: props.corsOrigins.join(","),
+        // Tope de la voz de pago entre todos al mes (caracteres). Con "0" se apaga.
+        VOICE_MONTHLY_CHAR_CAP: "3900000",
       },
       // La contraseña de Mongo y la clave de Anthropic llegan como variables desde SSM, no escritas en la plantilla.
       secrets: {
         MONGODB_URI: EcsSecret.fromSsmParameter(mongoUri),
         ANTHROPIC_API_KEY: EcsSecret.fromSsmParameter(anthropicKey),
+        GOOGLE_TTS_API_KEY: EcsSecret.fromSsmParameter(googleTtsKey),
       },
       // La imagen no trae curl: la comprobación de salud usa el propio Node.
       healthCheck: {

@@ -11,6 +11,7 @@ new TrainerStack(app, "TrainerStack", {
   corsOrigins: ["https://dgalreina.github.io", "http://localhost:8081"],
   mongoUriParam: "/trainer/mongodb-uri",
   anthropicKeyParam: "/trainer/anthropic-api-key",
+  googleTtsKeyParam: "/trainer/google-tts-api-key",
   alertEmail: "dgalreina@gmail.com",
   monthlyBudgetUsd: 10,
 });

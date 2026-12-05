@@ -11,6 +11,20 @@ export const MONTHLY_TOKEN_CAP: Record<AiPlan, number> = {
 };
 
 /**
+ * Voz de pago (Google WaveNet): caracteres al mes por persona. Pasado el tope, la app lee con la voz del móvil.
+ */
+export const MONTHLY_VOICE_CHARS: Record<AiPlan, number> = {
+  gratis: 0,
+  prueba: 30_000,
+  pro: 150_000,
+};
+/**
+ * Tope entre todos al mes: Google da 4 millones gratis de WaveNet (después, 4 $ por millón); se deja un margen porque su
+ * mes no empieza a la misma hora que el nuestro. `VOICE_MONTHLY_CHAR_CAP` lo cambia sin tocar el código.
+ */
+export const DEFAULT_VOICE_TOTAL_CHARS = 3_900_000;
+
+/**
  * Precios por millón de tokens (USD) de Sonnet 5.5. Lo cacheado se lee a 0,10 $ y se escribe a 1,25 veces el precio
  * de entrada. Si Anthropic cambia las tarifas, se actualizan aquí.
  */

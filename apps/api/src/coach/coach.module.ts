@@ -26,6 +26,8 @@ import { DietTranslator } from "./proposals/diet-translator.js";
 import { NutritionTargetsService } from "./nutrition-targets.service.js";
 import { TrainingTranslator } from "./proposals/training-translator.js";
 import { CoachToolsService } from "./tools/coach-tools.service.js";
+import { VoiceUsageDoc, VoiceUsageSchema } from "./voice/voice-usage.schema.js";
+import { VoiceService } from "./voice/voice.service.js";
 import { CoachController } from "./coach.controller.js";
 import { CoachService } from "./coach.service.js";
 
@@ -38,6 +40,7 @@ import { CoachService } from "./coach.service.js";
       { name: CoachProposalDoc.name, schema: CoachProposalSchema },
       { name: AppSuggestionDoc.name, schema: AppSuggestionSchema },
       { name: CoachReviewDoc.name, schema: CoachReviewSchema },
+      { name: VoiceUsageDoc.name, schema: VoiceUsageSchema },
     ]),
     DietsModule,
     ExercisesModule,
@@ -63,8 +66,9 @@ import { CoachService } from "./coach.service.js";
     DietTranslator,
     NutritionTargetsService,
     TrainingTranslator,
+    VoiceService,
   ],
   // Sin dependencia de HTTP: la Lambda del chat con streaming reutilizará CoachService.
-  exports: [CoachService, CoachUsageService],
+  exports: [CoachService, CoachUsageService, VoiceService],
 })
 export class CoachModule {}

@@ -23,6 +23,7 @@ import type {
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useMe } from '@/lib/me';
+import { resetSpeech } from '@/lib/speech';
 
 export interface CoachMessage {
   id: string;
@@ -164,6 +165,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
     setUsage(null);
     setNudge(null);
     setReviewing(0);
+    resetSpeech();
     setOpenState(false);
     setExpanded(false);
     setBusy(false);

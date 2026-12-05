@@ -27,7 +27,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTypedText } from '@/hooks/use-typed-text';
 import { useCoach, type CoachMessage } from '@/lib/coach';
 import { tidyPartial } from '@/lib/rich-text';
-import { speak, speechSupported, stopSpeech, useSpeaking } from '@/lib/speech';
+import { speak, speechSupported, stopSpeech, useSpeech } from '@/lib/speech';
 import { useDictation } from '@/lib/use-dictation';
 
 /** Preguntas para empezar, las que hará el usuario casi siempre. */
@@ -102,8 +102,10 @@ function StopIcon({ color }: { color: string }) {
 /** El «play» bajo cada respuesta: la lee en voz alta; mientras suena, la para. */
 function SpeakButton({ id, text, onSpeak }: { id: string; text: string; onSpeak?: () => void }) {
   const theme = useTheme();
-  const active = useSpeaking() === id;
+  const speech = useSpeech();
+  const active = speech.id === id;
   return (
+    <View style={styles.speakRow}>
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={active ? 'Dejar de leer' : 'Escuchar la respuesta'}
@@ -123,6 +125,14 @@ function SpeakButton({ id, text, onSpeak }: { id: string; text: string; onSpeak?
         )}
       </Svg>
     </Pressable>
+      {/* Mientras llega el audio, los puntitos; y el aviso de que se ha acabado la voz del mes. */}
+      {active && speech.loading ? <ThinkingDots /> : null}
+      {speech.notice?.id === id ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.speakNotice}>
+          {speech.notice.text}
+        </ThemedText>
+      ) : null}
+    </View>
   );
 }
 
@@ -650,7 +660,9 @@ const styles = StyleSheet.create({
   rowCoach: { justifyContent: 'flex-start' },
   bubble: { maxWidth: '88%', borderRadius: Radius.card, paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three },
   activityBelow: { marginTop: Spacing.two },
-  speak: { alignSelf: 'flex-start', marginTop: Spacing.two },
+  speakRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
+  speak: { alignSelf: 'center' },
+  speakNotice: { flexShrink: 1 },
   suggestions: { gap: Spacing.two, alignItems: 'flex-start' },
   suggestion: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   inputBox: {

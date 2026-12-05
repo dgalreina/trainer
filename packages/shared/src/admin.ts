@@ -14,6 +14,9 @@ export interface AdminUser {
   capTokens: number;
   /** Coste estimado del mes en euros. */
   costEur: number;
+  /** Caracteres leídos con la voz de pago este mes. */
+  voiceChars: number;
+  voiceCapChars: number;
   /** Última llamada a la IA (ISO 8601), si hizo alguna este mes. */
   lastUsedAt: string | null;
   /** Alta en Cognito (ISO 8601). */
@@ -32,7 +35,9 @@ export interface AdminMonth {
 export interface AdminOverview {
   /** El mes consultado, "AAAA-MM". */
   month: string;
-  totals: { users: number; calls: number; totalTokens: number; costEur: number };
+  totals: { users: number; calls: number; totalTokens: number; costEur: number; voiceChars: number };
+  /** Cuántos caracteres de voz hay al mes entre todos antes de pasar a la voz del móvil. */
+  voiceCapChars: number;
   /** De más a menos gasto. En el mes actual salen todos; en uno pasado, solo quien usó la IA entonces. */
   users: AdminUser[];
   /** Todos los meses desde el primero con gasto hasta el actual, del más reciente al más antiguo. */

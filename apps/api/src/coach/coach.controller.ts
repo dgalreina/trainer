@@ -9,6 +9,8 @@ import {
   type CoachSend,
   type CoachStoredMessage,
   type CoachUsage,
+  type SpeechRequest,
+  type SpeechResponse,
   type CoachWelcomeStarted,
   type Diet,
   type Training,
@@ -16,6 +18,7 @@ import {
   type UpdateSuggestion,
   acceptProposalSchema,
   coachSendSchema,
+  speechRequestSchema,
   startReviewSchema,
   updateSuggestionSchema,
 } from "@trainer/shared";
@@ -24,6 +27,7 @@ import { ZodPipe } from "../common/zod.pipe.js";
 import { CoachService } from "./coach.service.js";
 import { CoachProposalsService } from "./proposals/coach-proposals.service.js";
 import { CoachReviewService } from "./review/coach-review.service.js";
+import { VoiceService } from "./voice/voice.service.js";
 
 @Controller("coach")
 export class CoachController {
@@ -31,6 +35,7 @@ export class CoachController {
     private readonly coach: CoachService,
     private readonly proposals: CoachProposalsService,
     private readonly reviews: CoachReviewService,
+    private readonly voice: VoiceService,
   ) {}
 
   /** Empieza a contestar un mensaje (en segundo plano) y devuelve el `jobId` por el que preguntar. */
@@ -115,8 +120,16 @@ export class CoachController {
     await this.proposals.reject(user.userId, id);
   }
 
+  /** El audio de una respuesta del entrenador. Es `POST` porque lleva el texto. */
+  @Post("speech")
+  @HttpCode(200)
+  speech(@CurrentUser() user: AuthUser, @Body(new ZodPipe(speechRequestSchema)) body: SpeechRequest): Promise<SpeechResponse> {
+    return this.voice.speak(user, body.text);
+  }
+
   @Get("usage")
-  usage(@CurrentUser() user: AuthUser): Promise<CoachUsage> {
-    return this.coach.monthUsage(user);
+  async usage(@CurrentUser() user: AuthUser): Promise<CoachUsage> {
+    const [ai, voice] = await Promise.all([this.coach.monthUsage(user), this.voice.monthUsage(user)]);
+    return { ...ai, ...voice };
   }
 }

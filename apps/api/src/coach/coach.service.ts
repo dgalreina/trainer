@@ -381,7 +381,7 @@ export class CoachService {
   }
 
   /** Lo que ha gastado el usuario este mes, frente a su tope. */
-  async monthUsage(user: AuthUser): Promise<CoachUsage> {
+  async monthUsage(user: AuthUser): Promise<Omit<CoachUsage, "voiceChars" | "voiceCapChars">> {
     const month = monthKey(new Date());
     const [totals, plan] = await Promise.all([this.usage.month(user.userId, month), this.planOf(user)]);
     const inputTokens = totals.inputTokens + totals.cacheReadTokens + totals.cacheWriteTokens;
