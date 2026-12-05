@@ -32,6 +32,9 @@ export class SettingsDoc {
   @Prop({ type: Date, default: null })
   coachWelcomedAt!: Date | null;
 
+  @Prop({ type: [String], default: [] })
+  pendingTips!: string[];
+
   @Prop({ type: [{ _id: false, from: String, dietId: { type: String, default: null } }], default: [] })
   dietSchedule!: { from: string; dietId: string | null }[];
 }

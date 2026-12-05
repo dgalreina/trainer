@@ -10,6 +10,7 @@ import { AutoCalibration } from '@/components/auto-calibration';
 import { CoachButton } from '@/components/coach/coach-button';
 import { CoachChat } from '@/components/coach/coach-chat';
 import { OnboardingGate } from '@/components/onboarding-gate';
+import { ScreenTip } from '@/components/screen-tip';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CoachProvider } from '@/lib/coach';
 import { DietsProvider } from '@/lib/diets';
@@ -53,6 +54,7 @@ function RootNavigator() {
         <OnboardingGate />
         <CoachButton />
         <CoachChat />
+        <ScreenTip />
       </>
     ) : null}
     </>

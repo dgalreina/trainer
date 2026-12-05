@@ -87,6 +87,10 @@ export const dietScheduleEntrySchema = z.object({
 });
 export type DietScheduleEntry = z.infer<typeof dietScheduleEntrySchema>;
 
+/** Las pantallas que tienen una mini ayuda la primera vez que se entra. */
+export const SCREEN_TIPS = ['hoy', 'entreno', 'calendario', 'entrenos', 'dietas', 'yo'] as const;
+export type ScreenTipId = (typeof SCREEN_TIPS)[number];
+
 export const userSettingsSchema = z.object({
   activeTrainingId: z.string().nullable(),
   activeDietId: z.string().nullable(),
@@ -108,6 +112,8 @@ export const userSettingsSchema = z.object({
   onboardedAt: z.iso.datetime({ offset: true }).nullable(),
   /** El entrenador ya se presentó (solo lo cambia el servidor). */
   coachWelcomed: z.boolean(),
+  /** Mini ayudas de pantalla que quedan por enseñar. Solo se llenan al entrar un usuario nuevo en la bienvenida. */
+  pendingTips: z.array(z.enum(SCREEN_TIPS)),
 });
 export type UserSettings = z.infer<typeof userSettingsSchema>;
 
@@ -122,6 +128,7 @@ export const updateUserSettingsSchema = z.object({
   extraBurnKcal: z.number().int().min(0).max(3000).nullable().optional(),
   extraBurnAuto: z.boolean().optional(),
   onboardedAt: z.iso.datetime({ offset: true }).optional(),
+  pendingTips: z.array(z.enum(SCREEN_TIPS)).max(SCREEN_TIPS.length).optional(),
 });
 export type UpdateUserSettings = z.infer<typeof updateUserSettingsSchema>;
 

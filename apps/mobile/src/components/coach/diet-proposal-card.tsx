@@ -34,8 +34,8 @@ export function DietProposalCard({
   const theme = useTheme();
   const router = useRouter();
   const { updateProposal, setOpen: setChatOpen } = useCoach();
-  const { reload } = useDiets();
-  const { settings, setActiveDiet } = useSettings();
+  const { reload, loading: listLoading, error: listError } = useDiets();
+  const { settings, setActiveDiet, activeDiet, loaded } = useSettings();
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +61,8 @@ export function DietProposalCard({
       });
       updateProposal(messageId, { ...proposal, status: 'accepted', dietId: created.id });
       await reload();
+      // Sin dieta en marcha, esta pasa a serlo (si ya hay una, no se cambia sin preguntar).
+      if (loaded && !listLoading && !listError && !activeDiet) await setActiveDiet(created.id);
     });
 
   const discard = () =>

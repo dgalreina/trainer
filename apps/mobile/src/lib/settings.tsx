@@ -1,4 +1,4 @@
-import { dietIdOn, type Diet, type Training, type UserSettings } from '@trainer/shared';
+import { dietIdOn, SCREEN_TIPS, type Diet, type ScreenTipId, type Training, type UserSettings } from '@trainer/shared';
 import {
   createContext,
   useCallback,
@@ -15,7 +15,7 @@ import { todayISO } from '@/lib/dates';
 import { useDiets } from '@/lib/diets';
 import { useTrainings } from '@/lib/trainings';
 
-const EMPTY: UserSettings = { activeTrainingId: null, activeDietId: null, dietSchedule: [], routinesResetAt: null, extraBurnKcal: null, extraBurnAuto: true, onboardedAt: null, coachWelcomed: false };
+const EMPTY: UserSettings = { activeTrainingId: null, activeDietId: null, dietSchedule: [], routinesResetAt: null, extraBurnKcal: null, extraBurnAuto: true, onboardedAt: null, coachWelcomed: false, pendingTips: [] };
 
 interface SettingsValue {
   settings: UserSettings;
@@ -34,6 +34,10 @@ interface SettingsValue {
   loaded: boolean;
   /** Marca la bienvenida como vista. */
   finishOnboarding: () => Promise<void>;
+  /** Activa todas las mini ayudas de pantalla (usuario nuevo, o desde Mi cuenta). */
+  showTips: () => Promise<void>;
+  /** Da por vista una mini ayuda, o todas con `null`. */
+  dismissTip: (id: ScreenTipId | null) => void;
   /** La dieta que el usuario sigue ahora, si la hay. */
   activeDiet: Diet | null;
   /** Desde hoy se sigue esa dieta (sin fin, hasta que se cambia o se quita con `null`). */
@@ -53,6 +57,7 @@ const normalize = (s: UserSettings): UserSettings => ({
   extraBurnAuto: s.extraBurnAuto ?? true,
   // Con una API anterior no llegan: `onboardedAt` se queda sin definir (no es `null`) y la bienvenida no se enseña.
   coachWelcomed: s.coachWelcomed ?? true,
+  pendingTips: s.pendingTips ?? [],
 });
 
 /** Qué entrenamiento y qué dieta tiene el usuario en marcha ahora. */
@@ -108,6 +113,20 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings(normalize(await api.put<UserSettings>('/me/settings', { onboardedAt: new Date().toISOString() })));
   }, []);
 
+  const showTips = useCallback(async () => {
+    setSettings(normalize(await api.put<UserSettings>('/me/settings', { pendingTips: [...SCREEN_TIPS] })));
+  }, []);
+
+  // La ayuda se cierra al momento; si no se puede guardar, volverá a salir la próxima vez que se abra la app.
+  const dismissTip = useCallback(
+    (id: ScreenTipId | null) => {
+      const pendingTips = id === null ? [] : settings.pendingTips.filter((tip) => tip !== id);
+      setSettings((current) => ({ ...current, pendingTips }));
+      api.put<UserSettings>('/me/settings', { pendingTips }).catch(() => {});
+    },
+    [settings.pendingTips],
+  );
+
   const activeTraining = useMemo(
     () => trainings.find((t) => t.id === settings.activeTrainingId) ?? null,
     [trainings, settings.activeTrainingId],
@@ -133,8 +152,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<SettingsValue>(
-    () => ({ settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, finishOnboarding, loaded, activeDiet, setActiveDiet, dietOn }),
-    [settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, finishOnboarding, loaded, activeDiet, setActiveDiet, dietOn],
+    () => ({ settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, finishOnboarding, loaded, showTips, dismissTip, activeDiet, setActiveDiet, dietOn }),
+    [settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, finishOnboarding, loaded, showTips, dismissTip, activeDiet, setActiveDiet, dietOn],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

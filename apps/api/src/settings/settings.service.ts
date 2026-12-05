@@ -41,6 +41,7 @@ export class SettingsService {
       extraBurnAuto: doc?.extraBurnAuto ?? true,
       onboardedAt: doc?.onboardedAt ? doc.onboardedAt.toISOString() : null,
       coachWelcomed: Boolean(doc?.coachWelcomedAt),
+      pendingTips: (doc?.pendingTips ?? []) as UserSettings["pendingTips"],
     };
   }
 

@@ -14,7 +14,7 @@ import { useTrainings } from '@/lib/trainings';
 export function OnboardingGate() {
   const router = useRouter();
   const pathname = usePathname();
-  const { settings, loaded } = useSettings();
+  const { settings, loaded, showTips } = useSettings();
   const { profile, loading: meLoading, error: meError, latestWeight } = useMe();
   const { diets, loading: dietsLoading, error: dietsError } = useDiets();
   const { trainings, loading: trainingsLoading, error: trainingsError } = useTrainings();
@@ -40,7 +40,9 @@ export function OnboardingGate() {
     if (!isNew || redirected.current) return;
     redirected.current = true;
     router.replace('/bienvenida');
-  }, [isNew, router]);
+    // Solo quien es nuevo de verdad tendrá las mini ayudas de cada pantalla.
+    showTips().catch(() => {});
+  }, [isNew, router, showTips]);
 
   const meetCoach =
     loaded && Boolean(settings.onboardedAt) && !settings.coachWelcomed && (usage?.capTokens ?? 0) > 0 && pathname !== '/bienvenida';

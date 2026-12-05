@@ -36,8 +36,8 @@ function TrainingProposalCard({
   const theme = useTheme();
   const router = useRouter();
   const { updateProposal, setOpen: setChatOpen } = useCoach();
-  const { reload } = useTrainings();
-  const { settings, setActiveTraining } = useSettings();
+  const { reload, loading: listLoading, error: listError } = useTrainings();
+  const { settings, setActiveTraining, activeTraining, loaded } = useSettings();
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +63,14 @@ function TrainingProposalCard({
       });
       updateProposal(messageId, { ...proposal, status: 'accepted', trainingId: created.id });
       await reload();
+      // Sin entrenamiento en marcha, este pasa a serlo y se va a «Hoy»: si no, no se sabe qué hacer con él.
+      // Solo si se sabe de verdad: con la lista sin cargar parecería que no hay ninguno y se pisaría el actual.
+      if (loaded && !listLoading && !listError && !activeTraining) {
+        await setActiveTraining(created.id);
+        setChatOpen(false);
+        // `dismissTo` vuelve a las pestañas que ya hay; `navigate` apilaría otras encima de la pantalla actual.
+        router.dismissTo('/');
+      }
     });
 
   const discard = () =>

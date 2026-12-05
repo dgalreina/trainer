@@ -9,6 +9,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { useCoach } from '@/lib/coach';
+import { useSettings } from '@/lib/settings';
 import { confirmAction } from '@/lib/confirm';
 import { DARK_MODE_ENABLED, useThemePreference } from '@/lib/theme-preference';
 
@@ -19,6 +20,7 @@ export function AccountSection() {
   const { email, signOut } = useAuth();
   const { forceLight, setForceLight } = useThemePreference();
   const { messages, clearConversation } = useCoach();
+  const { showTips } = useSettings();
 
   return (
     <>
@@ -72,6 +74,7 @@ export function AccountSection() {
       ) : null}
 
       <Button title="Repetir la bienvenida" variant="secondary" onPress={() => router.push('/bienvenida')} />
+      <Button title="Ver las ayudas otra vez" variant="secondary" onPress={() => showTips().catch(() => {})} />
       <Button
         title="Catálogo de ejercicios"
         variant="secondary"
