@@ -26,6 +26,8 @@ interface AuthValue {
 }
 
 const SESSION_KEY = 'trainer.session';
+/** El email de la cuenta que este dispositivo ya sabe que no es nueva (ver `OnboardingGate`). */
+export const NOT_NEW_KEY = 'trainer.not-new';
 // Margen para no usar un access token a punto de caducar.
 const EXPIRY_MARGIN_MS = 60_000;
 
@@ -50,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokens.current = null;
     setEmail(null);
     setStatus('signedOut');
+    await deleteItem(NOT_NEW_KEY);
     await deleteItem(SESSION_KEY);
   }, []);
 
