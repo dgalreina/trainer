@@ -23,10 +23,17 @@ import { SettingsService } from "../../settings/settings.service.js";
 import { TrainingsService } from "../../trainings/trainings.service.js";
 import { StepsService } from "../../steps/steps.service.js";
 import { WeightsService } from "../../weights/weights.service.js";
+import { localParts } from "../local-time.js";
+import { CoachLogService } from "../log/coach-log.service.js";
+import { LogError } from "../log/day-log.js";
 import { NutritionTargetsService } from "../nutrition-targets.service.js";
 import { CoachProposalsService, ProposalError } from "../proposals/coach-proposals.service.js";
 import {
+  dayLogInput,
   dietDesignSchema,
+  logStepsInput,
+  logWeightInput,
+  mealLogDesignSchema,
   dietTargetsInput,
   exerciseProgressInput,
   nutritionSummaryInput,
@@ -43,23 +50,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_PROGRESS_ROWS = 60;
 /** El tope de las notas del perfil (ver `profileSchema`). */
 const MAX_NOTES = 1000;
-
-/** La app es para España por ahora: los días y las horas de las comidas se cuentan en hora de Madrid, no en la del servidor (UTC). */
-const TIME_ZONE = "Europe/Madrid";
-const localFormat = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-/** Día "AAAA-MM-DD" y hora "HH:MM" locales de un instante. */
-function localParts(date: Date): { day: string; time: string } {
-  const p = Object.fromEntries(localFormat.formatToParts(date).map((x) => [x.type, x.value]));
-  return { day: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
-}
 
 /** Un día de comidas tal y como se le cuenta a Claude. */
 interface DaySummary {
@@ -88,7 +78,11 @@ const plannedSetText = (s: { reps?: number; weightKg?: number }) =>
 export interface ToolOutcome {
   content: unknown;
   proposalId?: string;
-  proposalKind?: "training" | "diet";
+  proposalKind?: "training" | "diet" | "meals";
+  /** Se ha guardado algo del usuario: la app tiene que recargarlo. */
+  changed?: boolean;
+  /** Qué se ha guardado, en una frase. */
+  action?: string;
 }
 
 /**
@@ -111,6 +105,7 @@ export class CoachToolsService {
     private readonly mealLogs: MealLogsService,
     private readonly nutrition: NutritionTargetsService,
     private readonly profile: ProfileService,
+    private readonly log: CoachLogService,
   ) {}
 
   /** Ejecuta la herramienta `name`. Un fallo no rompe el chat: se devuelve `{ error }` para que Claude lo explique. */
@@ -118,9 +113,47 @@ export class CoachToolsService {
     try {
       if (name === "proposeTraining") return await this.proposeTraining(userId, input);
       if (name === "proposeDiet") return await this.proposeDiet(userId, input);
+      if (name === "proposeMealLog" || name === "getDayLog" || name === "logWeight" || name === "logSteps") {
+        return await this.runLog(userId, name, input);
+      }
       return { content: await this.runRead(userId, name, input) };
     } catch {
       return { content: { error: "No he podido consultar ese dato ahora mismo." } };
+    }
+  }
+
+  /** Apuntar en el calendario. Lo que no se puede (día futuro, id equivocado…) vuelve a Claude como explicación. */
+  private async runLog(userId: string, name: string, input: unknown): Promise<ToolOutcome> {
+    try {
+      if (name === "getDayLog") return { content: await this.log.dayLog(userId, dayLogInput.parse(input).day) };
+      if (name === "logWeight") {
+        const content = await this.log.logWeight(userId, logWeightInput.parse(input));
+        return { content, changed: true, action: content.saved ? `un peso de ${content.saved.kg} kg del ${content.saved.day}` : undefined };
+      }
+      if (name === "logSteps") {
+        const content = await this.log.logSteps(userId, logStepsInput.parse(input));
+        return { content, changed: true, action: `${content.saved.steps} pasos del ${content.saved.day}` };
+      }
+      const design = mealLogDesignSchema.safeParse(input);
+      if (!design.success) {
+        const problem = design.error.issues[0];
+        return { content: { error: `No es válido (${problem?.path.join(".") ?? ""}: ${problem?.message ?? ""}). Corrígelo y vuelve a llamar.` } };
+      }
+      const proposal = await this.proposals.createMealLog(userId, design.data);
+      return {
+        proposalId: proposal.id,
+        proposalKind: "meals",
+        content: {
+          ok: true,
+          changes: proposal.meals.changes.map((c) => ({ day: c.day, action: c.action, name: c.name, time: c.time, kcal: c.kcal })),
+          note:
+            "El usuario ve una tarjeta debajo de tu mensaje con estos cambios y los botones «Guardar» y «Cambiar algo». En la tarjeta NO se pueden editar las cantidades: si quiere otras, que " +
+            "te las diga. Aún NO " +
+            "está guardado: no digas que lo está. Contesta en pocas líneas con tu opinión; las calorías son las de aquí.",
+        },
+      };
+    } catch (error) {
+      return { content: { error: error instanceof LogError ? error.message : "No he podido apuntarlo ahora mismo." } };
     }
   }
 
@@ -286,6 +319,7 @@ export class CoachToolsService {
     }
     return {
       foods: found.map((f) => ({
+        foodId: f.id,
         name: f.name,
         category: f.category,
         per100g: { kcal: f.kcal, proteinG: f.protein, carbsG: f.carbs, fatG: f.fat },

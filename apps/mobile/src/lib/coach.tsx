@@ -19,10 +19,12 @@ import type {
   CoachUsage,
   CoachWelcomeStarted,
 } from '@trainer/shared';
+import { replacesMealCard } from '@trainer/shared';
 
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useMe } from '@/lib/me';
+import { notifySessionsChanged } from '@/lib/session-events';
 import { resetSpeech } from '@/lib/speech';
 
 export interface CoachMessage {
@@ -131,7 +133,7 @@ const newId = () => `m${nextId++}`;
  * en el layout raíz, así la conversación sigue al cambiar de pantalla. Por ahora responde en modo de prueba.
  */
 export function CoachProvider({ children }: { children: ReactNode }) {
-  const { profile, refreshProfile } = useMe();
+  const { profile, refreshProfile, refreshWeights } = useMe();
   const [open, setOpenState] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [messages, setMessages] = useState<CoachMessage[]>([]);
@@ -284,6 +286,11 @@ export function CoachProvider({ children }: { children: ReactNode }) {
             if (Date.now() - answeredAt >= POLL_OFFLINE_MS) throw e;
           }
         }
+        // Ha apuntado peso o pasos: se recargan el calendario y la última pesada.
+        if (job.status === 'done' && job.changed) {
+          notifySessionsChanged();
+          void refreshWeights();
+        }
         if (job.status === 'done') result = { text: job.reply ?? '', proposal: job.proposal };
         else if (job.status === 'error') result = { text: job.error?.message ?? 'No he podido responder.', error: true };
         else result = { text: 'Está tardando más de lo normal. Vuelve a abrir el chat en un momento.', error: true };
@@ -296,11 +303,15 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       }
       // Si se cerró el chat mientras tanto, la respuesta se descarta (la llamada ya se ha hecho y se ha cobrado).
       if (!controller.signal.aborted) {
+        // Una tarjeta de comidas nueva sustituye a las pendientes que cubre (en el servidor ya no se pueden guardar).
+        const next = result.proposal?.kind === 'meals' ? result.proposal.meals : null;
         setMessages((prev) =>
           prev.map((m) =>
             m.id === replyId
               ? { ...m, text: result.text, error: result.error, proposal: result.proposal, activity: undefined, streaming: false }
-              : m,
+              : next && m.proposal?.kind === 'meals' && m.proposal.status === 'pending' && replacesMealCard(next, m.proposal.meals)
+                ? { ...m, proposal: { ...m.proposal, status: 'rejected' as const } }
+                : m,
           ),
         );
       } else {
@@ -315,7 +326,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       // Lo que le haya contado y él haya guardado (dónde entrena, su material…) se ve también en Mis datos.
       void refreshProfile();
     },
-    [refreshUsage, refreshProfile],
+    [refreshUsage, refreshProfile, refreshWeights],
   );
 
   const send = useCallback(

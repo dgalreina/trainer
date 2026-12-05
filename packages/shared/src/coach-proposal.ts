@@ -152,7 +152,70 @@ export interface DietProposal {
   dietId?: string;
 }
 
-export type CoachProposal = TrainingProposal | DietProposal;
+// ---------------------------------------------------------------------------------------------
+// Apuntar lo comido (lo que el usuario cuenta en el chat)
+
+const dayText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Los cambios (de uno o varios días) tal como los manda el entrenador: alimentos por id del catálogo y gramos; las calorías, el código. */
+export const mealLogDesignSchema = z.object({
+  changes: z
+    .array(
+      z.object({
+        /** "AAAA-MM-DD"; sin él, hoy. */
+        day: dayText.optional(),
+        /** `replace`: comió otra cosa en lugar de esa comida; `skip`: no la hizo; `add`: algo de más. */
+        action: z.enum(["replace", "skip", "add"]),
+        /** La comida de la dieta que se cambia o se salta (de `getDayLog`). */
+        dietMealId: z.string().optional(),
+        /** O la comida ya registrada ese día (de `getDayLog`). */
+        mealLogId: z.string().optional(),
+        name: z.string().trim().min(1).max(60),
+        time: mealTimeSchema.optional(),
+        items: z.array(z.object({ foodId: z.string(), grams: z.number().positive().max(MAX_MEAL_GRAMS) })).max(15).default([]),
+      }),
+    )
+    .min(1)
+    .max(16),
+});
+export type MealLogDesign = z.infer<typeof mealLogDesignSchema>;
+
+export interface MealLogChange {
+  /** "AAAA-MM-DD" */
+  day: string;
+  action: "replace" | "skip" | "add";
+  dietMealId?: string;
+  mealLogId?: string;
+  name: string;
+  time: string;
+  items: { foodId: string; foodName: string; grams: number }[];
+  /** Calorías de lo comido (0 si se salta), calculadas por el código. */
+  kcal: number;
+}
+
+export interface MealLogPayload {
+  /** De uno o varios días, ordenados por día. */
+  changes: MealLogChange[];
+}
+
+/** Los días que toca una tarjeta de comidas. */
+export const mealLogDays = (payload: MealLogPayload): string[] => [...new Set(payload.changes.map((c) => c.day))];
+
+/** La tarjeta nueva sustituye a una pendiente solo si cubre todos sus días: si no, se perdería lo de los otros. */
+export const replacesMealCard = (next: MealLogPayload, previous: MealLogPayload): boolean => {
+  const days = new Set(mealLogDays(next));
+  return mealLogDays(previous).every((day) => days.has(day));
+};
+
+/** La tarjeta con lo que se va a apuntar en el calendario; no se guarda hasta que el usuario lo confirma. */
+export interface MealsProposal {
+  kind: "meals";
+  id: string;
+  status: ProposalStatus;
+  meals: MealLogPayload;
+}
+
+export type CoachProposal = TrainingProposal | DietProposal | MealsProposal;
 
 /** Lo que manda la app al aceptar una propuesta: desde cuándo empieza y si pasa a ser el entrenamiento actual. */
 export const acceptProposalSchema = z.object({

@@ -60,6 +60,8 @@ export interface CoachJob {
   activity?: string;
   reply?: string;
   proposal?: CoachProposal;
+  /** El entrenador ha apuntado algo por su cuenta (peso o pasos): la app recarga sus datos. */
+  changed?: boolean;
   error?: { message: string; code?: string };
 }
 

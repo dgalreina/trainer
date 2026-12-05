@@ -4,6 +4,7 @@ import { ProfileService } from "../profile/profile.service.js";
 import { SettingsService } from "../settings/settings.service.js";
 import { TrainingsService } from "../trainings/trainings.service.js";
 import { WeightsService } from "../weights/weights.service.js";
+import { localParts } from "./local-time.js";
 
 const label = (value: string | null) => (value ? value.replaceAll("_", " ") : null);
 
@@ -22,14 +23,16 @@ export class CoachContextService {
   ) {}
 
   async buildCard(userId: string): Promise<string> {
-    const today = new Date().toISOString().slice(0, 10);
+    // En hora local, no la del servidor: de madrugada, en UTC todavía sería ayer y lo contado se apuntaría mal.
+    const { day: today, time } = localParts(new Date());
+    const weekday = new Date(`${today}T12:00:00Z`).toLocaleDateString("es-ES", { weekday: "long", timeZone: "UTC" });
     const [profile, weight, settings] = await Promise.all([
       this.profile.get(userId),
       this.weights.latest(userId),
       this.settings.get(userId),
     ]);
 
-    const lines: string[] = [`Hoy es ${today}.`];
+    const lines: string[] = [`Hoy es ${weekday}, ${today}, y son las ${time}.`];
 
     const who = [
       profile.name ? `Nombre: ${profile.name}` : null,
@@ -43,7 +46,7 @@ export class CoachContextService {
     if (profile.activityLevel) lines.push(`Nivel de actividad diaria: ${label(profile.activityLevel)}.`);
     lines.push(
       weight
-        ? `Último peso: ${weight.weightKg} kg (${weight.date.slice(0, 10)}).`
+        ? `Último peso: ${weight.weightKg} kg (${localParts(new Date(weight.date)).day}).`
         : "Todavía no ha registrado su peso.",
     );
     if (profile.notes) lines.push(`Lesiones y notas que te ha dado: ${profile.notes}`);

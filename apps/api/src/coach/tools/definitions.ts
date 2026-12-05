@@ -228,6 +228,91 @@ export const TOOLS: Anthropic.Tool[] = [
     input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
+    name: "getDayLog",
+    description:
+      "Lo que hay en el calendario de un día: las comidas de su dieta (con dietMealId y los foodId de sus alimentos) y su " +
+      "estado, las que él ha registrado (con mealLogId), sus pesadas y sus pasos. Llámala SIEMPRE antes de apuntar o " +
+      "cambiar una comida.",
+    input_schema: {
+      type: "object",
+      properties: { day: { type: "string", description: "AAAA-MM-DD; sin él, hoy" } },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "logWeight",
+    description:
+      "Apunta en el calendario un peso que el usuario te dice («hoy peso 78,4»). Se guarda al momento. Úsala solo con una " +
+      "cifra suya y clara; si dudas del número o del día, pregunta antes.",
+    input_schema: {
+      type: "object",
+      properties: {
+        weightKg: { type: "number", minimum: 20, maximum: 400 },
+        day: { type: "string", description: "AAAA-MM-DD; sin él, hoy" },
+        time: { type: "string", description: "HH:MM, solo si la dice" },
+        replaceId: { type: "string", description: "weightId de getDayLog, solo para corregir una pesada equivocada" },
+      },
+      required: ["weightKg"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "logSteps",
+    description:
+      "Apunta en el calendario los pasos que el usuario te dice. Se guardan al momento. Hay uno por día (acumulados): si " +
+      "ya había, se sustituyen.",
+    input_schema: {
+      type: "object",
+      properties: {
+        steps: { type: "integer", minimum: 1, maximum: 100000 },
+        day: { type: "string", description: "AAAA-MM-DD; sin él, hoy" },
+        time: { type: "string", description: "HH:MM hasta la que cuentan, solo si la dice" },
+      },
+      required: ["steps"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "proposeMealLog",
+    description:
+      "Prepara la tarjeta con las comidas que se van a apuntar en el calendario (no se guarda hasta que el usuario la " +
+      "confirma). Una sola llamada con todos los cambios, aunque sean de varios días (cada uno con su day). «replace»: comió otra cosa en lugar de esa " +
+      "comida; «skip»: no la hizo; «add»: algo de más. Las comidas de la dieta que sí hizo tal cual no hay que ponerlas. " +
+      "Los foodId salen de searchFoods o de getDayLog; las calorías las calcula la app.",
+    input_schema: {
+      type: "object",
+      properties: {
+        changes: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              day: { type: "string", description: "AAAA-MM-DD; sin él, hoy" },
+              action: { type: "string", enum: ["replace", "skip", "add"] },
+              dietMealId: { type: "string" },
+              mealLogId: { type: "string" },
+              name: { type: "string", description: "Cómo se llamará la comida, por ejemplo «Sopa de fideos con huevo»" },
+              time: { type: "string", description: "HH:MM, solo si la sabes" },
+              items: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: { foodId: { type: "string" }, grams: { type: "number" } },
+                  required: ["foodId", "grams"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["action", "name"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["changes"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "proposeDiet",
     description:
       "Propone al usuario una dieta completa (un día tipo) que acabas de diseñar. Diseña las comidas con su hora y, en " +
@@ -293,6 +378,12 @@ export const searchExercisesInput = z.object({
 export const searchFoodsInput = searchExercisesInput;
 export const dietTargetsInput = z.object({ goal: z.enum(["perder_grasa", "mantener", "ganar_musculo"]).optional() });
 export const nutritionSummaryInput = z.object({ days: z.number().int().min(1).max(28).default(7) });
+const dayInput = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
+const timeInput = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional();
+export const dayLogInput = z.object({ day: dayInput });
+export const logWeightInput = z.object({ weightKg: z.number().min(20).max(400), day: dayInput, time: timeInput, replaceId: z.string().optional() });
+export const logStepsInput = z.object({ steps: z.number().int().min(1).max(100000), day: dayInput, time: timeInput });
+
 export const trainingSetupInput = z.object({
   trainingPlace: z.enum(TRAINING_PLACES).optional(),
   equipment: z.array(z.enum(EQUIPMENT)).max(EQUIPMENT.length).optional(),
@@ -302,4 +393,4 @@ export const trainingSetupInput = z.object({
   addNote: z.string().trim().min(1).max(300).optional(),
 });
 // El diseño libre lo valida el esquema compartido: es el mismo que usa el traductor.
-export { dietDesignSchema, trainingDesignSchema } from "@trainer/shared";
+export { dietDesignSchema, mealLogDesignSchema, trainingDesignSchema } from "@trainer/shared";

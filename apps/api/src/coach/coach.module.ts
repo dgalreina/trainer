@@ -28,6 +28,7 @@ import { TrainingTranslator } from "./proposals/training-translator.js";
 import { CoachToolsService } from "./tools/coach-tools.service.js";
 import { VoiceUsageDoc, VoiceUsageSchema } from "./voice/voice-usage.schema.js";
 import { VoiceService } from "./voice/voice.service.js";
+import { CoachLogService } from "./log/coach-log.service.js";
 import { CoachController } from "./coach.controller.js";
 import { CoachService } from "./coach.service.js";
 
@@ -59,6 +60,7 @@ import { CoachService } from "./coach.service.js";
     CoachContextService,
     CoachConversationService,
     CoachJobsService,
+    CoachLogService,
     CoachProposalsService,
     CoachReviewService,
     CoachToolsService,

@@ -23,6 +23,7 @@ import { CoachToolsService } from "./tools/coach-tools.service.js";
 import { TOOLS } from "./tools/definitions.js";
 import { MONTHLY_TOKEN_CAP } from "./plans.js";
 import { SYSTEM_PROMPT, WELCOME_MESSAGE, cardPrompt } from "./prompts/index.js";
+import { actionRecord } from "./card-note.js";
 
 /**
  * Tope de tokens de cada respuesta: acota lo que puede costar una sola llamada. Incluye los tokens de pensamiento (con
@@ -134,10 +135,10 @@ export class CoachService {
   private async runJob(jobId: string, user: AuthUser, text: string, welcome = false): Promise<void> {
     const progress = new JobProgress(({ partial, activity }) => this.jobs.progress(jobId, partial, activity));
     try {
-      const { reply, proposalId } = await this.chat(user, text, progress, welcome);
+      const { reply, proposalId, changed } = await this.chat(user, text, progress, welcome);
       if (welcome) await this.settings.markCoachWelcomed(user.userId);
       await progress.close();
-      await this.jobs.complete(jobId, reply, proposalId);
+      await this.jobs.complete(jobId, reply, proposalId, changed);
     } catch (error) {
       await progress.close();
       const { message, code } = describeError(error);
@@ -159,7 +160,7 @@ export class CoachService {
       return { status: "running", partial: job.partial ?? undefined, activity: job.activity ?? undefined };
     }
     const proposal = job.proposalId ? (await this.proposals.views(userId, [job.proposalId])).get(job.proposalId) : undefined;
-    return { status: "done", reply: job.reply ?? "", proposal };
+    return { status: "done", reply: job.reply ?? "", proposal, ...(job.changed ? { changed: true } : {}) };
   }
 
   /** Borra la conversación y las propuestas del usuario. Si hay un mensaje en marcha, no: reaparecería al terminar. */
@@ -190,9 +191,16 @@ export class CoachService {
     text: string,
     progress: JobProgress,
     hideText = false,
-  ): Promise<{ reply: string; proposalId: string | null }> {
+  ): Promise<{ reply: string; proposalId: string | null; changed: boolean }> {
     const { userId } = user;
-    const [card, past] = await Promise.all([this.context.buildCard(userId), this.conversation.history(userId)]);
+    const [baseCard, past, done] = await Promise.all([
+      this.context.buildCard(userId),
+      this.conversation.history(userId),
+      this.conversation.actions(userId),
+    ]);
+    // Detrás de la ficha, lo que ya hizo (tarjetas con su estado de ahora y lo apuntado).
+    const cards = await this.proposals.views(userId, done.flatMap((d) => (d.proposalId ? [d.proposalId] : [])));
+    const card = baseCard + actionRecord(done, cards);
     // Lo que se manda a Claude. Los pasos con herramientas viven solo aquí, en esta llamada: no se guardan en la conversación.
     const convo: Anthropic.MessageParam[] = trimHistory([...past, { role: "user", content: text }]);
 
@@ -203,7 +211,10 @@ export class CoachService {
     let refused = false;
     let usedTools = false;
     let proposalId: string | null = null;
-    let proposalKind: "training" | "diet" = "training";
+    let proposalKind: "training" | "diet" | "meals" = "training";
+    let changed = false;
+    // Lo que apunta por su cuenta, para recordárselo en los mensajes siguientes.
+    const actions: string[] = [];
     try {
       for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
         // Cada vuelta es una llamada que cuesta: el tope mensual se vuelve a comprobar (la primera ya lo hizo `startChat`).
@@ -226,15 +237,20 @@ export class CoachService {
           if (block.type !== "tool_use") continue;
           progress.setActivity(activityFor(block.name));
           let content: unknown;
-          if ((block.name === "proposeTraining" || block.name === "proposeDiet") && proposalId) {
+          if ((block.name === "proposeTraining" || block.name === "proposeDiet" || block.name === "proposeMealLog") && proposalId) {
             // Solo una propuesta por mensaje: la segunda no se prepara.
-            content = { error: "Ya has hecho una propuesta en este mensaje. Si hay que cambiarla, el usuario lo pedirá." };
+            content = {
+              error:
+                "Solo una tarjeta por mensaje, y ya la has hecho. Si hay que cambiarla, él lo pedirá.",
+            };
           } else {
             const outcome = await this.tools.run(userId, block.name, block.input);
             if (outcome.proposalId) {
               proposalId = outcome.proposalId;
               proposalKind = outcome.proposalKind ?? "training";
             }
+            if (outcome.changed && !(outcome.content as { error?: string }).error) changed = true;
+            if (outcome.action) actions.push(outcome.action);
             content = outcome.content;
           }
           results.push({ type: "tool_result", tool_use_id: block.id, content: JSON.stringify(content) });
@@ -242,23 +258,26 @@ export class CoachService {
         convo.push({ role: "user", content: results });
       }
     } catch (error) {
-      // Si ya se había preparado una propuesta, no se pierde (ni su coste): se guarda con un texto fijo.
-      if (!proposalId) throw error;
-      this.logger.warn(`La respuesta falló tras preparar una propuesta: ${error instanceof Error ? error.message : String(error)}`);
+      // Si ya se había preparado una propuesta o apuntado algo, no se pierde: se guarda con un texto fijo.
+      if (!proposalId && actions.length === 0) throw error;
+      this.logger.warn(`La respuesta falló tras preparar o apuntar algo: ${error instanceof Error ? error.message : String(error)}`);
     }
 
     if (!answer && proposalId) {
       answer =
-        proposalKind === "diet"
+        proposalKind === "meals"
+          ? "Te he preparado lo que voy a apuntar. Revísalo en la tarjeta de abajo."
+          : proposalKind === "diet"
           ? "Te he preparado la dieta. Debajo tienes la tarjeta para guardarla o pedirme cambios."
           : "Te he preparado el entrenamiento. Debajo tienes la tarjeta para guardarlo o pedirme cambios.";
     }
+    if (!answer && actions.length > 0) answer = `He apuntado ${actions.join(" y ")}.`;
     // Una respuesta vacía no se guarda: ensuciaría la conversación y el siguiente mensaje partiría de ella.
     if (!answer) throw new ServiceUnavailableException("No he podido terminar la consulta. Inténtalo de nuevo.");
     const reply = refused ? answer : [...preambles, answer].join("\n\n");
 
-    await this.conversation.appendExchange(userId, text, reply, usedTools, proposalId, hideText);
-    return { reply, proposalId };
+    await this.conversation.appendExchange(userId, text, reply, usedTools, proposalId, hideText, actions);
+    return { reply, proposalId, changed };
   }
 
   /**

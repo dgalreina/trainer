@@ -39,6 +39,15 @@ export class CoachConversationService {
     }));
   }
 
+  /** Lo que el entrenador hizo en los mensajes recientes: las tarjetas que preparó y lo que apuntó. */
+  async actions(userId: string, limit = 20): Promise<{ proposalId: string | null; actions: string[]; createdAt: Date }[]> {
+    const docs = await this.model
+      .find({ userId, $or: [{ proposalId: { $ne: null } }, { "actions.0": { $exists: true } }] })
+      .sort({ createdAt: -1 })
+      .limit(limit);
+    return docs.reverse().map((d) => ({ proposalId: d.proposalId ?? null, actions: d.actions ?? [], createdAt: d.createdAt }));
+  }
+
   /** Guarda una vuelta completa: lo que dijo el usuario y lo que contestó el entrenador. */
   async appendExchange(
     userId: string,
@@ -47,11 +56,12 @@ export class CoachConversationService {
     usedTools = false,
     proposalId: string | null = null,
     hideUserText = false,
+    actions: string[] = [],
   ): Promise<void> {
     const now = Date.now();
     await this.model.insertMany([
       { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now) },
-      { userId, role: "assistant", content: reply, usedTools, proposalId, createdAt: new Date(now + 1) },
+      { userId, role: "assistant", content: reply, usedTools, proposalId, actions, createdAt: new Date(now + 1) },
     ]);
     await this.prune(userId);
   }

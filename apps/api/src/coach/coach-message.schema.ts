@@ -24,6 +24,10 @@ export class CoachMessageDoc {
   @Prop({ type: String, default: null })
   proposalId?: string | null;
 
+  /** Lo que apuntó al contestar («peso 78,4 kg del 2026-12-05»): se le recuerda en los mensajes siguientes. */
+  @Prop({ type: [String], default: [] })
+  actions?: string[];
+
   /** Un aviso de la app que abre la conversación (la presentación): Claude lo lee, el usuario no lo ve. */
   @Prop({ type: Boolean, default: false })
   hidden?: boolean;

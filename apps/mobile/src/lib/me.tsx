@@ -36,6 +36,8 @@ interface MeValue {
   updateWeight: (id: string, changes: UpdateWeightEntry) => Promise<void>;
   /** Cambia cada vez que se añade o borra una pesada: el calendario lo usa para recargarse. */
   weightsVersion: number;
+  /** Vuelve a pedir las pesadas (las ha apuntado el entrenador). */
+  refreshWeights: () => Promise<void>;
 }
 
 const MeContext = createContext<MeValue | null>(null);
@@ -116,9 +118,14 @@ export function MeProvider({ children }: { children: ReactNode }) {
     [loadLatest],
   );
 
+  const refreshWeights = useCallback(async () => {
+    await loadLatest().catch(() => {});
+    setWeightsVersion((v) => v + 1);
+  }, [loadLatest]);
+
   const value = useMemo<MeValue>(
-    () => ({ profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion }),
-    [profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion],
+    () => ({ profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion, refreshWeights }),
+    [profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion, refreshWeights],
   );
 
   return <MeContext.Provider value={value}>{children}</MeContext.Provider>;

@@ -6,6 +6,8 @@ import {
   type Diet,
   type DietDesign,
   type DietProposal,
+  type MealLogDesign,
+  type MealsProposal,
   type Limitation,
   type Training,
   type TrainingDesign,
@@ -15,6 +17,7 @@ import {
   availableEquipment,
   canDoWith,
   foodMacros,
+  replacesMealCard,
   searchExercises,
   searchFoods,
   sumMacros,
@@ -28,6 +31,7 @@ import { ProfileService } from "../../profile/profile.service.js";
 import { SettingsService } from "../../settings/settings.service.js";
 import { TrainingsService } from "../../trainings/trainings.service.js";
 import { AppSuggestionDoc } from "./app-suggestion.schema.js";
+import { CoachLogService } from "../log/coach-log.service.js";
 import { CoachProposalDoc, type CoachProposalDocument } from "./coach-proposal.schema.js";
 import { NutritionTargetsService } from "../nutrition-targets.service.js";
 import { DietTranslator } from "./diet-translator.js";
@@ -54,7 +58,9 @@ export interface FoodSubstitution {
 export class ProposalError extends Error {}
 
 const toView = (doc: CoachProposalDocument): CoachProposal =>
-  doc.kind === "diet"
+  doc.kind === "meals"
+    ? { kind: "meals", id: doc.id, status: doc.status, meals: doc.meals! }
+    : doc.kind === "diet"
     ? {
         kind: "diet",
         id: doc.id,
@@ -91,7 +97,18 @@ export class CoachProposalsService {
     private readonly dietTranslator: DietTranslator,
     private readonly targets: NutritionTargetsService,
     private readonly profile: ProfileService,
+    private readonly log: CoachLogService,
   ) {}
+
+  /** La tarjeta con lo comido que se va a apuntar. Sustituye a las pendientes cuyos días cubre enteros. */
+  async createMealLog(userId: string, design: MealLogDesign): Promise<MealsProposal> {
+    const meals = await this.log.prepareMeals(userId, design);
+    const pending = await this.model.find({ userId, kind: "meals", status: "pending" });
+    const old = pending.filter((d) => replacesMealCard(meals, d.meals!)).map((d) => d.id);
+    if (old.length > 0) await this.model.updateMany({ _id: { $in: old }, userId, status: "pending" }, { $set: { status: "rejected" } });
+    const doc = await this.model.create({ userId, kind: "meals", status: "pending", meals });
+    return toView(doc) as MealsProposal;
+  }
 
   async createTraining(
     userId: string,
@@ -306,9 +323,20 @@ export class CoachProposalsService {
   }
 
   /** El usuario acepta: se crea de verdad el entrenamiento o la dieta (y, si quiere, pasa a ser el actual). */
-  async accept(userId: string, id: string, dto: AcceptProposal): Promise<Training | Diet> {
+  async accept(userId: string, id: string, dto: AcceptProposal): Promise<Training | Diet | MealsProposal> {
     const doc = await this.claim(userId, id, "accepted");
+    if (doc.kind === "meals") return this.acceptMeals(userId, doc);
     return doc.kind === "diet" ? this.acceptDiet(userId, doc, dto) : this.acceptTraining(userId, doc, dto);
+  }
+
+  private async acceptMeals(userId: string, doc: CoachProposalDocument): Promise<MealsProposal> {
+    try {
+      await this.log.applyMeals(userId, doc.meals!);
+    } catch (error) {
+      await this.model.updateOne({ _id: doc.id, userId }, { $set: { status: "pending" } });
+      throw error;
+    }
+    return toView(doc) as MealsProposal;
   }
 
   private async acceptDiet(userId: string, doc: CoachProposalDocument, { startDate, setActive }: AcceptProposal): Promise<Diet> {

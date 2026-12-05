@@ -13,6 +13,7 @@ import {
   type SpeechResponse,
   type CoachWelcomeStarted,
   type Diet,
+  type MealsProposal,
   type Training,
   type StartReview,
   type UpdateSuggestion,
@@ -109,7 +110,7 @@ export class CoachController {
     @CurrentUser() user: AuthUser,
     @Param("id") id: string,
     @Body(new ZodPipe(acceptProposalSchema)) body: AcceptProposal,
-  ): Promise<Training | Diet> {
+  ): Promise<Training | Diet | MealsProposal> {
     return this.proposals.accept(user.userId, id, body);
   }
 

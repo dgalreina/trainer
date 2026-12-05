@@ -24,6 +24,10 @@ export class CoachJobDoc {
   @Prop({ type: String, default: null })
   proposalId!: string | null;
 
+  /** Se guardó peso o pasos mientras contestaba. */
+  @Prop({ type: Boolean, default: false })
+  changed?: boolean;
+
   /** Mientras está en marcha: lo que lleva escrito y qué está consultando. Se borra al terminar. */
   @Prop({ type: String, default: null })
   partial!: string | null;
