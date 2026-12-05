@@ -15,6 +15,8 @@ import { useTrainings } from '@/lib/trainings';
 
 /** Si en este tiempo no se sabe si la cuenta es nueva (sin conexión), se enseña la app igualmente. */
 const MAX_WAIT_MS = 6000;
+/** Lo que tarda la pantalla de espera en desvanecerse sobre la que toque. */
+const FADE_MS = 500;
 
 /**
  * Lleva a un usuario nuevo a la bienvenida y, cuando la ha pasado y su plan incluye IA, hace que el entrenador se
@@ -87,9 +89,22 @@ export function OnboardingGate() {
   }, []);
 
   const cover = !knownNotNew && !gaveUp && !decided && pathname !== '/bienvenida';
-  if (!cover) return null;
+  // Al terminar no desaparece de golpe: se desvanece sobre la pantalla que toque. Como las ondas de las dos van
+  // acompasadas, parece que se quedan y que lo demás aparece sobre ellas (la transición es de la web).
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (cover) return setGone(false);
+    const timer = setTimeout(() => setGone(true), FADE_MS);
+    return () => clearTimeout(timer);
+  }, [cover]);
+
+  // Quien no ha tenido que esperar (`knownNotNew`) no ve ni el fundido.
+  if (!cover && (gone || knownNotNew)) return null;
   return (
-    <ThemedView style={styles.cover} accessibilityLabel="Abriendo la app">
+    <ThemedView
+      style={[styles.cover, { opacity: cover ? 1 : 0, pointerEvents: cover ? 'auto' : 'none' }, fade]}
+      accessibilityLabel={cover ? 'Abriendo la app' : undefined}
+      aria-hidden={!cover}>
       <Waves height={WAVES_HEIGHT} />
       <View style={styles.center}>
         <ActivityIndicator color={theme.primary} />
@@ -97,6 +112,8 @@ export function OnboardingGate() {
     </ThemedView>
   );
 }
+
+const fade = { transitionProperty: 'opacity', transitionDuration: `${FADE_MS}ms`, transitionTimingFunction: 'ease-in-out' } as object;
 
 const styles = StyleSheet.create({
   cover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 100 },

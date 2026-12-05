@@ -70,12 +70,18 @@ function curveY(
 }
 
 /**
+ * El punto de la animación en el que va la última onda dibujada. Una onda nueva arranca ahí: así, al fundir una
+ * pantalla con otra (la de espera con la que toque), las ondas coinciden y parecen las mismas.
+ */
+let clock = 0;
+
+/**
  * Tiempo de animación en segundos. Avanza solo mientras `active`; al pausarse conserva
  * el punto en que estaba, para que al volver la onda continúe en lugar de saltar.
  */
 function useWaveTime(active: boolean): number {
-  const [time, setTime] = useState(0);
-  const elapsed = useRef(0);
+  const [time, setTime] = useState(() => clock);
+  const elapsed = useRef(time);
 
   useEffect(() => {
     if (!active) return;
@@ -85,6 +91,7 @@ function useWaveTime(active: boolean): number {
       if (now - previous >= FRAME_MS) {
         elapsed.current += (now - previous) / 1000;
         previous = now;
+        clock = elapsed.current;
         setTime(elapsed.current);
       }
       frame = requestAnimationFrame(tick);
