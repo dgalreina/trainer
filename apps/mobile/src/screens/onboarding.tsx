@@ -11,7 +11,7 @@ import {
 } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -56,6 +56,9 @@ export function OnboardingScreen() {
   const { settings, loaded, finishOnboarding } = useSettings();
   const { usage, messages } = useCoach();
   const reduced = useReducedMotion();
+  // En un móvil bajo se sube un poco más para que quepa todo sin desplazar.
+  const { height: windowHeight } = useWindowDimensions();
+  const pageTop = windowHeight < 700 ? WAVES_HEIGHT - 115 : WAVES_HEIGHT - 85;
   const [width, setWidth] = useState(0);
 
   const [index, setIndex] = useState(0);
@@ -168,9 +171,17 @@ export function OnboardingScreen() {
   const content = (key: Step) =>
     key === 'hola' ? (
       <View style={styles.hello}>
-        <LogoMark size={150} />
+        <LogoMark size={130} />
+        <View style={styles.greeting}>
+          <ThemedText type="subtitle" style={styles.centered}>
+            ¡Hola!
+          </ThemedText>
+          <ThemedText type="smallBold" style={[styles.centered, styles.welcome]}>
+            Te damos la bienvenida a Élite Trainer
+          </ThemedText>
+        </View>
         <ThemedText style={styles.centered}>
-          Cuéntame un poco sobre ti y lo ajusto todo a tu medida: tus entrenos, tus calorías y tu progreso.
+          Antes de empezar, cuéntanos un poco sobre ti para ajustar a tu medida tus entrenos, tus calorías y tu progreso.
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
           Es un minuto. Puedes dejar en blanco lo que quieras.
@@ -312,7 +323,7 @@ export function OnboardingScreen() {
                   <ScrollView
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.page}>
+                    contentContainerStyle={[styles.page, { paddingTop: pageTop }]}>
                     {content(key)}
                   </ScrollView>
                 </View>
@@ -367,12 +378,12 @@ const styles = StyleSheet.create({
   bar: { height: 6, borderRadius: 3 },
   viewport: { flex: 1, overflow: 'hidden' },
   strip: { flex: 1, flexDirection: 'row' },
-  // El hueco de arriba es de las ondas: ningún título se mete en ellas, tampoco en un móvil bajo.
-  page: { flexGrow: 1, justifyContent: 'center', gap: Spacing.three, paddingHorizontal: Spacing.four, paddingTop: WAVES_HEIGHT - 100, paddingBottom: Spacing.four },
+  // Todo empieza a la misma altura, justo bajo las ondas: así los títulos no saltan al pasar de una pregunta a otra.
+  page: { flexGrow: 1, gap: Spacing.three, paddingHorizontal: Spacing.four, paddingBottom: Spacing.four },
   bottom: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.five, gap: Spacing.two },
   hello: { alignItems: 'center', gap: Spacing.three },
-  logo: { width: 132, height: 132, borderRadius: 32, marginBottom: Spacing.two },
-  helloTitle: { textAlign: 'center' },
+  greeting: { alignItems: 'center', gap: Spacing.one },
+  welcome: { fontSize: 18, lineHeight: 24 },
   centered: { textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   numberRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
