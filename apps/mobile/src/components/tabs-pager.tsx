@@ -4,12 +4,14 @@ import { PanResponder, StyleSheet, useWindowDimensions, View } from 'react-nativ
 import Animated, {
   cancelAnimation,
   Easing,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 
+import { tabPosition } from '@/lib/tab-position';
 import { TABS, tabIndexFromPath } from '@/lib/tabs';
 import { CalendarScreen } from '@/screens/calendar';
 import { DietScreen } from '@/screens/diet';
@@ -105,6 +107,15 @@ export function TabsPager() {
       onPanResponderTerminate: () => settle(0),
     });
   }, [offset, width, index, router, slideTo]);
+
+  // La barra de pestañas sigue al paginador (ver `lib/tab-position.ts`).
+  useAnimatedReaction(
+    () => (width > 0 ? -offset.value / width : 0),
+    (position) => {
+      tabPosition.value = position;
+    },
+    [width],
+  );
 
   const track = useAnimatedStyle(() => ({ transform: [{ translateX: offset.value }] }));
 

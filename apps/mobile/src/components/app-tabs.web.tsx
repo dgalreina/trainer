@@ -1,5 +1,7 @@
 import { usePathname, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 
 import { TabIcon } from '@/components/tab-icon';
 import { TabsPager } from '@/components/tabs-pager';
@@ -7,12 +9,17 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { tabPosition } from '@/lib/tab-position';
 import { TABS, tabIndexFromPath } from '@/lib/tabs';
 
 // Por debajo de este ancho las pestañas ocupan todo el espacio: sin nombre de marca.
 const BRAND_MIN_WIDTH = 520;
-// Por debajo de este ancho la barra se compacta (menos relleno) para que quepan todas sin salirse.
+// Por debajo de este ancho los nombres van algo más pequeños.
 const COMPACT_MAX_WIDTH = 440;
+/** Hueco entre el borde de la barra y la marca de la pestaña, igual por arriba, por abajo y por los lados. */
+const BAR_PADDING = 6;
+/** Redondeo normal de la marca. */
+const MARK_RADIUS = Spacing.three;
 
 /**
  * Pestañas de la web: el paginador con las pantallas y la barra flotante encima.
@@ -35,16 +42,45 @@ function TabBar() {
   const { width } = useWindowDimensions();
   const active = tabIndexFromPath(pathname);
   const compact = width < COMPACT_MAX_WIDTH;
+  const brand = width >= BRAND_MIN_WIDTH;
+  // Lo que miden las pestañas juntas: todas son iguales.
+  const [row, setRow] = useState({ width: 0, height: 0 });
+  const tabWidth = row.width / TABS.length;
+
+  // La marca de la pestaña se desliza con las páginas. En los extremos, el lado que toca el borde de la barra toma su
+  // misma curva (concéntrica); el cambio de forma es gradual según se acerca.
+  const mark = useAnimatedStyle(() => {
+    const last = TABS.length - 1;
+    const position = Math.min(Math.max(tabPosition.value, 0), last);
+    const end = row.height / 2;
+    // Con el nombre de la marca a la izquierda, la primera pestaña no toca el borde.
+    const left = brand ? MARK_RADIUS : interpolate(position, [0, 1], [end, MARK_RADIUS], Extrapolation.CLAMP);
+    const right = interpolate(position, [last - 1, last], [MARK_RADIUS, end], Extrapolation.CLAMP);
+    return {
+      transform: [{ translateX: position * tabWidth }],
+      borderTopLeftRadius: left,
+      borderBottomLeftRadius: left,
+      borderTopRightRadius: right,
+      borderBottomRightRadius: right,
+    };
+  }, [row.height, tabWidth, brand]);
 
   return (
     <View style={[styles.tabListContainer, compact && styles.tabListCompact]} pointerEvents="box-none">
-      <ThemedView type="backgroundElement" style={[styles.innerContainer, compact && styles.innerCompact]}>
-        {width >= BRAND_MIN_WIDTH && (
+      <ThemedView type="backgroundElement" style={styles.innerContainer}>
+        {brand && (
           <ThemedText type="smallBold" style={styles.brandText}>
             Élite Trainer
           </ThemedText>
         )}
 
+        <View
+          style={styles.tabs}
+          onLayout={(e) => setRow({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.mark, { width: tabWidth, backgroundColor: theme.backgroundSelected }, mark]}
+        />
         {TABS.map((tab, i) => {
           const focused = i === active;
           return (
@@ -55,17 +91,16 @@ function TabBar() {
               onPress={() => router.navigate(tab.path)}
               style={({ pressed }) => [styles.tabButton, pressed && styles.pressed]}>
               {/* Icono con su nombre debajo: todas iguales y se entienden sin aprenderse los dibujos. */}
-              <ThemedView
-                type={focused ? 'backgroundSelected' : 'backgroundElement'}
-                style={styles.tabButtonView}>
+              <View style={styles.tabButtonView}>
                 <TabIcon name={tab.key} color={focused ? theme.text : theme.textSecondary} />
                 <ThemedText type="small" numberOfLines={1} themeColor={focused ? 'text' : 'textSecondary'} style={[styles.label, compact && styles.labelCompact]}>
                   {tab.label}
                 </ThemedText>
-              </ThemedView>
+              </View>
             </Pressable>
           );
         })}
+        </View>
       </ThemedView>
     </View>
   );
@@ -82,20 +117,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   innerContainer: {
-    paddingVertical: Spacing.one + 2,
-    paddingHorizontal: Spacing.three,
-    justifyContent: 'space-between',
+    padding: BAR_PADDING,
     borderRadius: Spacing.five,
     flexDirection: 'row',
     alignItems: 'center',
     flexGrow: 1,
-    gap: Spacing.two,
+    gap: Spacing.three,
     maxWidth: MaxContentWidth,
   },
   tabListCompact: { paddingHorizontal: Spacing.two },
-  innerCompact: { paddingHorizontal: Spacing.one + 2, gap: 0 },
+  tabs: { flex: 1, flexDirection: 'row' },
+  mark: { position: 'absolute', top: 0, bottom: 0, left: 0 },
   brandText: {
-    marginRight: 'auto',
+    paddingLeft: Spacing.two,
   },
   pressed: {
     opacity: 0.7,
@@ -106,7 +140,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.half,
     paddingVertical: Spacing.one,
-    borderRadius: Spacing.three,
   },
   label: { fontSize: 11, lineHeight: 13 },
   // En un móvil estrecho, algo más pequeña para que «Calendario» no se corte.
