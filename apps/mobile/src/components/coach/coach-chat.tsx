@@ -27,6 +27,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTypedText } from '@/hooks/use-typed-text';
 import { useCoach, type CoachMessage } from '@/lib/coach';
 import { tidyPartial } from '@/lib/rich-text';
+import { speak, speechSupported, stopSpeech, useSpeaking } from '@/lib/speech';
 import { useDictation } from '@/lib/use-dictation';
 
 /** Preguntas para empezar, las que hará el usuario casi siempre. */
@@ -98,15 +99,45 @@ function StopIcon({ color }: { color: string }) {
   );
 }
 
+/** El «play» bajo cada respuesta: la lee en voz alta; mientras suena, la para. */
+function SpeakButton({ id, text, onSpeak }: { id: string; text: string; onSpeak?: () => void }) {
+  const theme = useTheme();
+  const active = useSpeaking() === id;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={active ? 'Dejar de leer' : 'Escuchar la respuesta'}
+      onPress={() => {
+        if (active) return stopSpeech();
+        onSpeak?.();
+        speak(id, text);
+      }}
+      hitSlop={12}
+      style={styles.speak}>
+      {/* Discreto, solo el icono (como en Claude): un triángulo para escuchar y un cuadrado para parar. */}
+      <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+        {active ? (
+          <Rect x={6} y={6} width={12} height={12} rx={2.5} stroke={theme.aiText} strokeWidth={2} />
+        ) : (
+          <Path d="M7 5l12 7-12 7z" stroke={theme.textSecondary} strokeWidth={2} strokeLinejoin="round" />
+        )}
+      </Svg>
+    </Pressable>
+  );
+}
+
 function Bubble({
   message,
   onRequestChanges,
+  onSpeak,
 }: {
   message: Pick<CoachMessage, 'role' | 'text' | 'streaming' | 'activity' | 'error'> & {
     id?: string;
     proposal?: CoachMessage['proposal'];
   };
   onRequestChanges?: () => void;
+  /** Antes de empezar a leer en voz alta. */
+  onSpeak?: () => void;
 }) {
   const theme = useTheme();
   const mine = message.role === 'user';
@@ -146,6 +177,9 @@ function Bubble({
                   <ThinkingDots />
                 </View>
               </View>
+            ) : null}
+            {speechSupported && message.id && message.text && !message.error && !unfinished ? (
+              <SpeakButton id={message.id} text={message.text} onSpeak={onSpeak} />
             ) : null}
           </>
         )}
@@ -339,6 +373,13 @@ export function CoachChat() {
     };
   }, [open, setOpen]);
 
+  // Con el chat cerrado no sigue hablando.
+  const visible = open && expanded;
+  useEffect(() => {
+    if (!visible) stopSpeech();
+  }, [visible]);
+  useEffect(() => stopSpeech, []);
+
   if (!mounted) return null;
 
   // «Pedir cambios» de una propuesta: el cuadro de texto queda listo para decir qué cambiar.
@@ -350,6 +391,7 @@ export function CoachChat() {
   function submit() {
     if (!draft.trim() || busy) return;
     dictation.stop();
+    stopSpeech();
     followEnd();
     send(draft);
     setDraft('');
@@ -483,7 +525,7 @@ export function CoachChat() {
                 </View>
               ) : null}
               {messages.map((m) => (
-                <Bubble key={m.id} message={m} onRequestChanges={requestChanges} />
+                <Bubble key={m.id} message={m} onRequestChanges={requestChanges} onSpeak={dictation.stop} />
               ))}
             </FadingScroll>
 
@@ -522,6 +564,8 @@ export function CoachChat() {
                     if (dictation.listening) {
                       dictation.stop();
                     } else {
+                      // Que el micrófono no oiga la lectura.
+                      stopSpeech();
                       dictationBase.current = draft.trim();
                       dictation.start();
                     }
@@ -606,6 +650,7 @@ const styles = StyleSheet.create({
   rowCoach: { justifyContent: 'flex-start' },
   bubble: { maxWidth: '88%', borderRadius: Radius.card, paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three },
   activityBelow: { marginTop: Spacing.two },
+  speak: { alignSelf: 'flex-start', marginTop: Spacing.two },
   suggestions: { gap: Spacing.two, alignItems: 'flex-start' },
   suggestion: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   inputBox: {
