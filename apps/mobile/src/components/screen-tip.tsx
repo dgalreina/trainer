@@ -9,9 +9,15 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useCoach } from '@/lib/coach';
 import { useSettings } from '@/lib/settings';
+import { useTrainings } from '@/lib/trainings';
+
+/** «Hoy» sin entrenamiento, para quien tiene entrenador. */
+const EMPTY_TODAY_WITH_COACH =
+  'Todavía no tienes entrenamiento. Pídeselo a tu entrenador con el icono de abajo, usa una plantilla o crea el tuyo.';
 
 /** Muy cortas a propósito: si pesan, no se leen. */
 const TIPS: Record<ScreenTipId, { title: string; text: string }> = {
+  hoy_vacio: { title: 'Hoy', text: 'Todavía no tienes entrenamiento. Usa una plantilla o crea el tuyo.' },
   hoy: { title: 'Hoy', text: 'Aquí tienes las rutinas de tu entrenamiento. Toca la que quieras hacer hoy.' },
   entreno: { title: 'Tu entreno', text: 'Pulsa Comenzar y ajusta pesos y repeticiones. Al acabar, mantén pulsado Finalizar.' },
   calendario: { title: 'Calendario', text: 'Toca un hueco para apuntar comida, peso o entreno. Mantén pulsado un círculo para moverlo.' },
@@ -36,12 +42,20 @@ export function ScreenTip() {
   const theme = useTheme();
   const pathname = usePathname();
   const { settings, activeTraining, dismissTip } = useSettings();
-  const { open: chatOpen } = useCoach();
+  const { open: chatOpen, usage, messages } = useCoach();
+  const { loading: trainingsLoading, error: trainingsError } = useTrainings();
+  const hasAi = (usage?.capTokens ?? 0) > 0;
 
-  const id = pathname.startsWith('/entreno/') ? 'entreno' : PATHS[pathname];
-  // Mientras se habla con el entrenador no se interrumpe, y la de «Hoy» espera a que haya rutinas que explicar.
-  if (!id || chatOpen || !settings.pendingTips.includes(id) || (id === 'hoy' && !activeTraining)) return null;
-  const tip = TIPS[id];
+  let id: ScreenTipId | undefined = pathname.startsWith('/entreno/') ? 'entreno' : PATHS[pathname];
+  // «Hoy» tiene dos: una mientras no hay entrenamiento y otra para cuando ya hay rutinas que explicar.
+  if (id === 'hoy' && !activeTraining) {
+    // Hasta saber si de verdad no lo hay, y si el entrenador está a punto de presentarse, no se enseña nada.
+    if (trainingsLoading || trainingsError || !usage || (hasAi && !settings.coachWelcomed && messages.length === 0)) return null;
+    id = 'hoy_vacio';
+  }
+  // Mientras se habla con el entrenador no se interrumpe.
+  if (!id || chatOpen || !settings.pendingTips.includes(id)) return null;
+  const tip = id === 'hoy_vacio' && hasAi ? { ...TIPS[id], text: EMPTY_TODAY_WITH_COACH } : TIPS[id];
 
   return (
     <View style={styles.overlay} accessibilityViewIsModal>
