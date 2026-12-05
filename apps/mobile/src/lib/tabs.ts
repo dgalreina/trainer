@@ -5,6 +5,7 @@ export const TABS: readonly { key: string; path: string; label: string; noWaves?
   { key: 'calendario', path: '/calendario', label: 'Calendario', noWaves: true },
   { key: 'entrenamientos', path: '/entrenamientos', label: 'Entrenos' },
   { key: 'dieta', path: '/dieta', label: 'Dietas' },
+  { key: 'amigos', path: '/amigos', label: 'Amigos' },
   { key: 'yo', path: '/yo', label: 'Yo' },
 ] as const;
 

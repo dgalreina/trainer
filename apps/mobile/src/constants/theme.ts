@@ -123,4 +123,4 @@ export const Radius = {
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
 /** En la web la barra de pestañas va arriba, superpuesta al contenido. */
-export const WebTabBarInset = 88;
+export const WebTabBarInset = 98;

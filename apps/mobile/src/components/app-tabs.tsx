@@ -32,6 +32,11 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="fork.knife" md="restaurant" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="amigos">
+        <NativeTabs.Trigger.Label>Amigos</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="person.2" md="group" />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="yo">
         <NativeTabs.Trigger.Label>Yo</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.crop.circle" md="person" />

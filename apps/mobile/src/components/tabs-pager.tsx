@@ -13,11 +13,12 @@ import Animated, {
 import { TABS, tabIndexFromPath } from '@/lib/tabs';
 import { CalendarScreen } from '@/screens/calendar';
 import { DietScreen } from '@/screens/diet';
+import { FriendsScreen } from '@/screens/friends';
 import { MeScreen } from '@/screens/me';
 import { TodayScreen } from '@/screens/today';
 import { TrainingsScreen } from '@/screens/trainings';
 
-const PAGES = [TodayScreen, CalendarScreen, TrainingsScreen, DietScreen, MeScreen];
+const PAGES = [TodayScreen, CalendarScreen, TrainingsScreen, DietScreen, FriendsScreen, MeScreen];
 
 const SLIDE_MS = 380;
 /** Cuánto se mueve el dedo en horizontal antes de que el gesto cuente como arrastre. */
@@ -30,7 +31,7 @@ const FLICK_MS = 220;
 const EDGE_RESISTANCE = 0.25;
 
 /**
- * Las cinco pestañas colocadas en fila y una al lado de la otra. Cambiar de pestaña
+ * Las pestañas colocadas en fila y una al lado de la otra. Cambiar de pestaña
  * (tocando la barra o arrastrando el dedo) desplaza la fila: sale la de antes y entra la
  * nueva a la vez. Las ondas no forman parte de esto: están detrás y no se deslizan (solo suben y bajan
  * en las pestañas con `noWaves`, ver `app/(tabs)/_layout.tsx`).

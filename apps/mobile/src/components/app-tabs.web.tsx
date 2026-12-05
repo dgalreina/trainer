@@ -1,19 +1,21 @@
 import { usePathname, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { TabIcon } from '@/components/tab-icon';
 import { TabsPager } from '@/components/tabs-pager';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { TABS, tabIndexFromPath } from '@/lib/tabs';
 
-// Por debajo de este ancho las cinco pestañas ocupan todo el espacio: sin nombre de marca.
+// Por debajo de este ancho las pestañas ocupan todo el espacio: sin nombre de marca.
 const BRAND_MIN_WIDTH = 520;
-// Por debajo de este ancho la barra se compacta (menos relleno) para que quepan las cinco sin salirse.
+// Por debajo de este ancho la barra se compacta (menos relleno) para que quepan todas sin salirse.
 const COMPACT_MAX_WIDTH = 440;
 
 /**
- * Pestañas de la web: el paginador con las cinco pantallas y la barra flotante encima.
+ * Pestañas de la web: el paginador con las pantallas y la barra flotante encima.
  * No usan el navegador de pestañas de Expo porque este solo muestra una pantalla a la vez,
  * y aquí hacen falta todas juntas para poder deslizarlas.
  */
@@ -28,6 +30,7 @@ export default function AppTabs() {
 
 function TabBar() {
   const router = useRouter();
+  const theme = useTheme();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const active = tabIndexFromPath(pathname);
@@ -50,11 +53,13 @@ function TabBar() {
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
               onPress={() => router.navigate(tab.path)}
-              style={({ pressed }) => pressed && styles.pressed}>
+              style={({ pressed }) => [styles.tabButton, pressed && styles.pressed]}>
+              {/* Icono con su nombre debajo: todas iguales y se entienden sin aprenderse los dibujos. */}
               <ThemedView
                 type={focused ? 'backgroundSelected' : 'backgroundElement'}
-                style={[styles.tabButtonView, compact && styles.tabButtonCompact]}>
-                <ThemedText type="small" numberOfLines={1} themeColor={focused ? 'text' : 'textSecondary'}>
+                style={styles.tabButtonView}>
+                <TabIcon name={tab.key} color={focused ? theme.text : theme.textSecondary} />
+                <ThemedText type="small" numberOfLines={1} themeColor={focused ? 'text' : 'textSecondary'} style={[styles.label, compact && styles.labelCompact]}>
                   {tab.label}
                 </ThemedText>
               </ThemedView>
@@ -77,7 +82,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   innerContainer: {
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.one + 2,
     paddingHorizontal: Spacing.three,
     justifyContent: 'space-between',
     borderRadius: Spacing.five,
@@ -88,17 +93,22 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
   },
   tabListCompact: { paddingHorizontal: Spacing.two },
-  innerCompact: { paddingHorizontal: Spacing.two, gap: 0 },
-  tabButtonCompact: { paddingHorizontal: Spacing.two },
+  innerCompact: { paddingHorizontal: Spacing.one + 2, gap: 0 },
   brandText: {
     marginRight: 'auto',
   },
   pressed: {
     opacity: 0.7,
   },
+  // Todas el mismo ancho: la barra no se mueve al cambiar de pestaña.
+  tabButton: { flex: 1 },
   tabButtonView: {
+    alignItems: 'center',
+    gap: Spacing.half,
     paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.two + 4,
     borderRadius: Spacing.three,
   },
+  label: { fontSize: 11, lineHeight: 13 },
+  // En un móvil estrecho, algo más pequeña para que «Calendario» no se corte.
+  labelCompact: { fontSize: 10.5 },
 });
