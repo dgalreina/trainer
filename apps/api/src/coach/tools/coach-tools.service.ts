@@ -128,7 +128,7 @@ export class CoachToolsService {
       if (name === "getDayLog") return { content: await this.log.dayLog(userId, dayLogInput.parse(input).day) };
       if (name === "logWeight") {
         const content = await this.log.logWeight(userId, logWeightInput.parse(input));
-        return { content, changed: true, action: content.saved ? `un peso de ${content.saved.kg} kg del ${content.saved.day}` : undefined };
+        return { content, changed: true, action: "saved" in content && content.saved ? `un peso de ${content.saved.kg} kg del ${content.saved.day}` : undefined };
       }
       if (name === "logSteps") {
         const content = await this.log.logSteps(userId, logStepsInput.parse(input));
