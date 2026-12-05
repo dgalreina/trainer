@@ -24,8 +24,13 @@ export function speechText(markdown: string): string {
     // Cada párrafo o viñeta termina en pausa.
     .map((line) => (/[.!?:;,…]$/.test(line) ? line : `${line}.`))
     .join(' ')
+    // El «por» de las series, que la voz leería como «signo de multiplicación» o como la letra: el «×» siempre (va antes
+    // de quitar emojis, que se llevaría su variante gruesa) y la «x» cuando va suelta o pegada a una cifra.
+    .replace(/\s*[×✕✖]\uFE0F?\s*/g, ' por ')
+    .replace(/(?<=\d)\s*[x*]\s*(?=[\d(])/gi, ' por ')
+    .replace(/(?<=\s)x(?=\s)/gi, 'por')
+    .replace(/(?<!\p{L})x(?=\d)/giu, 'por ')
     .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
-    .replace(/(\d)\s*[x×]\s*(\d)/g, '$1 por $2')
     // «12-10-8-8» son las repeticiones de cada serie; «8-12», un intervalo. Una fecha (con el año) se deja como está.
     .replace(/(?<![\d-])\d{1,3}(?:-\d{1,3}){2,}(?![\d-])/g, (chain) => chain.split('-').join(', '))
     .replace(/(?<![\d-])(\d{1,3})\s?[-–]\s?(\d{1,3})(?![\d-])/g, '$1 a $2')
