@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
+import { FadeIn } from '@/components/fade-in';
 import { Button, ErrorText } from '@/components/form';
 import { LiveDot } from '@/components/live-dot';
 import { Screen } from '@/components/screen';
@@ -24,6 +25,9 @@ import { useSettings } from '@/lib/settings';
 import { getItem } from '@/lib/storage';
 import { useTrainings } from '@/lib/trainings';
 import { draftKey, parseDraft } from '@/lib/workout-draft';
+
+/** Lo que se espera como mucho a tener todos los datos (ms). */
+const MAX_WAIT_MS = 6000;
 
 export function TodayScreen() {
   const router = useRouter();
@@ -63,7 +67,7 @@ export function TodayScreen() {
     }, [activeTraining]),
   );
   const [createError, setCreateError] = useState<string | null>(null);
-  const { byId } = useExercises();
+  const { byId, error: exercisesError } = useExercises();
 
   // Rutinas hechas en el ciclo en curso (ver `doneRoutineIds`): salen de los entrenos terminados del entrenamiento actual.
   // Se vuelven a pedir cuando se guarda, edita o borra un entreno. Ojo: con `useEffect`, no `useFocusEffect`. Las pestañas
@@ -71,6 +75,8 @@ export function TodayScreen() {
   // seguía saliendo aquí como hecho.
   const sessionsVersion = useSessionsVersion();
   const [done, setDone] = useState<Set<string>>(new Set());
+  // De qué entrenamiento ya se sabe qué rutinas están hechas (o se ha intentado).
+  const [doneKnownFor, setDoneKnownFor] = useState<string | null>(null);
   const resetAt = settings.routinesResetAt;
   // Todas las rutinas hechas: se avisa, pero los tics no se quitan solos.
   const allDone = !!activeTraining && activeTraining.routines.length > 0 && done.size === activeTraining.routines.length;
@@ -90,13 +96,34 @@ export function TodayScreen() {
         if (cancelled) return;
         const mine = sessions.filter((s) => s.trainingId === activeTraining.id);
         setDone(doneRoutineIds(activeTraining.routines.map((r) => r.id), mine, resetAt));
+        setDoneKnownFor(activeTraining.id);
       })
       // Sin conexión se dejan las marcas que había: no se desmarca nada por un fallo de red.
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setDoneKnownFor(activeTraining.id);
+      });
     return () => {
       cancelled = true;
     };
   }, [activeTraining, resetAt, sessionsVersion]);
+
+  // La primera vez no se pinta nada hasta saberlo todo: si no, se veía «no tienes entrenamiento» y enseguida cambiaba,
+  // y las rutinas saltaban de sitio según llegaban sus datos. Con la app ya pintada no se vuelve a tapar.
+  const complete =
+    loaded &&
+    !(loading && trainings.length === 0) &&
+    (!activeTraining ||
+      activeTraining.routines.length === 0 ||
+      (doneKnownFor === activeTraining.id && (byId.size > 0 || Boolean(exercisesError))));
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (complete) setReady(true);
+  }, [complete]);
+  // Sin conexión no se espera para siempre.
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), MAX_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   const openWorkout = (trainingId: string, routineId: string) =>
     router.push({ pathname: '/entreno/[id]/[rid]', params: { id: trainingId, rid: routineId } });
@@ -112,7 +139,7 @@ export function TodayScreen() {
       title="¿Qué vas a entrenar hoy?"
       compactTitle
       action={
-        activeTraining ? (
+        ready && activeTraining ? (
           <TrainingBadge
             training={activeTraining}
             onPress={() =>
@@ -123,9 +150,11 @@ export function TodayScreen() {
       }>
       <ErrorText message={error ?? createError} />
 
-      {loading && trainings.length === 0 ? (
-        <ActivityIndicator color={theme.primary} />
-      ) : !activeTraining ? (
+      {!ready ? (
+        <ActivityIndicator color={theme.primary} style={styles.waiting} />
+      ) : (
+      <FadeIn>
+      {!activeTraining ? (
         <Card tone="primarySoft" style={styles.empty}>
           <ThemedText type="smallBold">
             {trainings.length === 0 ? 'Aún no tienes entrenamiento' : 'No hay un entrenamiento actual'}
@@ -253,11 +282,14 @@ export function TodayScreen() {
           )}
         </>
       )}
+      </FadeIn>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  waiting: { marginTop: Spacing.five },
   empty: { gap: Spacing.three, padding: Spacing.four },
   routine: { gap: Spacing.one, paddingVertical: Spacing.four },
   // Arriba a la derecha de la tarjeta.
