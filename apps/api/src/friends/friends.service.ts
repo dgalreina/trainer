@@ -10,6 +10,7 @@ import {
   type FriendsOverview,
 } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
+import { PushService } from "../push/push.service.js";
 import {
   FriendMessageDoc,
   FriendshipDoc,
@@ -28,6 +29,11 @@ const MAX_STORED_MESSAGES = 500;
 const PAGE_MESSAGES = 100;
 /** Mensajes por minuto de una persona a otra: de sobra para hablar, no para inundar. */
 const MAX_PER_MINUTE = 30;
+/** Se espera esto antes de avisar de un mensaje: con el chat abierto lo lee antes (pregunta cada 3 s). */
+const PUSH_DELAY_MS = 5000;
+/** De la misma conversación, un aviso como mucho cada tanto; de la misma solicitud, cada hora. */
+const MESSAGE_PUSH_EVERY_MS = 30_000;
+const REQUEST_PUSH_EVERY_MS = 60 * 60 * 1000;
 
 const duplicate = (error: unknown) => (error as { code?: number } | null)?.code === DUPLICATE_KEY;
 const pairOf = (a: string, b: string) => [a, b].sort().join("|");
@@ -43,7 +49,9 @@ export class FriendsService {
     @InjectModel(SocialProfileDoc.name) private readonly profiles: Model<SocialProfileDoc>,
     @InjectModel(FriendshipDoc.name) private readonly friendships: Model<FriendshipDoc>,
     @InjectModel(FriendMessageDoc.name) private readonly chat: Model<FriendMessageDoc>,
+    private readonly push: PushService,
   ) {}
+
 
   async overview(userId: string): Promise<FriendsOverview> {
     const [mine, links] = await Promise.all([this.profiles.findOne({ userId }), this.friendships.find({ users: userId })]);
@@ -122,6 +130,12 @@ export class FriendsService {
         // Una amistad nueva empieza sin restos de otra anterior.
         await this.chat.deleteMany({ pair });
         await this.friendships.create({ pair, users: [userId, other.userId], status: "pending", by: userId });
+        const me = await this.profiles.findOne({ userId });
+        void this.push.notify(
+          other.userId,
+          { body: `@${me?.username} quiere ser tu amigo`, path: "/amigos", tag: `request-${me?.id}` },
+          REQUEST_PUSH_EVERY_MS,
+        );
       } catch (error) {
         // Las dos a la vez: ya hay una relación, y la de la otra persona cuenta como respuesta.
         if (!duplicate(error)) throw error;
@@ -193,6 +207,7 @@ export class FriendsService {
       .sort({ createdAt: after ? 1 : -1 })
       .limit(PAGE_MESSAGES);
     if (!after) found.reverse();
+    this.push.seen(userId, `chat-${await this.profileId(this.otherOf(pair, userId))}`);
     const newest = found[found.length - 1]?.createdAt;
     if (newest) await this.friendships.updateOne({ pair }, { $max: { [`readAt.${userId}`]: newest } });
     return found.map((m) => this.asMessage(userId, m));
@@ -212,9 +227,29 @@ export class FriendsService {
       if (!duplicate(error)) throw error;
       return this.asMessage(userId, (await this.chat.findOne({ pair, from: userId, clientId }))!);
     }
+    const to = this.otherOf(pair, userId);
+    setTimeout(() => void this.notifyMessage(userId, to, pair, message.createdAt).catch(() => undefined), PUSH_DELAY_MS);
     const [extra] = await this.chat.find({ pair }).sort({ createdAt: -1 }).skip(MAX_STORED_MESSAGES).limit(1);
     if (extra) await this.chat.deleteMany({ pair, createdAt: { $lte: extra.createdAt } });
     return this.asMessage(userId, message);
+  }
+
+  /** «@fulano te ha escrito», sin el texto: se ve en la pantalla bloqueada. Solo si a estas alturas sigue sin leer. */
+  private async notifyMessage(from: string, to: string, pair: string, sentAt: Date): Promise<void> {
+    const link = await this.friendships.findOne({ pair, status: "accepted" });
+    const seen = link?.readAt?.[to];
+    if (!link || (seen && new Date(seen) >= sentAt)) return;
+    const me = await this.profiles.findOne({ userId: from });
+    if (!me) return;
+    await this.push.notify(to, { body: `@${me.username} te ha escrito`, path: `/chat/${me.id}`, tag: `chat-${me.id}` }, MESSAGE_PUSH_EVERY_MS);
+  }
+
+  private otherOf(pair: string, userId: string): string {
+    return pair.split("|").find((u) => u !== userId)!;
+  }
+
+  private async profileId(userId: string): Promise<string | undefined> {
+    return (await this.profiles.findOne({ userId }))?.id;
   }
 
   private asMessage(userId: string, m: FriendMessageDocument): FriendMessage {

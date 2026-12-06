@@ -11,6 +11,7 @@ import { FoodsModule } from "./foods/foods.module.js";
 import { FriendsModule } from "./friends/friends.module.js";
 import { HealthController } from "./health.controller.js";
 import { ProfileModule } from "./profile/profile.module.js";
+import { PushModule } from "./push/push.module.js";
 import { SessionsModule } from "./sessions/sessions.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
 import { TrainingsModule } from "./trainings/trainings.module.js";
@@ -44,6 +45,7 @@ import { WeightsModule } from "./weights/weights.module.js";
     SettingsModule,
     SessionsModule,
     ProfileModule,
+    PushModule,
     StepsModule,
     WeightsModule,
   ],

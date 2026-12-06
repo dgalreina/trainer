@@ -1,5 +1,5 @@
 import { MAX_FRIEND_MESSAGE, type FriendMessage } from '@trainer/shared';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -90,13 +90,16 @@ export function FriendChatScreen() {
     }
   }, [id]);
 
+  // Solo con esta pantalla delante: tapada por otra, daría por leído lo que no se está viendo.
+  const focused = useIsFocused();
   useEffect(() => {
+    if (!focused) return;
     void load();
     const timer = setInterval(() => {
       if (typeof document === 'undefined' || !document.hidden) void load();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load, focused]);
 
   // Al salir, la lista de amigos ya no debe enseñar como nuevo lo que se ha leído.
   useEffect(() => () => void reload(), [reload]);

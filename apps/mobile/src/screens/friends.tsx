@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Button, ErrorText, Field } from '@/components/form';
+import { PushCard } from '@/components/push-card';
 import { Screen } from '@/components/screen';
 import { SectionTabs, TemplatesPlaceholder } from '@/components/section-tabs';
 import { TabIcon } from '@/components/tab-icon';
@@ -283,7 +284,10 @@ export function FriendsScreen() {
           </View>
         </Card>
       ) : section === 'amigos' ? (
-        <MyFriends />
+        <>
+          <PushCard />
+          <MyFriends />
+        </>
       ) : section === 'entrenos' ? (
         <TemplatesPlaceholder text="Muy pronto: los entrenamientos que publiquen tus amigos, para guardarlos como tuyos." />
       ) : (

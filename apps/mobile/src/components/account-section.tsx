@@ -4,6 +4,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 import { Card } from '@/components/card';
 import { CoachUsageCard } from '@/components/coach-usage-card';
 import { Button } from '@/components/form';
+import { PushCard } from '@/components/push-card';
 import { UsernameForm } from '@/components/username-form';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -65,6 +66,8 @@ export function AccountSection() {
           <UsernameForm label="Tu nombre de usuario" button="Cambiar nombre" />
         </Card>
       ) : null}
+
+      <PushCard always />
 
       <CoachUsageCard />
 

@@ -12,6 +12,9 @@ new TrainerStack(app, "TrainerStack", {
   mongoUriParam: "/trainer/mongodb-uri",
   anthropicKeyParam: "/trainer/anthropic-api-key",
   googleTtsKeyParam: "/trainer/google-tts-api-key",
+  vapidPrivateKeyParam: "/trainer/vapid-private-key",
+  // La pública no es secreta: la app la lleva en `config.ts` y tienen que coincidir.
+  vapidPublicKey: "BHFTnUht0XcuXecZ9zY8Ep-jOmTsMEL5qN5_DaAK5gnVG_EMNuPeW8WriWZ81I4dPE189A0Rtqtq75BiL3HWOY0",
   alertEmail: "dgalreina@gmail.com",
   monthlyBudgetUsd: 10,
 });

@@ -26,7 +26,8 @@
     "aws-jwt-verify": "^5.2.1",
     "mongoose": "^9.11.4",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+    "rxjs": "^7.8.2",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.11",
@@ -34,6 +35,7 @@
     "@types/aws-lambda": "^8.10.164",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
+    "@types/web-push": "^3.6.4",
     "typescript": "~6.0.3"
   }
 }

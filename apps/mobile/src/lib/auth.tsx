@@ -11,6 +11,7 @@ import {
 
 import { setTokenProvider } from '@/lib/api';
 import * as cognito from '@/lib/cognito';
+import { forgetPush } from '@/lib/push';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
@@ -23,6 +24,8 @@ interface AuthValue {
   confirmSignUp: (email: string, code: string) => Promise<void>;
   resendCode: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** El token de acceso de ahora (para lo que no pasa por `api`). */
+  accessToken: () => Promise<string | null>;
 }
 
 const SESSION_KEY = 'trainer.session';
@@ -49,6 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Los avisos de esta cuenta dejan de llegar a este dispositivo (con el token de ahora, antes de soltarlo).
+    forgetPush(tokens.current?.accessToken ?? null);
     tokens.current = null;
     setEmail(null);
     setStatus('signedOut');
@@ -93,6 +98,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch {
         await deleteItem(SESSION_KEY);
+        // La sesión se ha perdido: sin ella, este dispositivo tampoco debe seguir recibiendo sus avisos.
+        forgetPush(null);
       }
       if (!cancelled) setStatus('signedOut');
     })();
@@ -114,8 +121,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         cognito.confirmSignUp(userEmail.trim().toLowerCase(), code.trim()),
       resendCode: (userEmail) => cognito.resendCode(userEmail.trim().toLowerCase()),
       signOut,
+      accessToken: getAccessToken,
     }),
-    [status, email, startSession, signOut],
+    [status, email, startSession, signOut, getAccessToken],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
