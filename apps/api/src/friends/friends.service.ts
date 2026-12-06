@@ -79,8 +79,8 @@ export class FriendsService {
       } else if (link.status === "accepted") {
         const seen = link.readAt?.[userId] ?? new Date(0);
         const since = new Date(Math.max(new Date(seen).getTime(), link.createdAt.getTime()));
-        const unread = await this.chat.countDocuments({ pair: link.pair, from: { $ne: userId }, createdAt: { $gt: since } });
-        const last = await this.chat.findOne({ pair: link.pair, createdAt: { $gte: link.createdAt } }).sort({ createdAt: -1 });
+        const unread = await this.chat.countDocuments({ pair: link.pair, from: { $ne: userId }, createdAt: { $gt: since }, deletedFor: { $ne: userId } });
+        const last = await this.chat.findOne({ pair: link.pair, createdAt: { $gte: link.createdAt }, deletedFor: { $ne: userId } }).sort({ createdAt: -1 });
         result.friends.push({
           ...asUser(person),
           photoUrl: photoUrls.get(person.userId) ?? null,
@@ -235,7 +235,7 @@ export class FriendsService {
     const { pair, since } = await this.friendship(userId, id);
     const from = after && after > since ? after : since;
     const found = await this.chat
-      .find({ pair, createdAt: { $gte: from } })
+      .find({ pair, createdAt: { $gte: from }, deletedFor: { $ne: userId } })
       .sort({ createdAt: after ? 1 : -1 })
       .limit(PAGE_MESSAGES);
     if (!after) found.reverse();
@@ -268,6 +268,14 @@ export class FriendsService {
     return (await this.asMessages(userId, [message]))[0];
   }
 
+  /** «Eliminar para mí»: deja de ver ese mensaje (la otra persona lo sigue viendo). Con `restore`, lo deshace. */
+  async hideMessage(userId: string, id: string, messageId: string, restore = false): Promise<void> {
+    const { pair } = await this.friendship(userId, id);
+    if (!isValidObjectId(messageId)) throw new NotFoundException("Ese mensaje ya no está");
+    const done = await this.chat.updateOne({ _id: messageId, pair }, restore ? { $pull: { deletedFor: userId } } : { $addToSet: { deletedFor: userId } });
+    if (done.matchedCount === 0) throw new NotFoundException("Ese mensaje ya no está");
+  }
+
   /** «@fulano te ha escrito», sin el texto: se ve en la pantalla bloqueada. Solo si a estas alturas sigue sin leer. */
   private async notifyMessage(from: string, to: string, pair: string, sentAt: Date): Promise<void> {
     const link = await this.friendships.findOne({ pair, status: "accepted" });
@@ -294,7 +302,9 @@ export class FriendsService {
     return list.map((m) => {
       const base: FriendMessage = { id: m.id, mine: m.from === userId, text: m.text, createdAt: m.createdAt.toISOString() };
       if (!m.replyTo) return base;
+      // Un mensaje que esa persona ha eliminado «para ella» tampoco se cita.
       const original = byId.get(m.replyTo);
+      if (original?.deletedFor?.includes(userId)) return { ...base, replyTo: { id: m.replyTo, text: null, mine: false } };
       // Si el original ya no está (solo se guardan los últimos 500), se dice y no se inventa.
       return { ...base, replyTo: { id: m.replyTo, text: original ? original.text.slice(0, QUOTE_CHARS) : null, mine: original ? original.from === userId : false } };
     });

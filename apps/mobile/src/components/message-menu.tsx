@@ -1,6 +1,6 @@
-import type { FriendEntry, FriendMessage } from '@trainer/shared';
-import { useRef, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { REPORT_REASONS, REPORT_REASON_LABEL, type FriendEntry, type FriendMessage, type ReportReason } from '@trainer/shared';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { Avatar } from '@/components/avatar';
@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** El menú de un mensaje: mantener pulsado. Responder, copiar y reenviar a otro amigo. */
+/** El menú de un mensaje: mantener pulsado. Responder, copiar, reenviar a otro amigo, denunciar (si es de la otra persona) y eliminar para mí. */
 export function MessageMenu({
   message,
   others,
@@ -16,6 +16,10 @@ export function MessageMenu({
   onReply,
   onCopy,
   onForward,
+  friendName,
+  onReport,
+  onBlock,
+  onDelete,
 }: {
   message: FriendMessage;
   /** Los demás amigos, a quienes se puede reenviar. */
@@ -24,22 +28,44 @@ export function MessageMenu({
   onReply: () => void;
   onCopy: () => void;
   onForward: (to: FriendEntry) => void;
+  /** Su nombre de usuario, para ofrecer bloquearlo tras el reporte. */
+  friendName: string;
+  /** Envía el reporte; devuelve si se ha podido (si no, quien llama cierra el menú con el aviso). */
+  onReport: (reason: ReportReason) => Promise<boolean>;
+  onBlock: () => void;
+  onDelete: () => void;
 }) {
   const theme = useTheme();
-  const [forwarding, setForwarding] = useState(false);
+  const [step, setStep] = useState<'menu' | 'forward' | 'report' | 'reported'>('menu');
+  const [sending, setSending] = useState(false);
+  const sendReport = async (reason: ReportReason) => {
+    if (sending) return;
+    setSending(true);
+    const ok = await onReport(reason);
+    setSending(false);
+    // Enviado: se ofrece bloquear a esa persona. Si falló, quien llama ya ha cerrado el menú con el aviso.
+    if (ok) setStep('reported');
+  };
   // Al soltar el dedo tras mantener pulsado, el navegador manda un «clic fantasma» al fondo: no debe cerrar el menú recién abierto.
   const openedAt = useRef(Date.now());
+  // El menú entra con un pequeño «pop»; el fondo, no.
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(pop, { toValue: 1, duration: 130, useNativeDriver: false }).start();
+  }, [pop]);
   const closeFromBackdrop = () => {
     if (Date.now() - openedAt.current > 600) onClose();
   };
   const icon = { stroke: theme.text, strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    // Sin animación del Modal: el fondo ya sale desenfocado desde el primer instante (con un fundido salía oscuro y
+    // el desenfoque llegaba un momento después). Solo el menú entra con una pequeña animación.
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
       <View style={styles.root}>
         {/* Fondo desenfocado: tocar fuera cierra. */}
         <Pressable accessibilityLabel="Cerrar" style={[styles.backdrop, backdrop]} onPress={closeFromBackdrop} />
-        <View style={styles.content} pointerEvents="box-none">
+        <Animated.View style={[styles.content, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]} pointerEvents="box-none">
           {/* El mensaje, para ver sobre cuál se actúa. */}
           <View
             style={[
@@ -52,7 +78,7 @@ export function MessageMenu({
           </View>
 
           <View style={[styles.menu, { backgroundColor: theme.background }]}>
-            {forwarding ? (
+            {step === 'forward' ? (
               <>
                 <ThemedText type="smallBold" themeColor="textSecondary" style={styles.heading}>
                   Reenviar a…
@@ -67,6 +93,26 @@ export function MessageMenu({
                     <Row key={friend.id} label={`@${friend.username}`} onPress={() => onForward(friend)} lead={<Avatar name={friend.username} photoUrl={friend.photoUrl} size={30} />} />
                   ))}
                 </ScrollView>
+              </>
+            ) : step === 'report' ? (
+              <>
+                <ThemedText type="smallBold" themeColor="textSecondary" style={styles.heading}>
+                  ¿Qué le pasa a este mensaje?
+                </ThemedText>
+                {REPORT_REASONS.map((reason) => (
+                  <Row key={reason} label={REPORT_REASON_LABEL[reason]} onPress={() => void sendReport(reason)} />
+                ))}
+              </>
+            ) : step === 'reported' ? (
+              <>
+                <ThemedText type="smallBold" style={styles.heading}>
+                  Reporte enviado. Gracias, lo revisaremos.
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.heading}>
+                  ¿Quieres bloquear también a @{friendName}? Dejaréis de ser amigos y no podrá escribirte ni encontrarte.
+                </ThemedText>
+                <Row label={`Bloquear a @${friendName}`} danger onPress={onBlock} />
+                <Row label="No, gracias" onPress={onClose} />
               </>
             ) : (
               <>
@@ -91,33 +137,56 @@ export function MessageMenu({
                 />
                 <Row
                   label="Reenviar"
-                  onPress={() => setForwarding(true)}
+                  onPress={() => setStep('forward')}
                   lead={
                     <Svg width={22} height={22} viewBox="0 0 24 24">
                       <Path d="M14 8l6 5-6 5M20 13h-9a7 7 0 00-7 7" {...icon} />
                     </Svg>
                   }
                 />
+                {/* Solo se denuncia lo que escribe la otra persona. */}
+                {message.mine ? null : (
+                  <Row
+                    label="Reportar"
+                    onPress={() => setStep('report')}
+                    lead={
+                      <Svg width={22} height={22} viewBox="0 0 24 24">
+                        <Path d="M12 4l9 16H3L12 4zM12 10v4.5M12 17.5v.01" {...icon} />
+                      </Svg>
+                    }
+                  />
+                )}
+                <Row
+                  label="Eliminar"
+                  danger
+                  onPress={onDelete}
+                  lead={
+                    <Svg width={22} height={22} viewBox="0 0 24 24">
+                      <Path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5" {...icon} stroke={theme.danger} />
+                    </Svg>
+                  }
+                />
               </>
             )}
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
 }
 
-function Row({ label, lead, onPress }: { label: string; lead: ReactNode; onPress: () => void }) {
+function Row({ label, lead, onPress, danger }: { label: string; lead?: ReactNode; onPress: () => void; danger?: boolean }) {
+  const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.row}>
-      <View style={styles.lead}>{lead}</View>
-      <ThemedText>{label}</ThemedText>
+      {lead ? <View style={styles.lead}>{lead}</View> : null}
+      <ThemedText style={danger ? { color: theme.danger } : undefined}>{label}</ThemedText>
     </Pressable>
   );
 }
 
-/** Desenfoque del fondo (solo web; en nativo, solo se oscurece). */
-const backdrop = { backgroundColor: 'rgba(40, 28, 32, 0.35)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as object;
+/** Desenfoque del fondo (solo web; en nativo, solo se oscurece), suave: se sigue intuyendo la conversación. */
+const backdrop = { backgroundColor: 'rgba(40, 28, 32, 0.18)', backdropFilter: 'blur(5px)', WebkitBackdropFilter: 'blur(5px)' } as object;
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'center', padding: Spacing.three },

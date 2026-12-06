@@ -1,10 +1,12 @@
 import {
   AI_PLANS,
   type AdminOverview,
+  type AdminReport,
   type AdminUser,
   type AiPlan,
   type AppSuggestion,
   type PendingPhoto,
+  REPORT_REASON_LABEL,
   type SuggestionStatus,
 } from '@trainer/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -377,6 +379,8 @@ const styles = StyleSheet.create({
   monthRow: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.two, borderRadius: Spacing.two, gap: Spacing.half },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   plans: { flexDirection: 'row', gap: Spacing.two },
+  // Las pestañas de Admin pasan a la línea de abajo si no caben.
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   photo: { width: '100%', aspectRatio: 1, maxWidth: 320, alignSelf: 'center', borderRadius: Spacing.three },
 });
 
@@ -426,8 +430,70 @@ function PhotosPanel({ photos, reload }: { photos: PendingPhoto[] | null; reload
 }
 
 /** El panel de administración: usuarios y gasto de IA, las sugerencias de mejora de la app y las fotos por validar. */
+/** Mensajes reportados por los usuarios: se ve quién, a quién, por qué, el mensaje y lo anterior. */
+function ReportsPanel({ reports, reload }: { reports: AdminReport[] | null; reload: () => Promise<void> }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+
+  async function decide(report: AdminReport, status: 'done' | 'dismissed') {
+    setBusy(report.id);
+    setError(false);
+    try {
+      await api.patch(`/admin/reports/${report.id}`, { status });
+    } catch {
+      setError(true);
+    } finally {
+      await reload();
+      setBusy(null);
+    }
+  }
+
+  if (reports === null) return <ThemedText themeColor="textSecondary">Cargando…</ThemedText>;
+  return (
+    <>
+      {error ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          No se ha podido. Inténtalo de nuevo.
+        </ThemedText>
+      ) : null}
+      {reports.length === 0 ? <ThemedText themeColor="textSecondary">No hay reportes por revisar.</ThemedText> : null}
+      {reports.map((report) => (
+        <Card key={report.id}>
+          <ThemedText type="smallBold">
+            @{report.reporter} reporta a @{report.reported}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {REPORT_REASON_LABEL[report.reason]} · {new Date(report.createdAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+          </ThemedText>
+          {report.context.map((line, i) => (
+            <ThemedText key={i} type="small" themeColor="textSecondary">
+              {line.who === 'reporter' ? `@${report.reporter}` : `@${report.reported}`}: {line.text}
+            </ThemedText>
+          ))}
+          <ThemedText>
+            <ThemedText type="smallBold">@{report.reported}: </ThemedText>
+            {report.text}
+          </ThemedText>
+          <View style={styles.plans}>
+            <Chip compact label="Revisada" active onPress={() => (busy ? undefined : void decide(report, 'done'))} />
+            <Chip compact label="Descartar" active={false} onPress={() => (busy ? undefined : void decide(report, 'dismissed'))} />
+          </View>
+        </Card>
+      ))}
+    </>
+  );
+}
+
 export function AdminSection() {
-  const [view, setView] = useState<'usuarios' | 'sugerencias' | 'fotos'>('usuarios');
+  const [view, setView] = useState<'usuarios' | 'sugerencias' | 'fotos' | 'denuncias'>('usuarios');
+  const [reports, setReports] = useState<AdminReport[] | null>(null);
+  const loadReports = useCallback(async () => {
+    try {
+      setReports(await api.get<AdminReport[]>('/admin/reports'));
+    } catch {
+      setReports((current) => current ?? []);
+    }
+  }, []);
   // Las fotos se cargan desde el principio para poner cuántas hay por validar al lado de la pestaña.
   const [photos, setPhotos] = useState<PendingPhoto[] | null>(null);
   const loadPhotos = useCallback(async () => {
@@ -440,19 +506,32 @@ export function AdminSection() {
   // Mientras se tiene abierto Admin, se mira cada 30 s si hay fotos nuevas (sin avisos en directo; más adelante, si hace falta).
   useEffect(() => {
     void loadPhotos();
+    void loadReports();
     const timer = setInterval(() => {
-      if (typeof document === 'undefined' || !document.hidden) void loadPhotos();
+      if (typeof document === 'undefined' || !document.hidden) {
+        void loadPhotos();
+        void loadReports();
+      }
     }, 30_000);
     return () => clearInterval(timer);
-  }, [loadPhotos]);
+  }, [loadPhotos, loadReports]);
   return (
     <>
-      <View style={styles.plans}>
+      <View style={styles.tabs}>
         <Chip compact label="Usuarios" active={view === 'usuarios'} onPress={() => setView('usuarios')} />
         <Chip compact label="Sugerencias" active={view === 'sugerencias'} onPress={() => setView('sugerencias')} />
         <Chip compact label={`Fotos${photos ? ` ${photos.length}` : ''}`} active={view === 'fotos'} onPress={() => setView('fotos')} />
+        <Chip compact label={`Reportes${reports ? ` ${reports.length}` : ''}`} active={view === 'denuncias'} onPress={() => setView('denuncias')} />
       </View>
-      {view === 'usuarios' ? <UsersPanel /> : view === 'sugerencias' ? <SuggestionsPanel /> : <PhotosPanel photos={photos} reload={loadPhotos} />}
+      {view === 'usuarios' ? (
+        <UsersPanel />
+      ) : view === 'sugerencias' ? (
+        <SuggestionsPanel />
+      ) : view === 'fotos' ? (
+        <PhotosPanel photos={photos} reload={loadPhotos} />
+      ) : (
+        <ReportsPanel reports={reports} reload={loadReports} />
+      )}
     </>
   );
 }

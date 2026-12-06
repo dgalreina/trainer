@@ -1,4 +1,4 @@
-import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendMessage } from '@trainer/shared';
+import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendMessage, type ReportReason } from '@trainer/shared';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -55,7 +55,7 @@ export function FriendChatScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset(true);
-  const { overview, reload } = useFriends();
+  const { overview, reload, block } = useFriends();
   const friend = overview?.friends.find((f) => f.id === id);
 
   const [messages, setMessages] = useState<FriendMessage[] | null>(null);
@@ -74,12 +74,13 @@ export function FriendChatScreen() {
   /** El mensaje al que se está respondiendo: sale citado sobre el cuadro de texto y al enviar. */
   const [replyingTo, setReplyingTo] = useState<FriendMessage | null>(null);
   /** Un aviso breve («Copiado», «Enviado a @…»). */
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flash = (text: string) => {
-    setNotice(text);
+  const flash = (text: string, undo?: () => void) => {
+    setNotice({ text, undo });
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    noticeTimer.current = setTimeout(() => setNotice(null), 2500);
+    // Con «Deshacer» se deja más tiempo.
+    noticeTimer.current = setTimeout(() => setNotice(null), undo ? 6000 : 2500);
   };
   useEffect(() => () => void (noticeTimer.current && clearTimeout(noticeTimer.current)), []);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -131,6 +132,48 @@ export function FriendChatScreen() {
 
   /** El envío en curso o fallido: reintentar el mismo texto usa el mismo identificador y no se publica dos veces. */
   const pending = useRef<{ text: string; clientId: string; replyTo?: string } | null>(null);
+
+  /** «Eliminar para mí»: deja de verse aquí (la otra persona lo sigue viendo) y se puede deshacer unos segundos. */
+  async function removeMessage(message: FriendMessage) {
+    setMenuFor(null);
+    setReplyingTo((current) => (current?.id === message.id ? null : current));
+    try {
+      await api.delete(`/friends/${id}/messages/${message.id}`);
+      setMessages((old) => (old ?? []).filter((m) => m.id !== message.id));
+      flash('Mensaje eliminado', () => {
+        setNotice(null);
+        api
+          .post(`/friends/${id}/messages/${message.id}/restore`, {})
+          .then(() => setMessages((old) => merge(old ?? [], [message])))
+          .catch(() => flash('No se ha podido deshacer'));
+      });
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'No se ha podido eliminar');
+    }
+  }
+
+  /** «Reportar»: se lo manda al administrador con un poco de contexto. Devuelve si se ha podido. */
+  async function reportMessage(message: FriendMessage, reason: ReportReason): Promise<boolean> {
+    try {
+      await api.post(`/friends/${id}/messages/${message.id}/report`, { reason });
+      return true;
+    } catch (e) {
+      setMenuFor(null);
+      flash(e instanceof Error ? e.message : 'No se ha podido enviar el reporte');
+      return false;
+    }
+  }
+
+  /** Tras reportar: bloquear a esa persona (se rompe la amistad y el chat se cierra). */
+  async function blockFriend() {
+    setMenuFor(null);
+    try {
+      await block(id);
+      router.replace('/amigos');
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'No se ha podido bloquear');
+    }
+  }
 
   /** «Reenviar»: el mismo texto, como mensaje nuevo, a otro amigo. */
   async function forward(message: FriendMessage, to: FriendEntry) {
@@ -265,9 +308,16 @@ export function FriendChatScreen() {
           </ThemedText>
         ) : null}
         {notice ? (
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-            {notice}
-          </ThemedText>
+          <Pressable accessibilityRole={notice.undo ? 'button' : undefined} disabled={!notice.undo} onPress={notice.undo} style={styles.noticeRow}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+              {notice.text}
+            </ThemedText>
+            {notice.undo ? (
+              <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
+                Deshacer
+              </ThemedText>
+            ) : null}
+          </Pressable>
         ) : null}
         {replyingTo && !closed ? (
           <View style={[styles.replyBar, { backgroundColor: theme.backgroundElement, borderLeftColor: replyingTo.mine ? theme.primary : theme.butterEdge }]}>
@@ -335,6 +385,10 @@ export function FriendChatScreen() {
             void copyText(text).then((ok) => flash(ok ? 'Copiado' : 'No se ha podido copiar'));
           }}
           onForward={(to) => void forward(menuFor, to)}
+          friendName={friend?.username ?? 'esta persona'}
+          onReport={(reason) => reportMessage(menuFor, reason)}
+          onBlock={() => void blockFriend()}
+          onDelete={() => void removeMessage(menuFor)}
         />
       ) : null}
     </ThemedView>
@@ -359,6 +413,7 @@ const styles = StyleSheet.create({
   quote: { borderLeftWidth: 3, borderRadius: Spacing.two, paddingVertical: Spacing.one, paddingHorizontal: Spacing.two, marginBottom: Spacing.one + 2 },
   replyBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginHorizontal: Spacing.three, marginBottom: Spacing.one, paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three, borderLeftWidth: 3, borderRadius: Spacing.two },
   replyText: { flex: 1 },
+  noticeRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one },
   replyClose: { padding: Spacing.one },
   time: { alignSelf: 'flex-end', fontSize: 11, lineHeight: 14 },
   inputBox: {

@@ -65,6 +65,37 @@ export const setLocationSchema = z.object({
 });
 export type SetLocation = z.infer<typeof setLocationSchema>;
 
+/** Por qué se denuncia un mensaje. */
+export const REPORT_REASONS = ["spam", "acoso", "inapropiado", "otro"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+export const REPORT_REASON_LABEL: Record<ReportReason, string> = {
+  spam: "Spam o publicidad",
+  acoso: "Acoso o amenazas",
+  inapropiado: "Contenido inapropiado",
+  otro: "Otro motivo",
+};
+export const reportMessageSchema = z.object({ reason: z.enum(REPORT_REASONS) });
+export type ReportMessage = z.infer<typeof reportMessageSchema>;
+
+export const REPORT_STATUSES = ["open", "done", "dismissed"] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+export const reportStatusSchema = z.object({ status: z.enum(REPORT_STATUSES) });
+export type ReportStatusUpdate = z.infer<typeof reportStatusSchema>;
+
+/** Una denuncia, para el administrador: quién, a quién, por qué, el mensaje y lo que se dijo justo antes. */
+export interface AdminReport {
+  id: string;
+  reporter: string;
+  reported: string;
+  reason: ReportReason;
+  /** El mensaje denunciado. */
+  text: string;
+  /** Hasta cuatro mensajes anteriores de la conversación, para entender el contexto. */
+  context: { who: "reporter" | "reported"; text: string }[];
+  createdAt: string;
+  status: ReportStatus;
+}
+
 /** Foto de perfil: reducida en el móvil antes de enviarla; el servidor comprueba que es un JPEG y su tamaño. */
 export const PHOTO_MAX_BYTES = 300_000;
 export const uploadPhotoSchema = z.object({

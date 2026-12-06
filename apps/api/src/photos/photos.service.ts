@@ -63,7 +63,7 @@ export class PhotosService {
       throw error;
     }
     if (before?.pendingKey) await this.storage.remove(before.pendingKey).catch(() => undefined);
-    void this.notifyAdmins();
+    void this.notifyAdmins("Foto de perfil", "Hay una foto por validar", "photo-pending");
     return this.mine(userId);
   }
 
@@ -82,14 +82,14 @@ export class PhotosService {
     return ids;
   }
 
-  /** «Hay una foto por validar», para los administradores (sin decir de quién: se ve en Admin). */
-  private async notifyAdmins(): Promise<void> {
+  /** Un aviso a los administradores (sin decir de quién: se ve en Admin). Nunca falla hacia quien lo llama. */
+  async notifyAdmins(title: string, body: string, tag: string, everyMs = ADMIN_PUSH_EVERY_MS): Promise<void> {
     try {
       for (const id of await this.adminIds()) {
-        await this.push.notify(id, { title: "Foto de perfil", body: "Hay una foto por validar", path: "/yo", tag: "photo-pending" }, ADMIN_PUSH_EVERY_MS);
+        await this.push.notify(id, { title, body, path: "/yo", tag }, everyMs);
       }
     } catch {
-      // Un aviso que falla no debe estropear la subida.
+      // Un aviso que falla no debe estropear lo que lo origina.
     }
   }
 

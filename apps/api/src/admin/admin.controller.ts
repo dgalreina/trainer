@@ -2,17 +2,21 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards }
 import {
   type AdminOverview,
   type AdminPlanUpdate,
+  type AdminReport,
   type AppSuggestion,
   type PendingPhoto,
   type PhotoDecision,
+  type ReportStatusUpdate,
   type SuggestionStatusUpdate,
   adminMonthSchema,
   adminPlanSchema,
   photoDecisionSchema,
+  reportStatusSchema,
   suggestionStatusSchema,
 } from "@trainer/shared";
 import { ZodPipe } from "../common/zod.pipe.js";
 import { AdminGuard } from "./admin.guard.js";
+import { FriendReportsService } from "../friends/friend-reports.service.js";
 import { PhotosService } from "../photos/photos.service.js";
 import { AdminService } from "./admin.service.js";
 
@@ -22,6 +26,7 @@ export class AdminController {
   constructor(
     private readonly admin: AdminService,
     private readonly photos: PhotosService,
+    private readonly reports: FriendReportsService,
   ) {}
 
   /** Los usuarios con su gasto de IA de un mes (`?month=AAAA-MM`; sin él, el actual) y el total de cada mes. */
@@ -43,6 +48,18 @@ export class AdminController {
     @Body(new ZodPipe(suggestionStatusSchema)) body: SuggestionStatusUpdate,
   ): Promise<void> {
     await this.admin.setSuggestionStatus(id, body.status);
+  }
+
+  /** Mensajes denunciados (`?resolved=1` para los ya revisados). */
+  @Get("reports")
+  reportsList(@Query("resolved") resolved?: string): Promise<AdminReport[]> {
+    return this.reports.list(resolved === "1");
+  }
+
+  @Patch("reports/:id")
+  @HttpCode(204)
+  async setReportStatus(@Param("id") id: string, @Body(new ZodPipe(reportStatusSchema)) body: ReportStatusUpdate): Promise<void> {
+    await this.reports.setStatus(id, body.status);
   }
 
   /** Fotos de perfil esperando validación (solo el nombre de usuario y la foto). */

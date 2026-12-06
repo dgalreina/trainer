@@ -3,12 +3,14 @@ import {
   type FriendMessage,
   type FriendSearchResult,
   type FriendTarget,
+  type ReportMessage,
   type FriendsOverview,
   type NearbyOverview,
   type SetLocation,
   type SendFriendMessage,
   type SetUsername,
   friendTargetSchema,
+  reportMessageSchema,
   setLocationSchema,
   sendFriendMessageSchema,
   setUsernameSchema,
@@ -16,6 +18,7 @@ import {
 import { CurrentUser, type AuthUser } from "../auth/current-user.decorator.js";
 import { ZodPipe } from "../common/zod.pipe.js";
 import { parseQueryDate } from "../common/query-date.js";
+import { FriendReportsService } from "./friend-reports.service.js";
 import { FriendsService } from "./friends.service.js";
 import { NearbyService } from "./nearby.service.js";
 
@@ -24,6 +27,7 @@ export class FriendsController {
   constructor(
     private readonly friends: FriendsService,
     private readonly nearby: NearbyService,
+    private readonly reports: FriendReportsService,
   ) {}
 
   @Get()
@@ -77,6 +81,32 @@ export class FriendsController {
     @Body(new ZodPipe(sendFriendMessageSchema)) body: SendFriendMessage,
   ): Promise<FriendMessage> {
     return this.friends.send(user.userId, id, body.text, body.clientId, body.replyTo);
+  }
+
+  /** «Eliminar para mí»: solo deja de verlo quien lo elimina. */
+  @Delete(":id/messages/:messageId")
+  @HttpCode(204)
+  async hideMessage(@CurrentUser() user: AuthUser, @Param("id") id: string, @Param("messageId") messageId: string): Promise<void> {
+    await this.friends.hideMessage(user.userId, id, messageId);
+  }
+
+  /** Deshace el «eliminar para mí». */
+  @Post(":id/messages/:messageId/restore")
+  @HttpCode(204)
+  async restoreMessage(@CurrentUser() user: AuthUser, @Param("id") id: string, @Param("messageId") messageId: string): Promise<void> {
+    await this.friends.hideMessage(user.userId, id, messageId, true);
+  }
+
+  /** Denunciar un mensaje de la otra persona: lo ve el administrador, con un poco de contexto. */
+  @Post(":id/messages/:messageId/report")
+  @HttpCode(204)
+  async reportMessage(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Param("messageId") messageId: string,
+    @Body(new ZodPipe(reportMessageSchema)) body: ReportMessage,
+  ): Promise<void> {
+    await this.reports.report(user.userId, id, messageId, body.reason);
   }
 
   @Post(":id/accept")

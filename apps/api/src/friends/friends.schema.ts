@@ -95,11 +95,50 @@ export class FriendMessageDoc {
   @Prop({ type: String })
   replyTo?: string;
 
+  /** Quién lo ha eliminado «para mí» (userId): deja de verlo solo esa persona. */
+  @Prop({ type: [String], default: undefined })
+  deletedFor?: string[];
+
   @Prop({ type: Date, required: true })
   createdAt!: Date;
 }
 
 export type FriendMessageDocument = HydratedDocument<FriendMessageDoc>;
 export const FriendMessageSchema = SchemaFactory.createForClass(FriendMessageDoc);
+
+/**
+ * Denuncias de mensajes. Quien denuncia comparte el mensaje y un poco de contexto con el administrador (se guarda una
+ * copia: el original puede borrarse). Solo las lee el administrador.
+ */
+@Schema({ timestamps: true, collection: "friend_reports" })
+export class FriendReportDoc {
+  @Prop({ type: String, required: true })
+  reporterId!: string;
+
+  @Prop({ type: String, required: true })
+  reportedId!: string;
+
+  @Prop({ type: String, required: true })
+  messageId!: string;
+
+  @Prop({ type: String, required: true })
+  reason!: string;
+
+  @Prop({ type: String, required: true })
+  text!: string;
+
+  @Prop({ type: [{ who: String, text: String, _id: false }], default: [] })
+  context!: { who: "reporter" | "reported"; text: string }[];
+
+  @Prop({ type: String, enum: ["open", "done", "dismissed"], default: "open" })
+  status!: "open" | "done" | "dismissed";
+
+  createdAt!: Date;
+}
+
+export type FriendReportDocument = HydratedDocument<FriendReportDoc>;
+export const FriendReportSchema = SchemaFactory.createForClass(FriendReportDoc);
+// Una denuncia por persona y mensaje.
+FriendReportSchema.index({ reporterId: 1, messageId: 1 }, { unique: true });
 FriendMessageSchema.index({ pair: 1, createdAt: -1 });
 FriendMessageSchema.index({ pair: 1, from: 1, clientId: 1 }, { unique: true });
