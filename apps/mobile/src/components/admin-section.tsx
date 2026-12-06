@@ -138,19 +138,24 @@ const codeLabel = (code: string) => code.replace(/[_:.-]+/g, ' ');
  */
 function SuggestionsPanel() {
   const [resolved, setResolved] = useState(false);
-  const [items, setItems] = useState<AppSuggestion[] | null>(null);
+  // Las dos listas a la vez, para poder poner cuántas hay en cada pestaña.
+  const [lists, setLists] = useState<{ open: AppSuggestion[]; resolved: AppSuggestion[] } | null>(null);
   const [error, setError] = useState(false);
+  const items = lists ? (resolved ? lists.resolved : lists.open) : null;
 
   const load = useCallback(async () => {
     try {
-      setItems(await api.get<AppSuggestion[]>(`/admin/suggestions${resolved ? '?resolved=1' : ''}`));
+      const [open, done] = await Promise.all([
+        api.get<AppSuggestion[]>('/admin/suggestions'),
+        api.get<AppSuggestion[]>('/admin/suggestions?resolved=1'),
+      ]);
+      setLists({ open, resolved: done });
       setError(false);
     } catch {
       setError(true);
     }
-  }, [resolved]);
+  }, []);
   useEffect(() => {
-    setItems(null);
     void load();
   }, [load]);
 
@@ -166,8 +171,8 @@ function SuggestionsPanel() {
   return (
     <>
       <View style={styles.plans}>
-        <Chip compact label="Pendientes" active={!resolved} onPress={() => setResolved(false)} />
-        <Chip compact label="Resueltas" active={resolved} onPress={() => setResolved(true)} />
+        <Chip compact label={`Pendientes ${lists?.open.length ?? ''}`.trim()} active={!resolved} onPress={() => setResolved(false)} />
+        <Chip compact label={`Resueltas ${lists?.resolved.length ?? ''}`.trim()} active={resolved} onPress={() => setResolved(true)} />
       </View>
       {error ? (
         <ThemedText type="small" themeColor="textSecondary">
