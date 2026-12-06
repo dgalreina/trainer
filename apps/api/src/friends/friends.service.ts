@@ -37,7 +37,9 @@ const REQUEST_PUSH_EVERY_MS = 60 * 60 * 1000;
 
 const duplicate = (error: unknown) => (error as { code?: number } | null)?.code === DUPLICATE_KEY;
 const pairOf = (a: string, b: string) => [a, b].sort().join("|");
-const asUser = (p: SocialProfileDocument): FriendUser => ({ id: p.id, username: p.username });
+/** Como lo escribió su dueño (con mayúsculas si las puso). */
+const shownName = (p: { username: string; display?: string | null }): string => p.display ?? p.username;
+const asUser = (p: SocialProfileDocument): FriendUser => ({ id: p.id, username: shownName(p) });
 
 /**
  * Amigos. De cada persona solo se enseña su nombre de usuario y un id propio de esta función (nunca el de la cuenta,
@@ -58,7 +60,7 @@ export class FriendsService {
     const other = (link: FriendshipDocument) => link.users.find((u) => u !== userId)!;
     const people = await this.profiles.find({ userId: { $in: links.map(other) } });
     const byUser = new Map(people.map((p) => [p.userId, p]));
-    const result: FriendsOverview = { username: mine?.username ?? null, friends: [], incoming: [], outgoing: [], blocked: [] };
+    const result: FriendsOverview = { username: mine ? shownName(mine) : null, friends: [], incoming: [], outgoing: [], blocked: [] };
     for (const link of links) {
       const person = byUser.get(other(link));
       if (!person) continue;
@@ -74,14 +76,15 @@ export class FriendsService {
       else (link.by === userId ? result.outgoing : result.incoming).push(asUser(person));
     }
     for (const list of [result.friends, result.incoming, result.outgoing, result.blocked]) {
-      list.sort((a, b) => a.username.localeCompare(b.username));
+      list.sort((a, b) => a.username.toLowerCase().localeCompare(b.username.toLowerCase()));
     }
     return result;
   }
 
   async setUsername(userId: string, username: string): Promise<FriendsOverview> {
     try {
-      await this.profiles.findOneAndUpdate({ userId }, { $set: { username } }, { upsert: true });
+      // Único y buscable en minúsculas; se muestra tal como lo escribió.
+      await this.profiles.findOneAndUpdate({ userId }, { $set: { username: username.toLowerCase(), display: username } }, { upsert: true });
     } catch (error) {
       if (duplicate(error)) throw new ConflictException("Ese nombre ya está cogido");
       throw error;
@@ -133,7 +136,7 @@ export class FriendsService {
         const me = await this.profiles.findOne({ userId });
         void this.push.notify(
           other.userId,
-          { body: `@${me?.username} quiere ser tu amigo`, path: "/amigos", tag: `request-${me?.id}` },
+          { body: `@${me ? shownName(me) : ""} quiere ser tu amigo`, path: "/amigos", tag: `request-${me?.id}` },
           REQUEST_PUSH_EVERY_MS,
         );
       } catch (error) {
@@ -241,7 +244,7 @@ export class FriendsService {
     if (!link || (seen && new Date(seen) >= sentAt)) return;
     const me = await this.profiles.findOne({ userId: from });
     if (!me) return;
-    await this.push.notify(to, { body: `@${me.username} te ha escrito`, path: `/chat/${me.id}`, tag: `chat-${me.id}` }, MESSAGE_PUSH_EVERY_MS);
+    await this.push.notify(to, { body: `@${shownName(me)} te ha escrito`, path: `/chat/${me.id}`, tag: `chat-${me.id}` }, MESSAGE_PUSH_EVERY_MS);
   }
 
   private otherOf(pair: string, userId: string): string {

@@ -12,7 +12,8 @@ export function UsernameForm({ label, button }: { label?: string; button: string
   const [text, setText] = useState(overview?.username ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const unchanged = text.trim().toLowerCase() === (overview?.username ?? '');
+  // Cambiar solo las mayúsculas sí cuenta como cambio.
+  const unchanged = text.trim() === (overview?.username ?? '');
 
   async function save() {
     const parsed = usernameSchema.safeParse(text);
@@ -36,7 +37,7 @@ export function UsernameForm({ label, button }: { label?: string; button: string
         accessibilityLabel="Nombre de usuario"
         placeholder="nombre_de_usuario"
         value={text}
-        onChangeText={(value) => setText(value.toLowerCase())}
+        onChangeText={setText}
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={USERNAME_MAX}

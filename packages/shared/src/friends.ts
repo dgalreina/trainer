@@ -4,12 +4,14 @@ import { z } from "zod";
 export const USERNAME_SEARCH_MIN = 3;
 export const USERNAME_MAX = 20;
 
-/** El nombre de usuario: lo único que otros ven de ti. Siempre en minúsculas. */
+/**
+ * El nombre de usuario: lo único que otros ven de ti. Se muestra como lo escribes («Diego_G»), pero para ser único
+ * y para buscar cuenta en minúsculas: «diego_g» y «Diego_G» son el mismo nombre.
+ */
 export const usernameSchema = z
   .string()
   .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9_.]{3,20}$/, "De 3 a 20 caracteres: letras sin tildes, números, punto o guion bajo");
+  .regex(/^[a-zA-Z0-9_.]{3,20}$/, "De 3 a 20 caracteres: letras sin tildes, números, punto o guion bajo");
 
 export const setUsernameSchema = z.object({ username: usernameSchema });
 export type SetUsername = z.infer<typeof setUsernameSchema>;

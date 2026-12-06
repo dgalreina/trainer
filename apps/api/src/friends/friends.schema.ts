@@ -9,6 +9,10 @@ export class SocialProfileDoc {
 
   @Prop({ type: String, required: true, unique: true })
   username!: string;
+
+  /** El nombre con las mayúsculas que eligió la persona; `username` (minúsculas) es el que cuenta para ser único. Los antiguos no lo tienen. */
+  @Prop({ type: String })
+  display?: string;
 }
 
 export type SocialProfileDocument = HydratedDocument<SocialProfileDoc>;
