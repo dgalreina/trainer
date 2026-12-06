@@ -40,7 +40,7 @@ export const profileSchema = z.object({
   trainingPlace: z.enum(TRAINING_PLACES).nullable(),
   /** Días por semana que puede entrenar. */
   daysPerWeek: z.number().int().min(1).max(7).nullable(),
-  /** En casa: el material que tiene (lo pregunta el entrenador; se puede editar en Mis datos). */
+  /** En casa: el material que tiene (lo pregunta el entrenador; se puede editar en Mi ficha). */
   equipment: z.array(z.enum(EQUIPMENT)).max(EQUIPMENT.length).nullable(),
   /** Detalles del material en sus palabras («mancuernas de hasta 20 kg, gomas fuertes»). */
   equipmentNotes: z.string().trim().max(500).nullable(),

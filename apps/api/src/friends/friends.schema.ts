@@ -11,6 +11,10 @@ export class SocialProfileDoc {
   @Prop({ type: String, required: true, unique: true })
   username!: string;
 
+  /** Aparece en los rankings de sus amigos (y ve los suyos). Apagado por defecto. */
+  @Prop({ type: Boolean, default: false })
+  rankings?: boolean;
+
   /** La última vez que miró lo compartido por sus amigos (entrenamientos y dietas), para el aviso de novedades. */
   @Prop({ type: Date })
   trainingsSeenAt?: Date;

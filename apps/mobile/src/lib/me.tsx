@@ -82,7 +82,7 @@ export function MeProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(async () => {
     try {
       const next = await api.get<Profile>('/me/profile');
-      // Sin cambios se deja el mismo objeto: así no se pisa lo que haya a medio escribir en Mis datos.
+      // Sin cambios se deja el mismo objeto: así no se pisa lo que haya a medio escribir en Mi ficha.
       setProfile((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
     } catch {
       // Se queda con el que había.

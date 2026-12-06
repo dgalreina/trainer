@@ -323,7 +323,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
         setBusy(false);
       }
       void refreshUsage();
-      // Lo que le haya contado y él haya guardado (dónde entrena, su material…) se ve también en Mis datos.
+      // Lo que le haya contado y él haya guardado (dónde entrena, su material…) se ve también en Mi ficha.
       void refreshProfile();
     },
     [refreshUsage, refreshProfile, refreshWeights],

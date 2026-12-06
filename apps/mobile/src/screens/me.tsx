@@ -25,7 +25,7 @@ export function MeScreen() {
       fixedTop={
         <SectionTabs
           options={[
-            { key: 'datos', label: 'Mis datos' },
+            { key: 'datos', label: 'Mi ficha' },
             { key: 'peso', label: 'Mi peso' },
             { key: 'progreso', label: 'Progreso' },
             { key: 'cuenta', label: 'Mi cuenta' },

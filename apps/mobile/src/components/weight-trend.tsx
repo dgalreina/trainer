@@ -37,7 +37,7 @@ export function WeightTrendSection() {
       <Card tone="primarySoft">
         <ThemedText type="smallBold">Faltan datos</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Completa «Mis datos» (sexo, edad, altura y actividad) y registra tu peso para comparar el peso con las calorías.
+          Completa «Mi ficha» (sexo, edad, altura y actividad) y registra tu peso para comparar el peso con las calorías.
         </ThemedText>
       </Card>
     );

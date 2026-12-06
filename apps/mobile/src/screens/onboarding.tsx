@@ -126,7 +126,7 @@ export function OnboardingScreen() {
         ...(place ? { trainingPlace: place } : {}),
         ...(days ? { daysPerWeek: days } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
-        // El cálculo de calorías necesita la actividad: se parte de los días de entreno y se puede cambiar en Mis datos.
+        // El cálculo de calorías necesita la actividad: se parte de los días de entreno y se puede cambiar en Mi ficha.
         ...(days && !profile.activityLevel
           ? { activityLevel: days <= 3 ? ('ligero' as const) : days <= 5 ? ('moderado' as const) : ('intenso' as const) }
           : {}),

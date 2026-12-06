@@ -1,4 +1,4 @@
-import { NEARBY_RADIUS_KM, USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser, type NearbyOverview, type SharedDietSummary, type SharedTrainingSummary } from '@trainer/shared';
+import { NEARBY_RADIUS_KM, USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser, type NearbyOverview, type RankingEntry, type RankingsView, type SharedDietSummary, type SharedTrainingSummary } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -10,7 +10,7 @@ import { Button, ErrorText, Field } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
 import { PushCard } from '@/components/push-card';
 import { Screen } from '@/components/screen';
-import { SectionTabs, TemplatesPlaceholder } from '@/components/section-tabs';
+import { SectionTabs } from '@/components/section-tabs';
 import { TabIcon } from '@/components/tab-icon';
 import { ThemedText } from '@/components/themed-text';
 import { UsernameForm } from '@/components/username-form';
@@ -206,6 +206,7 @@ function Chats() {
 }
 
 const OPEN_KEY = 'trainer.shared.open';
+const RANKINGS_OPEN_KEY = 'trainer.rankings.open';
 const kcal = (n: number) => n.toLocaleString('es-ES');
 
 /** Un apartado que se abre y se cierra, con su cuenta y una flecha. */
@@ -342,6 +343,123 @@ function SharedSection() {
           </Pressable>
         ))}
       </Collapsible>
+    </>
+  );
+}
+
+/** Rankings entre amigos (opt-in): fuerza en los básicos y constancia. Solo se enseña una cifra por persona. */
+function Rankings() {
+  const theme = useTheme();
+  const { overview } = useFriends();
+  const [view, setView] = useState<RankingsView | null>(null);
+  // Cada ranking es un desplegable (como en «Compartido»): el de banca abierto por defecto; se recuerda cómo se dejó cada uno.
+  const [open, setOpen] = useState<Record<string, boolean>>({ banca: true });
+  useEffect(() => {
+    void getItem(RANKINGS_OPEN_KEY).then((saved) => {
+      try {
+        if (saved) setOpen(JSON.parse(saved));
+      } catch {
+        // Sin lo guardado, los valores por defecto.
+      }
+    });
+  }, []);
+  const toggleOpen = (key: string) =>
+    setOpen((current) => {
+      const next = { ...current, [key]: !current[key] };
+      void setItem(RANKINGS_OPEN_KEY, JSON.stringify(next));
+      return next;
+    });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get<RankingsView>('/rankings')
+      .then((next) => !cancelled && setView(next))
+      .catch(() => !cancelled && setError('No se han podido cargar los rankings.'));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function toggle(enabled: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.put<RankingsView>('/rankings/enabled', { enabled });
+      setView(await api.get<RankingsView>('/rankings'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido cambiar');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!view) return error ? <ErrorText message={error} /> : <ActivityIndicator color={theme.primary} />;
+
+  if (!view.enabled) {
+    return (
+      <Card style={styles.nearby}>
+        <ThemedText type="smallBold">Rankings entre amigos</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Actívalos para ver cómo vas frente a tus amigos y aparecer en los suyos. Solo se enseña UNA cifra por persona: los kilos de tu mejor serie en press de banca, sentadilla, peso muerto y press militar, y cuántos días has entrenado este mes. Nunca tu peso corporal ni tus entrenos. Solo ves a los amigos que también los activan, y puedes quitarlos cuando quieras.
+        </ThemedText>
+        {overview?.username ? <Button title="Activar los rankings" onPress={() => void toggle(true)} loading={busy} /> : <ThemedText type="small">Para participar, elige primero tu nombre de usuario en Mis amigos.</ThemedText>}
+        <ErrorText message={error} />
+      </Card>
+    );
+  }
+
+  // Los tres primeros, con medalla de oro, plata y bronce; del cuarto en adelante, el número.
+  const MEDALS = ['🥇', '🥈', '🥉'];
+
+  const rows = (entries: RankingEntry[], unit: (n: number) => string) => (
+    <>
+      {entries.length === 0 ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+          Nadie tiene marcas aquí todavía.
+        </ThemedText>
+      ) : null}
+      {entries.map((entry, i) => (
+        <Card key={entry.user.id} tone={entry.mine ? 'primarySoft' : 'backgroundElement'} style={styles.person}>
+          <View style={[styles.place, i >= 3 && { backgroundColor: theme.backgroundSelected }]} accessible accessibilityLabel={`Puesto ${i + 1}`}>
+            {i < 3 ? (
+              <ThemedText style={styles.medal}>{MEDALS[i]}</ThemedText>
+            ) : (
+              <ThemedText type="smallBold">{i + 1}</ThemedText>
+            )}
+          </View>
+          <Avatar name={entry.user.username} photoUrl={entry.user.photoUrl} />
+          <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
+            {entry.mine ? 'Tú' : `@${entry.user.username}`}
+          </ThemedText>
+          <ThemedText type="smallBold">{unit(entry.value)}</ThemedText>
+        </Card>
+      ))}
+    </>
+  );
+
+  return (
+    <>
+      {view.friends === 0 ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+          Ningún amigo participa todavía. Dile a un amigo que active los rankings.
+        </ThemedText>
+      ) : null}
+      {view.lifts.map((l) => (
+        <Collapsible key={l.key} title={l.label} count={l.entries.length} open={Boolean(open[l.key])} onToggle={() => toggleOpen(l.key)}>
+          {rows(l.entries, (n) => `${n.toLocaleString('es-ES')} kg`)}
+        </Collapsible>
+      ))}
+      <Collapsible title="Constancia (30 días)" count={view.consistency.length} open={Boolean(open.constancia)} onToggle={() => toggleOpen('constancia')}>
+        {rows(view.consistency, (n) => `${n} ${n === 1 ? 'día' : 'días'}`)}
+      </Collapsible>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+        La fuerza es tu mejor serie de siempre, con repeticiones, de tus entrenos guardados, solo en el ejercicio principal con barra.
+      </ThemedText>
+      <ErrorText message={error} />
+      <Button title="Dejar de aparecer en los rankings" variant="secondary" onPress={() => void toggle(false)} loading={busy} />
     </>
   );
 }
@@ -663,7 +781,7 @@ export function FriendsScreen() {
       ) : section === 'compartido' ? (
         <SharedSection />
       ) : (
-        <TemplatesPlaceholder text="Muy pronto: rankings entre tus amigos, con tus marcas frente a las suyas." />
+        <Rankings />
       )}
     </Screen>
   );
@@ -680,6 +798,9 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1 },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   nearby: { gap: Spacing.two },
+  rankTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  place: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  medal: { fontSize: 24, lineHeight: 30 },
   collapsible: { gap: Spacing.two },
   collapsibleHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: Spacing.one },
   collapsibleTitle: { flex: 1 },

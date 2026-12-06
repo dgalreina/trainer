@@ -6,6 +6,7 @@ import { DietDoc, DietSchema } from "../diets/diet.schema.js";
 import { DietsModule } from "../diets/diets.module.js";
 import { FoodDoc, FoodSchema } from "../foods/food.schema.js";
 import { PhotosModule } from "../photos/photos.module.js";
+import { SessionDoc, SessionSchema } from "../sessions/session.schema.js";
 import { TrainingDoc, TrainingSchema } from "../trainings/training.schema.js";
 import { TrainingsModule } from "../trainings/trainings.module.js";
 import { PushModule } from "../push/push.module.js";
@@ -25,6 +26,8 @@ import {
 import { FriendReportsService } from "./friend-reports.service.js";
 import { FriendsService } from "./friends.service.js";
 import { NearbyService } from "./nearby.service.js";
+import { RankingsController } from "./rankings.controller.js";
+import { RankingsService } from "./rankings.service.js";
 import { SharedDietsController } from "./shared-diets.controller.js";
 import { SharedDietsService } from "./shared-diets.service.js";
 import { SharedTrainingsController } from "./shared-trainings.controller.js";
@@ -46,11 +49,12 @@ import { SharedTrainingsService } from "./shared-trainings.service.js";
       { name: TrainingDoc.name, schema: TrainingSchema },
       { name: ExerciseDoc.name, schema: ExerciseSchema },
       { name: DietDoc.name, schema: DietSchema },
+      { name: SessionDoc.name, schema: SessionSchema },
       { name: FoodDoc.name, schema: FoodSchema },
     ]),
   ],
-  controllers: [FriendsController, SharedTrainingsController, SharedDietsController],
-  providers: [FriendsService, NearbyService, FriendReportsService, SharedTrainingsService, SharedDietsService],
+  controllers: [FriendsController, SharedTrainingsController, SharedDietsController, RankingsController],
+  providers: [FriendsService, NearbyService, FriendReportsService, SharedTrainingsService, SharedDietsService, RankingsService],
   exports: [FriendReportsService],
 })
 export class FriendsModule {}

@@ -99,6 +99,48 @@ export interface SharedTrainingView {
   }[];
 }
 
+// ---------------------------------------------------------------------------------------------
+// Rankings entre amigos (opt-in): fuerza en los básicos y constancia.
+
+/**
+ * Los básicos del ranking de fuerza: el ejercicio del catálogo base que cuenta (solo la versión principal con barra, no
+ * las variantes) y un tope razonable: una serie por encima se ignora (un error al teclear no manda a nadie al primer puesto).
+ */
+export const RANKING_LIFTS = [
+  { key: "banca", label: "Press de banca", exercise: "Press de banca con barra", maxKg: 400 },
+  { key: "sentadilla", label: "Sentadilla", exercise: "Sentadilla con barra", maxKg: 600 },
+  { key: "muerto", label: "Peso muerto", exercise: "Peso muerto", maxKg: 600 },
+  { key: "militar", label: "Press militar", exercise: "Press militar con barra", maxKg: 250 },
+] as const;
+export type RankingLiftKey = (typeof RANKING_LIFTS)[number]["key"];
+
+/** Fuerza: «siempre» (la mejor serie de toda la vida) o «últimos 3 meses». */
+export const RANKING_PERIODS = ["all", "90d"] as const;
+export type RankingPeriod = (typeof RANKING_PERIODS)[number];
+/** Constancia: entrenos en los últimos días. */
+export const CONSISTENCY_DAYS = 30;
+
+export const rankingsQuerySchema = z.object({ period: z.enum(RANKING_PERIODS).optional() });
+export const setRankingsSchema = z.object({ enabled: z.boolean() });
+export type SetRankings = z.infer<typeof setRankingsSchema>;
+
+/** Una fila del ranking: la persona y su cifra (kg de la mejor serie, o días entrenados). */
+export interface RankingEntry {
+  user: FriendUser;
+  mine: boolean;
+  value: number;
+}
+
+export interface RankingsView {
+  /** Si has activado aparecer en los rankings (sin ello no ves los de nadie). */
+  enabled: boolean;
+  /** Cuántos amigos participan (aparte de ti). */
+  friends: number;
+  lifts: { key: RankingLiftKey; label: string; entries: RankingEntry[] }[];
+  /** Días con entreno en los últimos `CONSISTENCY_DAYS`. */
+  consistency: RankingEntry[];
+}
+
 /** Una dieta compartida por un amigo, en la lista: se elige por sus calorías. */
 export interface SharedDietSummary {
   id: string;

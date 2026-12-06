@@ -123,7 +123,7 @@ export function MealLogSection({
       {/* Sin gasto no hay barra: se dice por qué, también con la tarjeta cerrada. */}
       {ready && !energy?.hasBurn && !loading ? (
         <ThemedText type="small" themeColor="textSecondary">
-          Completa «Mis datos» (y registra tu peso) para ver el gasto y el balance del día.
+          Completa «Mi ficha» (y registra tu peso) para ver el gasto y el balance del día.
         </ThemedText>
       ) : null}
 
