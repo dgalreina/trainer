@@ -23,6 +23,7 @@ const TIPS: Record<ScreenTipId, { title: string; text: string }> = {
   calendario: { title: 'Calendario', text: 'Toca un hueco para apuntar comida, peso o entreno. Mantén pulsado un círculo para moverlo.' },
   entrenos: { title: 'Entrenos', text: 'Aquí están tus entrenamientos y las plantillas. El punto marca el que sale en Hoy.' },
   dietas: { title: 'Dietas', text: 'Crea tu dieta o usa la que te prepare el entrenador. La actual aparece en tu calendario.' },
+  amigos: { title: 'Amigos', text: 'Busca a alguien por su nombre de usuario y escríbele. Si activas tu ubicación, verás quién entrena cerca.' },
   yo: { title: 'Yo', text: 'Tus datos, tu peso y tu cuenta. Cuanto más completes, mejor se ajusta todo.' },
 };
 
@@ -31,6 +32,7 @@ const PATHS: Record<string, ScreenTipId> = {
   '/calendario': 'calendario',
   '/entrenamientos': 'entrenos',
   '/dieta': 'dietas',
+  '/amigos': 'amigos',
   '/yo': 'yo',
 };
 

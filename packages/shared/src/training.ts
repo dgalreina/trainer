@@ -88,7 +88,7 @@ export const dietScheduleEntrySchema = z.object({
 export type DietScheduleEntry = z.infer<typeof dietScheduleEntrySchema>;
 
 /** Las pantallas que tienen una mini ayuda la primera vez que se entra. */
-export const SCREEN_TIPS = ['hoy_vacio', 'hoy', 'entreno', 'calendario', 'entrenos', 'dietas', 'yo'] as const;
+export const SCREEN_TIPS = ['hoy_vacio', 'hoy', 'entreno', 'calendario', 'entrenos', 'dietas', 'amigos', 'yo'] as const;
 export type ScreenTipId = (typeof SCREEN_TIPS)[number];
 
 export const userSettingsSchema = z.object({
