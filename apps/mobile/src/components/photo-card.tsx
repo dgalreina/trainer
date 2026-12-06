@@ -70,7 +70,17 @@ export function PhotoCard({ name }: { name: string }) {
     <Card>
       <ThemedText type="smallBold">Foto de perfil</ThemedText>
       <View style={styles.row}>
-        <Avatar name={name} photoUrl={shown} size={72} />
+        <View style={styles.photo}>
+          <Avatar name={name} photoUrl={shown} size={PHOTO_SIZE} />
+          {/* Mientras se revisa: la foto se ve «blanquecina» y con un rótulo delante. */}
+          {photo.pendingUrl ? (
+            <View pointerEvents="none" style={[styles.veil, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
+              <ThemedText type="smallBold" style={styles.pending}>
+                Pendiente de validación
+              </ThemedText>
+            </View>
+          ) : null}
+        </View>
         <ThemedText type="small" themeColor="textSecondary" style={styles.text}>
           {photo.pendingUrl
             ? 'En revisión: la comprobamos antes de que la vean tus amigos.'
@@ -93,7 +103,12 @@ export function PhotoCard({ name }: { name: string }) {
   );
 }
 
+const PHOTO_SIZE = 96;
+
 const styles = StyleSheet.create({
+  photo: { width: PHOTO_SIZE, height: PHOTO_SIZE },
+  veil: { position: 'absolute', top: 0, left: 0, width: PHOTO_SIZE, height: PHOTO_SIZE, borderRadius: PHOTO_SIZE / 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  pending: { fontSize: 12, lineHeight: 15, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   text: { flex: 1 },
 });

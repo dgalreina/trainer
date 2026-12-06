@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { Avatar } from '@/components/avatar';
 import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
 import { useKeyboardInset } from '@/components/coach/coach-layout';
 import { ThemedText } from '@/components/themed-text';
@@ -143,9 +144,13 @@ export function FriendChatScreen() {
       <View style={[styles.column, { paddingTop: insets.top, paddingBottom: keyboard > 0 ? keyboard + Spacing.two : insets.bottom + Spacing.three }]}>
         <View style={styles.header}>
           <BackButton onPress={back} />
-          <ThemedText type="smallBold" numberOfLines={1} style={styles.title}>
-            {friend ? `@${friend.username}` : 'Chat'}
-          </ThemedText>
+          <View style={styles.title}>
+            {/* Su foto (si la tiene aprobada) o su inicial, y a su lado el nombre. */}
+            {friend ? <Avatar name={friend.username} photoUrl={friend.photoUrl} size={32} /> : null}
+            <ThemedText type="smallBold" numberOfLines={1} style={styles.titleText}>
+              {friend ? `@${friend.username}` : 'Chat'}
+            </ThemedText>
+          </View>
           <View style={{ width: BACK_BUTTON_SIZE }} />
         </View>
 
@@ -246,7 +251,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, alignItems: 'center' },
   column: { flex: 1, width: '100%', maxWidth: 720 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.two, paddingTop: Spacing.two },
-  title: { flex: 1, textAlign: 'center' },
+  title: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
+  titleText: { flexShrink: 1 },
   list: { flex: 1 },
   // Los primeros mensajes quedan abajo, junto al cuadro de texto.
   messages: { flexGrow: 1, justifyContent: 'flex-end', padding: Spacing.three, gap: Spacing.two },
