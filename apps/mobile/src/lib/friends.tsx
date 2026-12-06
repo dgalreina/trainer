@@ -12,6 +12,8 @@ interface FriendsValue {
   error: boolean;
   reload: () => Promise<void>;
   setUsername: (username: string) => Promise<void>;
+  /** Las confirmaciones de lectura (los dos ticks de color): enviarlas y verlas. */
+  setReceipts: (enabled: boolean) => Promise<void>;
   /** Pide amistad (o acepta, si ya la había pedido la otra persona). */
   add: (id: string) => Promise<void>;
   accept: (id: string) => Promise<void>;
@@ -98,6 +100,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       error,
       reload,
       setUsername: (username) => change(api.put<FriendsOverview>('/friends/username', { username })),
+      setReceipts: (enabled) => change(api.put<FriendsOverview>('/friends/receipts', { enabled })),
       add: (id) => change(api.post<FriendsOverview>('/friends/requests', { id })),
       accept: (id) => change(api.post<FriendsOverview>(`/friends/${id}/accept`, {})),
       remove: (id) => change(api.delete<FriendsOverview>(`/friends/${id}`)),

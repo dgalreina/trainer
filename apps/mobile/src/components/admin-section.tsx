@@ -470,9 +470,10 @@ function ReportsPanel({ reports, reload }: { reports: AdminReport[] | null; relo
               {line.who === 'reporter' ? `@${report.reporter}` : `@${report.reported}`}: {line.text}
             </ThemedText>
           ))}
+          {report.imageUrl ? <Image accessibilityLabel="Foto reportada" source={{ uri: report.imageUrl }} style={styles.photo} resizeMode="cover" /> : null}
           <ThemedText>
             <ThemedText type="smallBold">@{report.reported}: </ThemedText>
-            {report.text}
+            {report.text || (report.imageUrl ? '(foto)' : '')}
           </ThemedText>
           <View style={styles.plans}>
             <Chip compact label="Revisada" active onPress={() => (busy ? undefined : void decide(report, 'done'))} />

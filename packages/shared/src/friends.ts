@@ -49,6 +49,8 @@ export interface FriendsOverview {
   /** Las que ha enviado y no le han contestado. */
   outgoing: FriendUser[];
   blocked: FriendUser[];
+  /** Si envías y ves las confirmaciones de lectura (los dos ticks de color). Encendido por defecto. */
+  readReceipts?: boolean;
   /** Entrenamientos y dietas que los amigos han compartido desde la última vez que se miró la pestaña (para el punto de aviso). */
   newShared?: number;
 }
@@ -141,6 +143,14 @@ export interface RankingsView {
   consistency: RankingEntry[];
 }
 
+/** Los ticks de un chat: hasta cuándo ha recibido y leído mis mensajes la otra persona (`readAt` es null si alguno apagó las confirmaciones). */
+export interface FriendReceipts {
+  deliveredAt: string | null;
+  readAt: string | null;
+}
+export const setReceiptsSchema = z.object({ enabled: z.boolean() });
+export type SetReceipts = z.infer<typeof setReceiptsSchema>;
+
 /** Una dieta compartida por un amigo, en la lista: se elige por sus calorías. */
 export interface SharedDietSummary {
   id: string;
@@ -197,8 +207,10 @@ export interface AdminReport {
   reporter: string;
   reported: string;
   reason: ReportReason;
-  /** El mensaje denunciado. */
+  /** El mensaje denunciado (su texto, o el pie de la foto). */
   text: string;
+  /** Si el mensaje es una foto: copia guardada para revisarla (enlace que caduca). */
+  imageUrl?: string | null;
   /** Hasta cuatro mensajes anteriores de la conversación, para entender el contexto. */
   context: { who: "reporter" | "reported"; text: string }[];
   createdAt: string;
@@ -262,11 +274,27 @@ export const sendFriendMessageSchema = z.object({
 export type SendFriendMessage = z.infer<typeof sendFriendMessageSchema>;
 
 /** Un mensaje del chat entre dos amigos, visto por quien lo pide. */
+/** Cuántos días se guarda una foto de un chat: pasado ese tiempo se borra sola y sale como «foto caducada». */
+export const CHAT_IMAGE_DAYS = 30;
+/** La foto de un chat: lado más largo máximo (el móvil la reduce antes de mandarla). */
+export const CHAT_IMAGE_MAX_SIDE = 1600;
+
+/** Mandar una foto (con un texto opcional): JPEG en base64 reducido en el móvil, como la de perfil. */
+export const sendFriendImageSchema = z.object({
+  image: z.string().min(100).max(Math.ceil((PHOTO_MAX_BYTES * 4) / 3) + 16),
+  caption: z.string().trim().max(MAX_FRIEND_MESSAGE).optional(),
+  clientId: z.string().min(8).max(40),
+  replyTo: z.string().min(1).max(40).optional(),
+});
+export type SendFriendImage = z.infer<typeof sendFriendImageSchema>;
+
 export interface FriendMessage {
   id: string;
   mine: boolean;
   text: string;
   createdAt: string;
+  /** Si lleva una foto: su enlace (que caduca) y sus medidas; `expired` si ya se borró (solo se guardan 30 días). */
+  image?: { url: string | null; width: number; height: number; expired: boolean } | null;
   /** Si responde a otro mensaje: un trozo de él (`text` nulo si ya no está) y de quién era. */
   replyTo?: { id: string; text: string | null; mine: boolean } | null;
 }

@@ -73,7 +73,7 @@ export function MessageMenu({
               message.mine ? { alignSelf: 'flex-end', backgroundColor: theme.primary } : { alignSelf: 'flex-start', backgroundColor: theme.butter },
             ]}>
             <ThemedText numberOfLines={5} style={message.mine ? { color: theme.onPrimary } : undefined}>
-              {message.text}
+              {message.text || (message.image ? '📷 Foto' : '')}
             </ThemedText>
           </View>
 
@@ -125,25 +125,30 @@ export function MessageMenu({
                     </Svg>
                   }
                 />
-                <Row
-                  label="Copiar"
-                  onPress={onCopy}
-                  lead={
-                    <Svg width={22} height={22} viewBox="0 0 24 24">
-                      <Rect x={9} y={9} width={11} height={11} rx={2.5} {...icon} />
-                      <Path d="M15 9V6.5A2.5 2.5 0 0012.5 4h-6A2.5 2.5 0 004 6.5v6A2.5 2.5 0 006.5 15H9" {...icon} />
-                    </Svg>
-                  }
-                />
-                <Row
-                  label="Reenviar"
-                  onPress={() => setStep('forward')}
-                  lead={
-                    <Svg width={22} height={22} viewBox="0 0 24 24">
-                      <Path d="M14 8l6 5-6 5M20 13h-9a7 7 0 00-7 7" {...icon} />
-                    </Svg>
-                  }
-                />
+                {/* Copiar solo si hay texto; reenviar solo mensajes de texto (una foto no se reenvía). */}
+                {message.text ? (
+                  <Row
+                    label="Copiar"
+                    onPress={onCopy}
+                    lead={
+                      <Svg width={22} height={22} viewBox="0 0 24 24">
+                        <Rect x={9} y={9} width={11} height={11} rx={2.5} {...icon} />
+                        <Path d="M15 9V6.5A2.5 2.5 0 0012.5 4h-6A2.5 2.5 0 004 6.5v6A2.5 2.5 0 006.5 15H9" {...icon} />
+                      </Svg>
+                    }
+                  />
+                ) : null}
+                {message.image ? null : (
+                  <Row
+                    label="Reenviar"
+                    onPress={() => setStep('forward')}
+                    lead={
+                      <Svg width={22} height={22} viewBox="0 0 24 24">
+                        <Path d="M14 8l6 5-6 5M20 13h-9a7 7 0 00-7 7" {...icon} />
+                      </Svg>
+                    }
+                  />
+                )}
                 {/* Solo se denuncia lo que escribe la otra persona. */}
                 {message.mine ? null : (
                   <Row

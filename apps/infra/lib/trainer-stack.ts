@@ -101,6 +101,12 @@ export class TrainerStack extends Stack {
       encryption: BucketEncryption.S3_MANAGED,
       enforceSSL: true,
       removalPolicy: RemovalPolicy.RETAIN,
+      lifecycleRules: [
+        // Las fotos de los chats entre amigos se borran solas a los 30 días (`CHAT_IMAGE_DAYS` en packages/shared).
+        { id: "chat-photos", prefix: "chat/", expiration: Duration.days(30) },
+        // Las copias de fotos denunciadas se conservan más, para poder revisarlas.
+        { id: "reported-photos", prefix: "reports/", expiration: Duration.days(180) },
+      ],
     });
     photos.grantReadWrite(taskDefinition.taskRole);
     taskDefinition.addContainer("api", {

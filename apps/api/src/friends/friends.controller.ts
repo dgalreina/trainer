@@ -2,7 +2,10 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from
 import {
   type FriendMessage,
   type FriendSearchResult,
+  type FriendReceipts,
   type FriendTarget,
+  type SendFriendImage,
+  type SetReceipts,
   type ReportMessage,
   type FriendsOverview,
   type NearbyOverview,
@@ -10,6 +13,8 @@ import {
   type SendFriendMessage,
   type SetUsername,
   friendTargetSchema,
+  sendFriendImageSchema,
+  setReceiptsSchema,
   reportMessageSchema,
   setLocationSchema,
   sendFriendMessageSchema,
@@ -68,10 +73,28 @@ export class FriendsController {
     return this.friends.request(user.userId, body.id);
   }
 
+  /** Activar o apagar las confirmaciones de lectura (los dos ticks de color). */
+  @Put("receipts")
+  setReceipts(@CurrentUser() user: AuthUser, @Body(new ZodPipe(setReceiptsSchema)) body: SetReceipts): Promise<FriendsOverview> {
+    return this.friends.setReceipts(user.userId, body.enabled);
+  }
+
+  /** Los ticks de mis mensajes con un amigo. */
+  @Get(":id/receipts")
+  receipts(@CurrentUser() user: AuthUser, @Param("id") id: string): Promise<FriendReceipts> {
+    return this.friends.receipts(user.userId, id);
+  }
+
   /** El chat con un amigo (`after`: solo lo nuevo). Pedirlo lo marca como leído. */
   @Get(":id/messages")
   messages(@CurrentUser() user: AuthUser, @Param("id") id: string, @Query("after") after?: string): Promise<FriendMessage[]> {
     return this.friends.messages(user.userId, id, parseQueryDate(after, "after"));
+  }
+
+  /** Mandar una foto (con un pie opcional) a un amigo. */
+  @Post(":id/images")
+  sendImage(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body(new ZodPipe(sendFriendImageSchema)) body: SendFriendImage): Promise<FriendMessage> {
+    return this.friends.sendImage(user.userId, id, body.image, body.clientId, body.caption, body.replyTo);
   }
 
   @Post(":id/messages")

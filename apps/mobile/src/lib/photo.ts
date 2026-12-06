@@ -95,6 +95,45 @@ export async function cropPhoto(photo: PickedPhoto, x: number, y: number, side: 
   throw new Error('La foto pesa demasiado');
 }
 
+/** Una foto lista para mandar por un chat: reducida (sin recortar), sin metadatos y como mucho de `PHOTO_MAX_BYTES`. */
+export interface ChatPhoto {
+  image: string;
+  width: number;
+  height: number;
+  /** Para enseñarla antes de enviarla. */
+  url: string;
+}
+
+/** Lado más largo con el que se empieza; si pesa demasiado, se va reduciendo. */
+const CHAT_SIDE = 1280;
+
+export async function chatPhoto(file: File): Promise<ChatPhoto> {
+  const bitmap = await decode(file);
+  try {
+    for (let side = Math.min(CHAT_SIDE, Math.max(bitmap.width, bitmap.height)); side >= 480; side = Math.round(side * 0.8)) {
+      const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('No se ha podido preparar la foto');
+      context.drawImage(bitmap, 0, 0, width, height);
+      for (const quality of [0.8, 0.7, 0.6, 0.5]) {
+        const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', quality));
+        if (blob && blob.size <= PHOTO_MAX_BYTES) {
+          const image = await toBase64(blob);
+          return { image, width, height, url: `data:image/jpeg;base64,${image}` };
+        }
+      }
+    }
+  } finally {
+    bitmap.close();
+  }
+  throw new Error('La foto pesa demasiado');
+}
+
 function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

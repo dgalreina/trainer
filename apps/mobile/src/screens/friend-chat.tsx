@@ -1,7 +1,7 @@
-import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendMessage, type ReportReason } from '@trainer/shared';
+import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendMessage, type FriendReceipts, type ReportReason } from '@trainer/shared';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -10,7 +10,9 @@ import { FadingScroll } from '@/components/fading-scroll';
 import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
 import { useKeyboardInset } from '@/components/coach/coach-layout';
 import { LongPressView } from '@/components/long-press-view';
+import { Button } from '@/components/form';
 import { MessageMenu } from '@/components/message-menu';
+import { Sheet } from '@/components/sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -19,6 +21,7 @@ import { useVisualViewport } from '@/hooks/use-visual-viewport';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, api } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
+import { chatPhoto, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
 import { useFriends } from '@/lib/friends';
 
 /** Con el chat abierto, cada cuánto se mira si hay mensajes nuevos (ms). */
@@ -30,6 +33,36 @@ const OVERLAP_MS = 5000;
 /** Los que manda el servidor de una vez. */
 const PAGE_MESSAGES = 100;
 const INPUT_MAX_HEIGHT = 130;
+
+/** enviado (1 tick), recibido (2 grises) o leído (2 de color). */
+type TickStatus = 'sent' | 'delivered' | 'read';
+
+function statusOf(message: FriendMessage, receipts: FriendReceipts | null): TickStatus {
+  const at = Date.parse(message.createdAt);
+  if (receipts?.readAt && Date.parse(receipts.readAt) >= at) return 'read';
+  if (receipts?.deliveredAt && Date.parse(receipts.deliveredAt) >= at) return 'delivered';
+  return 'sent';
+}
+
+function Ticks({ status }: { status: TickStatus }) {
+  const theme = useTheme();
+  // Leído: blanco, sin meter otro color sobre el salmón; enviado y recibido: el tono oscuro de la hora, suave.
+  const read = status === 'read';
+  const color = read ? theme.light : theme.onPrimary;
+  const opacity = read ? 1 : 0.45;
+  return (
+    <Svg width={status === 'sent' ? 13 : 18} height={12} viewBox={status === 'sent' ? '0 0 13 12' : '0 0 18 12'} fill="none" accessibilityLabel={read ? 'Leído' : status === 'delivered' ? 'Recibido' : 'Enviado'}>
+      {status === 'sent' ? (
+        <Path d="M2 6.5l3 3L11 2.5" stroke={color} strokeOpacity={opacity} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <>
+          <Path d="M1.5 6.5l3 3L10.5 2.5" stroke={color} strokeOpacity={opacity} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M7.5 8.5l1 1L16 2.5" stroke={color} strokeOpacity={opacity} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+    </Svg>
+  );
+}
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
@@ -73,6 +106,14 @@ export function FriendChatScreen() {
   const [error, setError] = useState<string | null>(null);
   /** Ya no son amigos (le ha eliminado o bloqueado): no se puede ver ni escribir. */
   const [closed, setClosed] = useState(false);
+  /** Hasta cuándo ha recibido y leído mis mensajes la otra persona (los ticks). */
+  const [receipts, setReceipts] = useState<FriendReceipts | null>(null);
+  /** La foto elegida, enseñada antes de enviarla; y la que se está viendo a pantalla completa. */
+  const [picked, setPicked] = useState<ChatPhoto | null>(null);
+  const [sendingPhoto, setSendingPhoto] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  // Mantener pulsado una foto abre el menú: el toque que sigue no debe abrir además la foto a pantalla completa.
+  const menuOpenedAt = useRef(0);
   /** El mensaje sobre el que se ha abierto el menú (mantener pulsado). */
   const [menuFor, setMenuFor] = useState<FriendMessage | null>(null);
   /** El mensaje al que se está respondiendo: sale citado sobre el cuadro de texto y al enviar. */
@@ -126,6 +167,25 @@ export function FriendChatScreen() {
     return () => clearInterval(timer);
   }, [load, focused]);
 
+  // Los ticks se miran a la vez que los mensajes nuevos.
+  useEffect(() => {
+    if (!focused) return;
+    let cancelled = false;
+    const look = () =>
+      api
+        .get<FriendReceipts>(`/friends/${id}/receipts`)
+        .then((next) => !cancelled && setReceipts((old) => (old && old.deliveredAt === next.deliveredAt && old.readAt === next.readAt ? old : next)))
+        .catch(() => undefined);
+    void look();
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) void look();
+    }, POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [id, focused]);
+
   // Al salir, la lista de amigos ya no debe enseñar como nuevo lo que se ha leído.
   useEffect(() => () => void reload(), [reload]);
 
@@ -136,6 +196,42 @@ export function FriendChatScreen() {
 
   /** El envío en curso o fallido: reintentar el mismo texto usa el mismo identificador y no se publica dos veces. */
   const pending = useRef<{ text: string; clientId: string; replyTo?: string } | null>(null);
+
+  /** Elegir una foto (o hacerla): se reduce y se enseña antes de enviarla. */
+  async function choosePhoto() {
+    setError(null);
+    try {
+      const file = await pickFile();
+      if (!file) return;
+      setPicked(await chatPhoto(file));
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'No se ha podido abrir la foto');
+    }
+  }
+
+  async function sendPhoto() {
+    if (!picked || sendingPhoto) return;
+    setSendingPhoto(true);
+    try {
+      const caption = draft.trim();
+      const message = await api.post<FriendMessage>(`/friends/${id}/images`, {
+        image: picked.image,
+        clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+        ...(caption ? { caption } : {}),
+        ...(replyingTo ? { replyTo: replyingTo.id } : {}),
+      });
+      atEnd.current = true;
+      setMessages((old) => merge(old ?? [], [message]));
+      setPicked(null);
+      if (caption) setDraft('');
+      setReplyingTo(null);
+    } catch (e) {
+      setPicked(null);
+      flash(e instanceof Error ? e.message : 'No se ha podido enviar la foto');
+    } finally {
+      setSendingPhoto(false);
+    }
+  }
 
   /** «Eliminar para mí»: deja de verse aquí (la otra persona lo sigue viendo) y se puede deshacer unos segundos. */
   async function removeMessage(message: FriendMessage) {
@@ -283,7 +379,10 @@ export function FriendChatScreen() {
               ) : null}
               <LongPressView
                 accessibilityLabel="Mantén pulsado para ver las opciones del mensaje"
-                onLongPress={() => setMenuFor(message)}
+                onLongPress={() => {
+                  menuOpenedAt.current = Date.now();
+                  setMenuFor(message);
+                }}
                 style={message.mine ? styles.wrapMine : styles.wrapTheirs}>
                 <View
                   style={[
@@ -302,13 +401,39 @@ export function FriendChatScreen() {
                       </ThemedText>
                     </View>
                   ) : null}
-                  <ThemedText style={message.mine ? { color: theme.onPrimary } : undefined}>{message.text}</ThemedText>
-                  <ThemedText
-                    type="small"
-                    themeColor="textSecondary"
-                    style={[styles.time, message.mine ? { color: theme.onPrimary, opacity: 0.6 } : null]}>
-                    {timeOf(message.createdAt)}
-                  </ThemedText>
+                  {message.image ? (
+                    message.image.expired || !message.image.url ? (
+                      <View style={[styles.expired, { backgroundColor: 'rgba(255,255,255,0.5)' }]}>
+                        <ThemedText type="small" themeColor="textSecondary">
+                          Foto caducada
+                        </ThemedText>
+                      </View>
+                    ) : (
+                      <Pressable
+                        accessibilityRole="imagebutton"
+                        accessibilityLabel="Ver la foto"
+                        onPress={() => {
+                          if (Date.now() - menuOpenedAt.current < 900) return;
+                          setViewing(message.image?.url ?? null);
+                        }}>
+                        <Image
+                          source={{ uri: message.image.url }}
+                          resizeMode="cover"
+                          style={[styles.photo, { aspectRatio: message.image.width && message.image.height ? message.image.width / message.image.height : 1 }]}
+                        />
+                      </Pressable>
+                    )
+                  ) : null}
+                  {message.text ? <ThemedText style={message.mine ? { color: theme.onPrimary } : undefined}>{message.text}</ThemedText> : null}
+                  <View style={styles.timeRow}>
+                    <ThemedText
+                      type="small"
+                      themeColor="textSecondary"
+                      style={[styles.time, message.mine ? { color: theme.onPrimary, opacity: 0.6 } : null]}>
+                      {timeOf(message.createdAt)}
+                    </ThemedText>
+                    {message.mine ? <Ticks status={statusOf(message, receipts)} /> : null}
+                  </View>
                 </View>
               </LongPressView>
             </View>
@@ -344,7 +469,7 @@ export function FriendChatScreen() {
                 Respondiendo a {replyingTo.mine ? 'ti' : friend ? `@${friend.username}` : 'su mensaje'}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {replyingTo.text}
+                {replyingTo.text || (replyingTo.image ? '📷 Foto' : '')}
               </ThemedText>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Cancelar la respuesta" ref={keepKeyboard} onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyClose}>
@@ -356,6 +481,14 @@ export function FriendChatScreen() {
         ) : null}
         {closed ? null : (
           <View style={[styles.inputBox, { backgroundColor: theme.backgroundElement }]}>
+            {/* Mandar una foto (de la galería o hecha en el momento). */}
+            {photoSupported ? (
+              <Pressable ref={keepKeyboard} accessibilityRole="button" accessibilityLabel="Enviar una foto" onPress={() => void choosePhoto()} hitSlop={6} style={styles.attach}>
+                <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+                  <Path d="M4 8.5A2.5 2.5 0 016.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0120 8.5v8a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 014 16.5v-8zM12 9.5a3.4 3.4 0 110 6.8 3.4 3.4 0 010-6.8z" stroke={theme.textSecondary} strokeWidth={1.8} strokeLinejoin="round" />
+                </Svg>
+              </Pressable>
+            ) : null}
             <TextInput
               ref={inputRef}
               accessibilityLabel="Escribe un mensaje"
@@ -387,6 +520,25 @@ export function FriendChatScreen() {
           </View>
         )}
       </View>
+      {/* La foto elegida, antes de enviarla. */}
+      {picked ? (
+        <Sheet visible onClose={() => (sendingPhoto ? undefined : setPicked(null))}>
+          <Image source={{ uri: picked.url }} resizeMode="contain" style={styles.preview} />
+          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+            {draft.trim() ? `Se envía con el texto: «${draft.trim()}»` : 'Se envía sin texto. Si quieres, escribe uno antes en el cuadro.'}
+          </ThemedText>
+          <Button title="Enviar foto" onPress={() => void sendPhoto()} loading={sendingPhoto} />
+          <Button title="Cancelar" variant="secondary" disabled={sendingPhoto} onPress={() => setPicked(null)} />
+        </Sheet>
+      ) : null}
+      {/* La foto a pantalla completa: tocar para cerrar. */}
+      {viewing ? (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setViewing(null)}>
+          <Pressable accessibilityLabel="Cerrar la foto" style={styles.viewer} onPress={() => setViewing(null)}>
+            <Image source={{ uri: viewing }} resizeMode="contain" style={styles.viewerImage} />
+          </Pressable>
+        </Modal>
+      ) : null}
       {menuFor ? (
         <MessageMenu
           message={menuFor}
@@ -431,9 +583,16 @@ const styles = StyleSheet.create({
   quote: { borderLeftWidth: 3, borderRadius: Spacing.two, paddingVertical: Spacing.one, paddingHorizontal: Spacing.two, marginBottom: Spacing.one + 2 },
   replyBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginHorizontal: Spacing.three, marginBottom: Spacing.one, paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three, borderLeftWidth: 3, borderRadius: Spacing.two },
   replyText: { flex: 1 },
+  photo: { width: 240, maxWidth: '100%', borderRadius: Spacing.two, marginBottom: Spacing.one },
+  expired: { width: 200, height: 90, borderRadius: Spacing.two, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.one },
+  attach: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  preview: { width: '100%', height: 320, borderRadius: Spacing.two },
+  viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },
+  viewerImage: { width: '100%', height: '100%' },
   noticeRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one },
   replyClose: { padding: Spacing.one },
-  time: { alignSelf: 'flex-end', fontSize: 11, lineHeight: 14 },
+  timeRow: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  time: { fontSize: 11, lineHeight: 14 },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'flex-end',

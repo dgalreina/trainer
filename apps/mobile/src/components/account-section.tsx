@@ -26,7 +26,7 @@ export function AccountSection() {
   const { forceLight, setForceLight } = useThemePreference();
   const { messages, clearConversation } = useCoach();
   const { showTips } = useSettings();
-  const { overview } = useFriends();
+  const { overview, setReceipts } = useFriends();
 
   return (
     <>
@@ -66,6 +66,30 @@ export function AccountSection() {
       {overview?.username ? (
         <Card>
           <UsernameForm label="Tu nombre de usuario" button="Cambiar nombre" />
+        </Card>
+      ) : null}
+
+      {/* Los dos ticks de color de los mensajes: si los apagas, ni se ven los tuyos ni ves los de los demás. */}
+      {overview?.username ? (
+        <Card>
+          <View style={styles.row}>
+            <View style={styles.rowText}>
+              <ThemedText type="smallBold">Confirmaciones de lectura</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {overview.readReceipts === false
+                  ? 'Apagadas: nadie ve cuándo lees sus mensajes, ni tú los de los demás. El «recibido» se sigue viendo.'
+                  : 'Encendidas: tus amigos ven con un tick de color cuándo has leído sus mensajes, y tú los suyos.'}
+              </ThemedText>
+            </View>
+            <Switch
+              accessibilityLabel="Confirmaciones de lectura"
+              value={overview.readReceipts !== false}
+              onValueChange={(on) => void setReceipts(on)}
+              trackColor={{ false: theme.backgroundSelected, true: theme.primary }}
+              thumbColor="#FFFFFF"
+              {...({ activeThumbColor: '#FFFFFF' } as object)}
+            />
+          </View>
         </Card>
       ) : null}
 

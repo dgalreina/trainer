@@ -11,6 +11,10 @@ export class SocialProfileDoc {
   @Prop({ type: String, required: true, unique: true })
   username!: string;
 
+  /** Confirmaciones de lectura: envía y ve los ticks de lectura. Sin valor = encendido. */
+  @Prop({ type: Boolean })
+  receipts?: boolean;
+
   /** Aparece en los rankings de sus amigos (y ve los suyos). Apagado por defecto. */
   @Prop({ type: Boolean, default: false })
   rankings?: boolean;
@@ -73,6 +77,10 @@ export class FriendshipDoc {
   @Prop({ type: [String], default: [] })
   blockedBy!: string[];
 
+  /** Hasta cuándo ha recibido cada uno los mensajes (su app contactó con el servidor): el segundo tick gris. */
+  @Prop({ type: Object, default: {} })
+  deliveredAt?: Record<string, Date>;
+
   /** Hasta cuándo ha leído cada uno el chat (userId → fecha del último mensaje visto). */
   @Prop({ type: Object, default: {} })
   readAt?: Record<string, Date>;
@@ -92,8 +100,19 @@ export class FriendMessageDoc {
   @Prop({ type: String, required: true })
   from!: string;
 
-  @Prop({ type: String, required: true })
+  // Vacío si el mensaje es solo una foto.
+  @Prop({ type: String, default: "" })
   text!: string;
+
+  /** La foto del mensaje (clave en el almacenamiento privado) y sus medidas. Se guarda 30 días. */
+  @Prop({ type: String })
+  imageKey?: string;
+
+  @Prop({ type: Number })
+  imageWidth?: number;
+
+  @Prop({ type: Number })
+  imageHeight?: number;
 
   /** El identificador del envío que puso la app. */
   @Prop({ type: String, required: true })
@@ -132,8 +151,12 @@ export class FriendReportDoc {
   @Prop({ type: String, required: true })
   reason!: string;
 
-  @Prop({ type: String, required: true })
+  @Prop({ type: String, default: "" })
   text!: string;
+
+  /** Si el mensaje era una foto: copia guardada para revisarla (fuera de la caducidad de 30 días del chat). */
+  @Prop({ type: String })
+  imageKey?: string;
 
   @Prop({ type: [{ who: String, text: String, _id: false }], default: [] })
   context!: { who: "reporter" | "reported"; text: string }[];

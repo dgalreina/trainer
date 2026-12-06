@@ -2,6 +2,8 @@ import { HttpException, HttpStatus, Injectable, NotFoundException } from "@nestj
 import { InjectModel } from "@nestjs/mongoose";
 import type { AdminReport, ReportReason, ReportStatus } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
+import { randomUUID } from "node:crypto";
+import { PhotoStorage } from "../photos/photo-storage.js";
 import { PhotosService } from "../photos/photos.service.js";
 import {
   FriendMessageDoc,
@@ -26,6 +28,7 @@ export class FriendReportsService {
     @InjectModel(FriendshipDoc.name) private readonly friendships: Model<FriendshipDoc>,
     @InjectModel(SocialProfileDoc.name) private readonly profiles: Model<SocialProfileDoc>,
     private readonly photos: PhotosService,
+    private readonly storage: PhotoStorage,
   ) {}
 
   /** Denuncia un mensaje de la otra persona de una conversación. Denunciarlo dos veces no hace nada más. */
@@ -47,6 +50,14 @@ export class FriendReportsService {
       .find({ pair, createdAt: { $lt: message.createdAt }, deletedFor: { $ne: userId } })
       .sort({ createdAt: -1 })
       .limit(CONTEXT_MESSAGES);
+    // Si el mensaje es una foto, se guarda una copia aparte para poder revisarla (la del chat caduca y se borra si dejan de ser amigos).
+    let imageKey: string | undefined;
+    if (message.imageKey) {
+      imageKey = `reports/${randomUUID()}.jpg`;
+      await this.storage.copy(message.imageKey, imageKey).catch(() => {
+        imageKey = undefined;
+      });
+    }
     try {
       await this.reports.create({
         reporterId: userId,
@@ -54,7 +65,8 @@ export class FriendReportsService {
         messageId,
         reason,
         text: message.text.slice(0, TEXT_CHARS),
-        context: before.reverse().map((m) => ({ who: m.from === userId ? ("reporter" as const) : ("reported" as const), text: m.text.slice(0, TEXT_CHARS) })),
+        ...(imageKey ? { imageKey } : {}),
+        context: before.reverse().map((m) => ({ who: m.from === userId ? ("reporter" as const) : ("reported" as const), text: (m.text || (m.imageKey ? "[foto]" : "")).slice(0, TEXT_CHARS) })),
       });
     } catch (error) {
       if ((error as { code?: number } | null)?.code === DUPLICATE_KEY) return;
@@ -69,7 +81,10 @@ export class FriendReportsService {
     const docs = await this.reports.find({ status: resolved ? { $ne: "open" } : "open" }).sort({ createdAt: resolved ? -1 : 1 }).limit(100);
     const ids = [...new Set(docs.flatMap((d) => [d.reporterId, d.reportedId]))];
     const names = new Map((await this.profiles.find({ userId: { $in: ids } })).map((p) => [p.userId, p.display ?? p.username]));
+    const images = new Map<string, string>();
+    for (const d of docs) if (d.imageKey) images.set(d.id, await this.storage.url(d.imageKey));
     return docs.map((d) => ({
+      imageUrl: images.get(d.id) ?? null,
       id: d.id,
       reporter: names.get(d.reporterId) ?? "(sin nombre)",
       reported: names.get(d.reportedId) ?? "(sin nombre)",

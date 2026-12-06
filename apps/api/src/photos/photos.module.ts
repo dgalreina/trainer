@@ -17,6 +17,6 @@ import { PhotosService } from "./photos.service.js";
   ],
   controllers: [PhotosController],
   providers: [PhotosService, PhotoStorage],
-  exports: [PhotosService],
+  exports: [PhotosService, PhotoStorage],
 })
 export class PhotosModule {}

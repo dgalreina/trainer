@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Injectable } from "@nestjs/common";
 
@@ -41,6 +41,16 @@ export class PhotoStorage {
       return;
     }
     await this.client().send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  /** Una copia del objeto con otra clave (por ejemplo, la foto denunciada, que no debe caducar con el chat). */
+  async copy(from: string, to: string): Promise<void> {
+    if (!this.bucket) {
+      const bytes = this.memory.get(from);
+      if (bytes) this.memory.set(to, bytes);
+      return;
+    }
+    await this.client().send(new CopyObjectCommand({ Bucket: this.bucket, CopySource: `${this.bucket}/${from}`, Key: to }));
   }
 
   async url(key: string): Promise<string> {
