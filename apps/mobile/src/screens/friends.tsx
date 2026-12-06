@@ -19,7 +19,7 @@ import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { useFriends } from '@/lib/friends';
 
-type Section = 'chats' | 'amigos' | 'buscar' | 'entrenadores' | 'rankings';
+type Section = 'chats' | 'amigos' | 'entrenos' | 'rankings';
 
 /** Lo que se espera desde la última tecla antes de buscar. */
 const SEARCH_WAIT_MS = 350;
@@ -153,7 +153,7 @@ function Chats() {
   if (talks.length === 0) {
     return (
       <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-        Aún no tienes conversaciones. Escribe a un amigo desde «Mis amigos»{overview.friends.length === 0 ? ', o búscalo en «Buscar»' : ''}.
+        Aún no tienes conversaciones. Escribe a un amigo desde «Mis amigos»{overview.friends.length === 0 ? ', donde también puedes buscarlo por su nombre de usuario' : ''}.
       </ThemedText>
     );
   }
@@ -248,7 +248,7 @@ function Search() {
         autoCorrect={false}
       />
       <ErrorText message={error} />
-      {!searching ? (
+      {text.length > 0 && !searching ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
           Escribe al menos {USERNAME_SEARCH_MIN} letras del nombre de usuario.
         </ThemedText>
@@ -305,7 +305,7 @@ function MyFriends() {
       <Heading text="Tus amigos" />
       {overview.friends.length === 0 ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          Todavía ninguno. Búscalo en «Buscar» por su nombre de usuario, o dile que busque el tuyo: @{overview.username}.
+          Todavía ninguno. Búscalo arriba por su nombre de usuario, o dile que busque el tuyo: @{overview.username}.
         </ThemedText>
       ) : null}
       {overview.friends.map((user) => (
@@ -354,12 +354,10 @@ export function FriendsScreen() {
       fixedTop={
         named ? (
           <SectionTabs
-            tight
             options={[
               { key: 'chats', label: 'Chats' },
               { key: 'amigos', label: 'Mis amigos' },
-              { key: 'buscar', label: 'Buscar' },
-              { key: 'entrenadores', label: 'Entrenadores' },
+              { key: 'entrenos', label: 'Entrenamientos' },
               { key: 'rankings', label: 'Rankings' },
             ]}
             value={section}
@@ -396,12 +394,11 @@ export function FriendsScreen() {
       ) : section === 'amigos' ? (
         <>
           <PushCard />
+          <Search />
           <MyFriends />
         </>
-      ) : section === 'buscar' ? (
-        <Search />
-      ) : section === 'entrenadores' ? (
-        <TemplatesPlaceholder text="Muy pronto: entrenadores personales a los que seguir y pedir entrenos." />
+      ) : section === 'entrenos' ? (
+        <TemplatesPlaceholder text="Muy pronto: los entrenamientos que publiquen tus amigos, para guardarlos como tuyos." />
       ) : (
         <TemplatesPlaceholder text="Muy pronto: rankings entre tus amigos, con tus marcas frente a las suyas." />
       )}
