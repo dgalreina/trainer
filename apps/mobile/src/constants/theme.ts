@@ -37,6 +37,8 @@ export const Colors = {
     teal: '#6FD3C8',
     /** Amarillo verdoso suave: una de las ondas del icono del entrenador. */
     lime: '#D4E58A',
+    /** Amarillo mantequilla suave: el de las ondas; los mensajes del amigo en el chat. */
+    butter: '#FFEFB0',
     /** Blanco luz (también en modo oscuro): la lucecita del centro del icono del entrenador. */
     light: '#FFFFFF',
     /** Todo lo de la IA es azulado y verdoso (no salmón): verde azulado muy suave para fondos... */
@@ -67,6 +69,7 @@ export const Colors = {
     skySoft: '#1E3039',
     teal: '#6FD3C8',
     lime: '#D4E58A',
+    butter: '#5C4B1C',
     light: '#FFFFFF',
     tealSoft: '#1E3A38',
     aiText: '#7FD9E0',

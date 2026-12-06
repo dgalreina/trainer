@@ -23,6 +23,7 @@ import { RichText } from '@/components/coach/rich-text';
 import { FadingScroll } from '@/components/fading-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
+import { useKeepKeyboard } from '@/hooks/use-keep-keyboard';
 import { useTheme } from '@/hooks/use-theme';
 import { useTypedText } from '@/hooks/use-typed-text';
 import { useCoach, type CoachMessage } from '@/lib/coach';
@@ -233,6 +234,7 @@ export function CoachChat() {
     if (draft === '') setInputHeight(INPUT_MIN_HEIGHT);
   }, [draft]);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const keepKeyboard = useKeepKeyboard();
   // Dictado: lo que había escrito al pulsar el micrófono se conserva y lo dictado se añade detrás.
   const dictationBase = useRef('');
   const pressedAt = useRef(0);
@@ -565,6 +567,7 @@ export function CoachChat() {
               {dictation.supported ? (
                 <Pressable
                   accessibilityRole="button"
+                  ref={keepKeyboard}
                   accessibilityLabel="Mantén pulsado para dictar"
                   // Dos formas de usarlo: un toque empieza y otro toque para; o mantener pulsado graba mientras dure
                   // y al soltar se para. El texto queda en el cuadro para revisarlo y enviarlo.
@@ -594,6 +597,7 @@ export function CoachChat() {
               ) : null}
               <Pressable
                 accessibilityRole="button"
+                ref={keepKeyboard}
                 accessibilityLabel={busy ? 'Parar' : 'Enviar'}
                 disabled={!busy && !draft.trim()}
                 onPress={busy ? stop : submit}

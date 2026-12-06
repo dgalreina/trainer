@@ -10,6 +10,7 @@ import { useKeyboardInset } from '@/components/coach/coach-layout';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
+import { useKeepKeyboard } from '@/hooks/use-keep-keyboard';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, api } from '@/lib/api';
 import { useFriends } from '@/lib/friends';
@@ -104,6 +105,7 @@ export function FriendChatScreen() {
   // Al salir, la lista de amigos ya no debe enseñar como nuevo lo que se ha leído.
   useEffect(() => () => void reload(), [reload]);
 
+  const keepKeyboard = useKeepKeyboard();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const atEnd = useRef(true);
   const shown = useRef(false);
@@ -179,11 +181,14 @@ export function FriendChatScreen() {
                 style={[
                   styles.bubble,
                   message.mine
-                    ? { alignSelf: 'flex-end', backgroundColor: theme.primarySoft, borderBottomRightRadius: Spacing.one }
-                    : { alignSelf: 'flex-start', backgroundColor: theme.backgroundElement, borderBottomLeftRadius: Spacing.one },
+                    ? { alignSelf: 'flex-end', backgroundColor: theme.primary, borderBottomRightRadius: Spacing.one }
+                    : { alignSelf: 'flex-start', backgroundColor: theme.butter, borderBottomLeftRadius: Spacing.one },
                 ]}>
-                <ThemedText>{message.text}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.time}>
+                <ThemedText style={message.mine ? { color: theme.onPrimary } : undefined}>{message.text}</ThemedText>
+                <ThemedText
+                  type="small"
+                  themeColor="textSecondary"
+                  style={[styles.time, message.mine ? { color: theme.onPrimary, opacity: 0.6 } : null]}>
                   {timeOf(message.createdAt)}
                 </ThemedText>
               </View>
@@ -221,6 +226,7 @@ export function FriendChatScreen() {
             />
             <Pressable
               accessibilityRole="button"
+              ref={keepKeyboard}
               accessibilityLabel="Enviar"
               disabled={!draft.trim() || sending}
               onPress={() => void send()}
