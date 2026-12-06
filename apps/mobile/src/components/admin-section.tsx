@@ -4,10 +4,11 @@ import {
   type AdminUser,
   type AiPlan,
   type AppSuggestion,
+  type PendingPhoto,
   type SuggestionStatus,
 } from '@trainer/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Chip, Field } from '@/components/form';
@@ -359,18 +360,77 @@ const styles = StyleSheet.create({
   monthRow: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.two, borderRadius: Spacing.two, gap: Spacing.half },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   plans: { flexDirection: 'row', gap: Spacing.two },
+  photo: { width: '100%', aspectRatio: 1, maxWidth: 320, alignSelf: 'center', borderRadius: Spacing.three },
 });
 
-/** El panel de administración: usuarios y gasto de IA, y las sugerencias de mejora de la app. */
+/** Fotos de perfil por validar: aprobar la deja a la vista de los amigos; rechazarla avisa a la persona. */
+function PhotosPanel({ photos, reload }: { photos: PendingPhoto[] | null; reload: () => Promise<void> }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+
+  async function decide(photo: PendingPhoto, action: 'approve' | 'reject') {
+    setBusy(photo.id);
+    setError(false);
+    try {
+      await api.post(`/admin/photos/${photo.id}/${action}`, { key: photo.key });
+      await reload();
+    } catch {
+      setError(true);
+      await reload();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (photos === null) return <ThemedText themeColor="textSecondary">Cargando…</ThemedText>;
+  return (
+    <>
+      {error ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          No se ha podido. Puede que esa foto ya no estuviera pendiente.
+        </ThemedText>
+      ) : null}
+      {photos.length === 0 ? <ThemedText themeColor="textSecondary">No hay fotos por validar.</ThemedText> : null}
+      {photos.map((photo) => (
+        <Card key={photo.id}>
+          <ThemedText type="smallBold">@{photo.username}</ThemedText>
+          <Image accessibilityLabel={`Foto de ${photo.username}`} source={{ uri: photo.url }} style={styles.photo} resizeMode="cover" />
+          <ThemedText type="small" themeColor="textSecondary">
+            Subida el {new Date(photo.uploadedAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+          </ThemedText>
+          <View style={styles.plans}>
+            <Chip compact label="Aprobar" active onPress={() => (busy ? undefined : void decide(photo, 'approve'))} />
+            <Chip compact label="Rechazar" active={false} onPress={() => (busy ? undefined : void decide(photo, 'reject'))} />
+          </View>
+        </Card>
+      ))}
+    </>
+  );
+}
+
+/** El panel de administración: usuarios y gasto de IA, las sugerencias de mejora de la app y las fotos por validar. */
 export function AdminSection() {
-  const [view, setView] = useState<'usuarios' | 'sugerencias'>('usuarios');
+  const [view, setView] = useState<'usuarios' | 'sugerencias' | 'fotos'>('usuarios');
+  // Las fotos se cargan desde el principio para poner cuántas hay por validar al lado de la pestaña.
+  const [photos, setPhotos] = useState<PendingPhoto[] | null>(null);
+  const loadPhotos = useCallback(async () => {
+    try {
+      setPhotos(await api.get<PendingPhoto[]>('/admin/photos'));
+    } catch {
+      setPhotos((current) => current ?? []);
+    }
+  }, []);
+  useEffect(() => {
+    void loadPhotos();
+  }, [loadPhotos]);
   return (
     <>
       <View style={styles.plans}>
         <Chip compact label="Usuarios" active={view === 'usuarios'} onPress={() => setView('usuarios')} />
         <Chip compact label="Sugerencias" active={view === 'sugerencias'} onPress={() => setView('sugerencias')} />
+        <Chip compact label={`Fotos${photos ? ` ${photos.length}` : ''}`} active={view === 'fotos'} onPress={() => setView('fotos')} />
       </View>
-      {view === 'usuarios' ? <UsersPanel /> : <SuggestionsPanel />}
+      {view === 'usuarios' ? <UsersPanel /> : view === 'sugerencias' ? <SuggestionsPanel /> : <PhotosPanel photos={photos} reload={loadPhotos} />}
     </>
   );
 }

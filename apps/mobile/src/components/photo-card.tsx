@@ -1,0 +1,89 @@
+import type { MyPhoto } from '@trainer/shared';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Avatar } from '@/components/avatar';
+import { Card } from '@/components/card';
+import { Button, ErrorText } from '@/components/form';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { api } from '@/lib/api';
+import { pickPhoto, photoSupported } from '@/lib/photo';
+
+/**
+ * Mi foto de perfil (Mi cuenta). Lo que subes lo revisa el administrador antes de que la vean tus amigos; mientras
+ * tanto la ves tú con la etiqueta «en revisión» y ellos siguen viendo la anterior (o tu inicial).
+ */
+export function PhotoCard({ name }: { name: string }) {
+  const [photo, setPhoto] = useState<MyPhoto | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!photoSupported) return;
+    let cancelled = false;
+    api
+      .get<MyPhoto>('/me/photo')
+      .then((next) => !cancelled && setPhoto(next))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!photoSupported || !photo) return null;
+
+  async function choose() {
+    setError(null);
+    try {
+      const image = await pickPhoto();
+      if (!image) return;
+      setBusy(true);
+      setPhoto(await api.put<MyPhoto>('/me/photo', { image }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido subir la foto');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    try {
+      setPhoto(await api.delete<MyPhoto>('/me/photo'));
+    } catch {
+      setError('No se ha podido borrar. Inténtalo de nuevo.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const shown = photo.pendingUrl ?? photo.approvedUrl;
+  const has = Boolean(shown);
+  return (
+    <Card>
+      <ThemedText type="smallBold">Foto de perfil</ThemedText>
+      <View style={styles.row}>
+        <Avatar name={name} photoUrl={shown} size={72} />
+        <ThemedText type="small" themeColor="textSecondary" style={styles.text}>
+          {photo.pendingUrl
+            ? 'En revisión: la comprobamos antes de que la vean tus amigos.'
+            : photo.rejected
+              ? 'No hemos podido aprobar tu última foto. Prueba con otra.'
+              : photo.approvedUrl
+                ? 'Tus amigos ven esta foto. Nadie más.'
+                : 'Añade una foto para que tus amigos te reconozcan. La revisamos antes de que la vean.'}
+        </ThemedText>
+      </View>
+      <ErrorText message={error} />
+      <Button title={has ? 'Cambiar foto' : 'Subir foto'} loading={busy} onPress={() => void choose()} />
+      {has ? <Button title="Borrar foto" variant="secondary" disabled={busy} onPress={() => void remove()} /> : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  text: { flex: 1 },
+});

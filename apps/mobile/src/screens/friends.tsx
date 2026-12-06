@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { Avatar } from '@/components/avatar';
 import { Card } from '@/components/card';
 import { Button, ErrorText, Field } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
@@ -67,11 +68,7 @@ function Person({ user, children, onPress, unread = 0, subtitle }: { user: Frien
   const theme = useTheme();
   const who = (
     <>
-      <View style={[styles.avatar, { backgroundColor: theme.background }]}>
-        <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
-          {user.username.charAt(0).toUpperCase()}
-        </ThemedText>
-      </View>
+      <Avatar name={user.username} photoUrl={user.photoUrl} />
       {subtitle ? (
         <View style={styles.name}>
           <ThemedText type="smallBold" numberOfLines={1}>
@@ -178,11 +175,7 @@ function Chats() {
           accessibilityLabel={`Chat con ${user.username}`}
           onPress={() => router.push({ pathname: '/chat/[id]', params: { id: user.id } })}>
           <Card style={styles.person}>
-            <View style={[styles.avatar, { backgroundColor: theme.background }]}>
-              <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
-                {user.username.charAt(0).toUpperCase()}
-              </ThemedText>
-            </View>
+            <Avatar name={user.username} photoUrl={user.photoUrl} />
             <View style={styles.chatText}>
               <ThemedText type="smallBold" numberOfLines={1}>
                 @{user.username}

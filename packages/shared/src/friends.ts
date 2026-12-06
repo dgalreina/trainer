@@ -23,6 +23,8 @@ export type FriendTarget = z.infer<typeof friendTargetSchema>;
 export interface FriendUser {
   id: string;
   username: string;
+  /** Su foto de perfil, ya aprobada: solo la ven sus amigos (en búsquedas y «cerca» no viene). Enlace que caduca. */
+  photoUrl?: string | null;
 }
 
 /** Lo último que se dijeron: un trozo del texto, de quién fue y cuándo. */
@@ -62,6 +64,35 @@ export const setLocationSchema = z.object({
   lon: z.number().min(-180).max(180),
 });
 export type SetLocation = z.infer<typeof setLocationSchema>;
+
+/** Foto de perfil: reducida en el móvil antes de enviarla; el servidor comprueba que es un JPEG y su tamaño. */
+export const PHOTO_MAX_BYTES = 300_000;
+export const uploadPhotoSchema = z.object({
+  /** El JPEG en base64 (sin el prefijo `data:`). */
+  image: z.string().min(100).max(Math.ceil((PHOTO_MAX_BYTES * 4) / 3) + 16),
+});
+export type UploadPhoto = z.infer<typeof uploadPhotoSchema>;
+
+/** Mi foto: la aprobada (la que ven mis amigos), la que espera revisión y si la última fue rechazada. */
+export interface MyPhoto {
+  approvedUrl: string | null;
+  pendingUrl: string | null;
+  rejected: boolean;
+}
+
+/** La decisión del administrador sobre una foto: lleva la clave de la foto que vio, para no aprobar otra que se subió después. */
+export const photoDecisionSchema = z.object({ key: z.string().min(1).max(100) });
+export type PhotoDecision = z.infer<typeof photoDecisionSchema>;
+
+/** Una foto esperando que el administrador la valide. Solo el nombre de usuario: nada más de la persona. */
+export interface PendingPhoto {
+  id: string;
+  /** Identifica esta foto concreta (si la persona sube otra, cambia). */
+  key: string;
+  username: string;
+  url: string;
+  uploadedAt: string;
+}
 
 /** Una persona cerca: su nombre, el tramo de distancia y cuándo abrió la app por última vez. */
 export interface NearbyPerson extends FriendUser {

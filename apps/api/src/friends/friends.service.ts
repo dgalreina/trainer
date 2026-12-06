@@ -10,6 +10,7 @@ import {
   type FriendsOverview,
 } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
+import { PhotosService } from "../photos/photos.service.js";
 import { PushService } from "../push/push.service.js";
 import {
   FriendMessageDoc,
@@ -54,6 +55,7 @@ export class FriendsService {
     @InjectModel(FriendshipDoc.name) private readonly friendships: Model<FriendshipDoc>,
     @InjectModel(FriendMessageDoc.name) private readonly chat: Model<FriendMessageDoc>,
     private readonly push: PushService,
+    private readonly photos: PhotosService,
   ) {}
 
 
@@ -62,6 +64,9 @@ export class FriendsService {
     const other = (link: FriendshipDocument) => link.users.find((u) => u !== userId)!;
     const people = await this.profiles.find({ userId: { $in: links.map(other) } });
     const byUser = new Map(people.map((p) => [p.userId, p]));
+    // La foto solo la ven los amigos (y ya aprobada).
+    const friendIds = links.filter((l) => l.status === "accepted").map(other);
+    const photoUrls = await this.photos.approvedUrls(friendIds);
     const result: FriendsOverview = { username: mine ? shownName(mine) : null, friends: [], incoming: [], outgoing: [], blocked: [] };
     for (const link of links) {
       const person = byUser.get(other(link));
@@ -76,6 +81,7 @@ export class FriendsService {
         const last = await this.chat.findOne({ pair: link.pair, createdAt: { $gte: link.createdAt } }).sort({ createdAt: -1 });
         result.friends.push({
           ...asUser(person),
+          photoUrl: photoUrls.get(person.userId) ?? null,
           unread,
           last: last ? { text: last.text.slice(0, PREVIEW_CHARS), mine: last.from === userId, createdAt: last.createdAt.toISOString() } : null,
         });

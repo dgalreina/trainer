@@ -1,9 +1,10 @@
 import * as path from "node:path";
-import { CfnOutput, Duration, Stack, type StackProps } from "aws-cdk-lib";
+import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
 import { HttpApi, HttpStage, VpcLink } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpServiceDiscoveryIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { CfnBudget } from "aws-cdk-lib/aws-budgets";
 import { PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { BlockPublicAccess, Bucket, BucketEncryption } from "aws-cdk-lib/aws-s3";
 import { DockerImageAsset, Platform } from "aws-cdk-lib/aws-ecr-assets";
 import { Port, SecurityGroup, SubnetType, Vpc } from "aws-cdk-lib/aws-ec2";
 import {
@@ -94,6 +95,14 @@ export class TrainerStack extends Stack {
         resources: [`arn:aws:cognito-idp:${this.region}:${this.account}:userpool/${props.userPoolId}`],
       }),
     );
+    // Fotos de perfil: privadas y cifradas, en la UE; solo se leen con enlaces firmados que caducan. Se conservan aunque se borre la pila.
+    const photos = new Bucket(this, "ProfilePhotos", {
+      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      encryption: BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
+    photos.grantReadWrite(taskDefinition.taskRole);
     taskDefinition.addContainer("api", {
       image: ContainerImage.fromDockerImageAsset(image),
       portMappings: [{ containerPort: 3001 }],
@@ -108,6 +117,7 @@ export class TrainerStack extends Stack {
         // Tope de la voz de pago entre todos al mes (caracteres). Con "0" se apaga.
         VOICE_MONTHLY_CHAR_CAP: "3900000",
         VAPID_PUBLIC_KEY: props.vapidPublicKey,
+        PHOTOS_BUCKET: photos.bucketName,
       },
       // La contraseña de Mongo y la clave de Anthropic llegan como variables desde SSM, no escritas en la plantilla.
       secrets: {

@@ -1,21 +1,28 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import {
   type AdminOverview,
   type AdminPlanUpdate,
   type AppSuggestion,
+  type PendingPhoto,
+  type PhotoDecision,
   type SuggestionStatusUpdate,
   adminMonthSchema,
   adminPlanSchema,
+  photoDecisionSchema,
   suggestionStatusSchema,
 } from "@trainer/shared";
 import { ZodPipe } from "../common/zod.pipe.js";
 import { AdminGuard } from "./admin.guard.js";
+import { PhotosService } from "../photos/photos.service.js";
 import { AdminService } from "./admin.service.js";
 
 @Controller("admin")
 @UseGuards(AdminGuard)
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly photos: PhotosService,
+  ) {}
 
   /** Los usuarios con su gasto de IA de un mes (`?month=AAAA-MM`; sin él, el actual) y el total de cada mes. */
   @Get("users")
@@ -36,6 +43,24 @@ export class AdminController {
     @Body(new ZodPipe(suggestionStatusSchema)) body: SuggestionStatusUpdate,
   ): Promise<void> {
     await this.admin.setSuggestionStatus(id, body.status);
+  }
+
+  /** Fotos de perfil esperando validación (solo el nombre de usuario y la foto). */
+  @Get("photos")
+  pendingPhotos(): Promise<PendingPhoto[]> {
+    return this.photos.pending();
+  }
+
+  @Post("photos/:id/approve")
+  @HttpCode(204)
+  async approvePhoto(@Param("id") id: string, @Body(new ZodPipe(photoDecisionSchema)) body: PhotoDecision): Promise<void> {
+    await this.photos.approve(id, body.key);
+  }
+
+  @Post("photos/:id/reject")
+  @HttpCode(204)
+  async rejectPhoto(@Param("id") id: string, @Body(new ZodPipe(photoDecisionSchema)) body: PhotoDecision): Promise<void> {
+    await this.photos.reject(id, body.key);
   }
 
   /** Cambia el plan de IA de un usuario. */

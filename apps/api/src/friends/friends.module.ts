@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
+import { PhotosModule } from "../photos/photos.module.js";
 import { PushModule } from "../push/push.module.js";
 import { FriendsController } from "./friends.controller.js";
 import {
@@ -18,6 +19,7 @@ import { NearbyService } from "./nearby.service.js";
 @Module({
   imports: [
     PushModule,
+    PhotosModule,
     MongooseModule.forFeature([
       { name: SocialProfileDoc.name, schema: SocialProfileSchema },
       { name: FriendshipDoc.name, schema: FriendshipSchema },

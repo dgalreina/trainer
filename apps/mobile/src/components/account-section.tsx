@@ -5,6 +5,7 @@ import { Card } from '@/components/card';
 import { CoachUsageCard } from '@/components/coach-usage-card';
 import { Button } from '@/components/form';
 import { LocationCard } from '@/components/location-card';
+import { PhotoCard } from '@/components/photo-card';
 import { PushCard } from '@/components/push-card';
 import { UsernameForm } from '@/components/username-form';
 import { ThemedText } from '@/components/themed-text';
@@ -69,6 +70,8 @@ export function AccountSection() {
       ) : null}
 
       <PushCard always />
+
+      {overview?.username ? <PhotoCard name={overview.username} /> : null}
 
       {overview?.username ? <LocationCard /> : null}
 

@@ -1,0 +1,54 @@
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { Injectable } from "@nestjs/common";
+
+/** Los enlaces se firman con la hora en punto y duran dos horas: dentro de una hora el enlace es el mismo (el navegador lo guarda). */
+const LINK_WINDOW_MS = 60 * 60 * 1000;
+const LINK_SECONDS = 2 * 60 * 60;
+
+/**
+ * Dónde viven las fotos: un bucket de S3 privado y cifrado en la UE. Nadie las lee sin un enlace firmado que caduca.
+ * Sin `PHOTOS_BUCKET` (desarrollo y pruebas) se guardan en memoria y el «enlace» es la propia imagen.
+ */
+@Injectable()
+export class PhotoStorage {
+  private s3?: S3Client;
+  private readonly bucket = process.env.PHOTOS_BUCKET;
+  private readonly memory = new Map<string, Buffer>();
+
+  constructor() {
+    // En producción sin bucket las fotos se perderían al reiniciar: mejor no arrancar.
+    if (process.env.NODE_ENV === "production" && !this.bucket) throw new Error("Falta PHOTOS_BUCKET");
+  }
+
+  private client(): S3Client {
+    return (this.s3 ??= new S3Client({ region: process.env.AWS_REGION ?? "eu-west-1" }));
+  }
+
+  async put(key: string, bytes: Buffer): Promise<void> {
+    if (!this.bucket) {
+      this.memory.set(key, bytes);
+      return;
+    }
+    await this.client().send(
+      new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes, ContentType: "image/jpeg", CacheControl: "private, max-age=3600" }),
+    );
+  }
+
+  async remove(key: string): Promise<void> {
+    if (!this.bucket) {
+      this.memory.delete(key);
+      return;
+    }
+    await this.client().send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  async url(key: string): Promise<string> {
+    if (!this.bucket) {
+      const bytes = this.memory.get(key);
+      return `data:image/jpeg;base64,${bytes ? bytes.toString("base64") : ""}`;
+    }
+    const signingDate = new Date(Math.floor(Date.now() / LINK_WINDOW_MS) * LINK_WINDOW_MS);
+    return getSignedUrl(this.client(), new GetObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: LINK_SECONDS, signingDate });
+  }
+}
