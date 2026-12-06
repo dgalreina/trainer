@@ -15,6 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useKeepKeyboard } from '@/hooks/use-keep-keyboard';
+import { useVisualViewport } from '@/hooks/use-visual-viewport';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, api } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
@@ -55,6 +56,9 @@ export function FriendChatScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset(true);
+  // En iPhone, al salir el teclado lo visible se desplaza hacia arriba y la cabecera (flecha, foto y nombre) se perdía:
+  // el chat se coloca exactamente en la parte visible, así la cabecera siempre está arriba del todo.
+  const viewport = useVisualViewport();
   const { overview, reload, block } = useFriends();
   const friend = overview?.friends.find((f) => f.id === id);
 
@@ -216,8 +220,22 @@ export function FriendChatScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/amigos'));
 
   return (
-    <ThemedView style={styles.root}>
-      <View style={[styles.column, { paddingTop: insets.top, paddingBottom: keyboard > 0 ? keyboard + Spacing.two : insets.bottom + Spacing.three }]}>
+    <ThemedView style={[styles.root, viewport && { position: 'absolute', top: viewport.top, left: 0, right: 0, height: viewport.height }]}>
+      <View
+        style={[
+          styles.column,
+          {
+            paddingTop: insets.top,
+            // Con `viewport` el alto ya excluye el teclado: solo queda un poco de aire.
+            paddingBottom: viewport
+              ? viewport.keyboard
+                ? Spacing.two
+                : insets.bottom + Spacing.three
+              : keyboard > 0
+                ? keyboard + Spacing.two
+                : insets.bottom + Spacing.three,
+          },
+        ]}>
         <View style={styles.header}>
           <BackButton onPress={back} />
           <View style={styles.title}>
