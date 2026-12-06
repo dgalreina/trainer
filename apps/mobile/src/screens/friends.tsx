@@ -17,7 +17,7 @@ import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { useFriends } from '@/lib/friends';
 
-type Section = 'amigos' | 'entrenos' | 'comparar';
+type Section = 'chats' | 'amigos' | 'buscar' | 'entrenadores' | 'rankings';
 
 /** Lo que se espera desde la última tecla antes de buscar. */
 const SEARCH_WAIT_MS = 350;
@@ -83,14 +83,106 @@ function Heading({ text }: { text: string }) {
   );
 }
 
-function MyFriends() {
-  const { overview, add, accept, remove, block, unblock } = useFriends();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<FriendSearchResult[] | null>(null);
+/** Lo que hace falta para lanzar una acción desde un botón: ocupado, error y, si toca, confirmación. */
+function useAction(after?: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      after?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido completar');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmThen(title: string, message: string, label: string, action: () => Promise<void>) {
+    if (await confirmAction(title, message, label)) await run(action);
+  }
+
+  return { busy, error, setError, run, confirmThen };
+}
+
+/** «14:05» si es de hoy, «Ayer», o el día y el mes. */
+function shortTime(iso: string): string {
+  const date = new Date(iso);
+  const now = new Date();
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(now) - day(date)) / 86_400_000);
+  if (days <= 0) return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  if (days === 1) return 'Ayer';
+  return `${date.getDate()}/${date.getMonth() + 1}`;
+}
+
+/** Las conversaciones, la más reciente arriba, con un trozo del último mensaje y los que quedan por leer. */
+function Chats() {
+  const { overview } = useFriends();
   const router = useRouter();
+  const theme = useTheme();
+  if (!overview) return null;
+  const talks = overview.friends
+    .filter((f) => f.last)
+    .sort((a, b) => b.last!.createdAt.localeCompare(a.last!.createdAt));
+  if (talks.length === 0) {
+    return (
+      <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+        Aún no tienes conversaciones. Escribe a un amigo desde «Mis amigos»{overview.friends.length === 0 ? ', o búscalo en «Buscar»' : ''}.
+      </ThemedText>
+    );
+  }
+  return (
+    <>
+      {talks.map((user) => (
+        <Pressable
+          key={user.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Chat con ${user.username}`}
+          onPress={() => router.push({ pathname: '/chat/[id]', params: { id: user.id } })}>
+          <Card style={styles.person}>
+            <View style={[styles.avatar, { backgroundColor: theme.background }]}>
+              <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
+                {user.username.charAt(0).toUpperCase()}
+              </ThemedText>
+            </View>
+            <View style={styles.chatText}>
+              <ThemedText type="smallBold" numberOfLines={1}>
+                @{user.username}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={user.unread > 0 ? { color: theme.text } : undefined}>
+                {user.last!.mine ? 'Tú: ' : ''}
+                {user.last!.text}
+              </ThemedText>
+            </View>
+            <View style={styles.chatMeta}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {shortTime(user.last!.createdAt)}
+              </ThemedText>
+              {user.unread > 0 ? (
+                <View style={[styles.unread, { backgroundColor: theme.primary }]}>
+                  <ThemedText type="small" style={{ color: theme.onPrimary }}>
+                    {user.unread > 99 ? '99+' : user.unread}
+                  </ThemedText>
+                </View>
+              ) : null}
+            </View>
+          </Card>
+        </Pressable>
+      ))}
+    </>
+  );
+}
+
+/** Buscar a alguien por el principio de su nombre de usuario. */
+function Search() {
+  const { overview, add, accept } = useFriends();
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<FriendSearchResult[] | null>(null);
+  const { busy, error, setError, run } = useAction();
   const text = query.trim().replace(/^@/, '');
   const searching = text.length >= USERNAME_SEARCH_MIN;
 
@@ -118,29 +210,7 @@ function MyFriends() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [text, searching, overview]);
-
-  if (!overview) return null;
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      setOpen(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido completar');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function confirmThen(title: string, message: string, label: string, action: () => Promise<void>) {
-    if (await confirmAction(title, message, label)) await run(action);
-  }
-
-  const askBlock = (user: FriendUser) =>
-    void confirmThen('Bloquear', `@${user.username} no podrá encontrarte ni enviarte solicitudes.`, 'Bloquear', () => block(user.id));
+  }, [text, searching, overview, setError]);
 
   return (
     <>
@@ -150,21 +220,24 @@ function MyFriends() {
         value={query}
         onChangeText={(value) => {
           setError(null);
-          setQuery(value.toLowerCase());
+          setQuery(value);
         }}
         autoCapitalize="none"
         autoCorrect={false}
       />
       <ErrorText message={error} />
-
-      {searching ? (
-        <>
-          {results?.length === 0 ? (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-              No hay nadie cuyo nombre empiece por «{text}».
-            </ThemedText>
-          ) : null}
-          {results?.map((user) => (
+      {!searching ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+          Escribe al menos {USERNAME_SEARCH_MIN} letras del nombre de usuario.
+        </ThemedText>
+      ) : null}
+      {searching && results?.length === 0 ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+          No hay nadie cuyo nombre empiece por «{text}».
+        </ThemedText>
+      ) : null}
+      {searching
+        ? results?.map((user) => (
             <Person key={user.id} user={user}>
               {user.relation === 'none' ? (
                 <SmallButton primary label="Añadir" disabled={busy} onPress={() => void run(() => add(user.id))} />
@@ -174,9 +247,26 @@ function MyFriends() {
                 <SmallButton label={user.relation === 'friend' ? 'Ya sois amigos' : user.relation === 'blocked' ? 'Bloqueado' : 'Enviada'} />
               )}
             </Person>
-          ))}
-        </>
-      ) : null}
+          ))
+        : null}
+    </>
+  );
+}
+
+function MyFriends() {
+  const { overview, accept, remove, block, unblock } = useFriends();
+  const [open, setOpen] = useState<string | null>(null);
+  const { busy, error, run, confirmThen } = useAction(() => setOpen(null));
+  const router = useRouter();
+
+  if (!overview) return null;
+
+  const askBlock = (user: FriendUser) =>
+    void confirmThen('Bloquear', `@${user.username} no podrá encontrarte ni enviarte solicitudes.`, 'Bloquear', () => block(user.id));
+
+  return (
+    <>
+      <ErrorText message={error} />
 
       {overview.incoming.length > 0 ? <Heading text="Quieren ser tus amigos" /> : null}
       {overview.incoming.map((user) => (
@@ -195,7 +285,7 @@ function MyFriends() {
       <Heading text="Tus amigos" />
       {overview.friends.length === 0 ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          Todavía ninguno. Busca a alguien por su nombre de usuario, o dile que busque el tuyo: @{overview.username}.
+          Todavía ninguno. Búscalo en «Buscar» por su nombre de usuario, o dile que busque el tuyo: @{overview.username}.
         </ThemedText>
       ) : null}
       {overview.friends.map((user) => (
@@ -236,11 +326,11 @@ function MyFriends() {
   );
 }
 
-/** Amigos: buscarse por nombre de usuario. Compartir entrenamientos y comparar marcas están por hacer. */
+/** Amigos: chats, amigos y búsqueda. Compartir entrenamientos y comparar marcas están por hacer. */
 export function FriendsScreen() {
   const theme = useTheme();
   const { overview, error, reload } = useFriends();
-  const [section, setSection] = useState<Section>('amigos');
+  const [section, setSection] = useState<Section>('chats');
   const named = Boolean(overview?.username);
 
   return (
@@ -249,10 +339,13 @@ export function FriendsScreen() {
       fixedTop={
         named ? (
           <SectionTabs
+            tight
             options={[
+              { key: 'chats', label: 'Chats' },
               { key: 'amigos', label: 'Mis amigos' },
-              { key: 'entrenos', label: 'Entrenos' },
-              { key: 'comparar', label: 'Comparar' },
+              { key: 'buscar', label: 'Buscar' },
+              { key: 'entrenadores', label: 'Entrenadores' },
+              { key: 'rankings', label: 'Rankings' },
             ]}
             value={section}
             onChange={setSection}
@@ -283,15 +376,19 @@ export function FriendsScreen() {
             <UsernameForm button="Guardar mi nombre" />
           </View>
         </Card>
+      ) : section === 'chats' ? (
+        <Chats />
       ) : section === 'amigos' ? (
         <>
           <PushCard />
           <MyFriends />
         </>
-      ) : section === 'entrenos' ? (
-        <TemplatesPlaceholder text="Muy pronto: los entrenamientos que publiquen tus amigos, para guardarlos como tuyos." />
+      ) : section === 'buscar' ? (
+        <Search />
+      ) : section === 'entrenadores' ? (
+        <TemplatesPlaceholder text="Muy pronto: entrenadores personales a los que seguir y pedir entrenos." />
       ) : (
-        <TemplatesPlaceholder text="Muy pronto: tus marcas frente a las de tus amigos." />
+        <TemplatesPlaceholder text="Muy pronto: rankings entre tus amigos, con tus marcas frente a las suyas." />
       )}
     </Screen>
   );
@@ -307,6 +404,8 @@ const styles = StyleSheet.create({
   avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   name: { flexShrink: 1 },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  chatText: { flex: 1, gap: 2 },
+  chatMeta: { alignItems: 'flex-end', gap: 4 },
   unread: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: Spacing.one },
   friend: { gap: Spacing.one },

@@ -25,9 +25,17 @@ export interface FriendUser {
   username: string;
 }
 
-/** Un amigo en la lista, con cuántos mensajes suyos no se han leído. */
+/** Lo último que se dijeron: un trozo del texto, de quién fue y cuándo. */
+export interface FriendLastMessage {
+  text: string;
+  mine: boolean;
+  createdAt: string;
+}
+
+/** Un amigo en la lista, con cuántos mensajes suyos no se han leído y el último mensaje de la conversación. */
 export interface FriendEntry extends FriendUser {
   unread: number;
+  last: FriendLastMessage | null;
 }
 
 export interface FriendsOverview {

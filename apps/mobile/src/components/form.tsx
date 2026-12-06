@@ -169,12 +169,15 @@ export function Chip({
   active,
   onPress,
   compact,
+  tight,
 }: {
   label: string;
   active: boolean;
   onPress: () => void;
   /** Más estrecho, para meter varios en una sola línea. */
   compact?: boolean;
+  /** Más estrecho aún y con letra más pequeña, para cinco en una línea. */
+  tight?: boolean;
 }) {
   const theme = useTheme();
   return (
@@ -182,8 +185,8 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={[styles.chip, compact && styles.chipCompact, { backgroundColor: active ? theme.primary : theme.backgroundSelected }]}>
-      <ThemedText type="small" style={{ color: active ? theme.onPrimary : theme.text }}>
+      style={[styles.chip, compact && styles.chipCompact, tight && styles.chipTight, { backgroundColor: active ? theme.primary : theme.backgroundSelected }]}>
+      <ThemedText type="small" numberOfLines={1} style={[{ color: active ? theme.onPrimary : theme.text }, tight && { fontSize: 12.5 }]}>
         {label}
       </ThemedText>
     </Pressable>
@@ -223,4 +226,5 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
   },
   chipCompact: { paddingHorizontal: 10 },
+  chipTight: { paddingHorizontal: 5 },
 });

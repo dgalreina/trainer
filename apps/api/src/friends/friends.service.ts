@@ -24,6 +24,8 @@ const SEARCH_LIMIT = 10;
 /** Solicitudes sin contestar que puede tener enviadas a la vez: contra quien se dedique a mandarlas. */
 const MAX_OUTGOING = 30;
 const DUPLICATE_KEY = 11000;
+/** Cuánto del último mensaje se manda para la lista de chats. */
+const PREVIEW_CHARS = 120;
 /** Cuántos mensajes se guardan de cada conversación y cuántos se mandan al abrirla. */
 const MAX_STORED_MESSAGES = 500;
 const PAGE_MESSAGES = 100;
@@ -71,7 +73,12 @@ export class FriendsService {
         const seen = link.readAt?.[userId] ?? new Date(0);
         const since = new Date(Math.max(new Date(seen).getTime(), link.createdAt.getTime()));
         const unread = await this.chat.countDocuments({ pair: link.pair, from: { $ne: userId }, createdAt: { $gt: since } });
-        result.friends.push({ ...asUser(person), unread });
+        const last = await this.chat.findOne({ pair: link.pair, createdAt: { $gte: link.createdAt } }).sort({ createdAt: -1 });
+        result.friends.push({
+          ...asUser(person),
+          unread,
+          last: last ? { text: last.text.slice(0, PREVIEW_CHARS), mine: last.from === userId, createdAt: last.createdAt.toISOString() } : null,
+        });
       }
       else (link.by === userId ? result.outgoing : result.incoming).push(asUser(person));
     }
