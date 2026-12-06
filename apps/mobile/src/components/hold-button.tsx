@@ -33,14 +33,21 @@ export function HoldButton({
   hint,
   onConfirm,
   loading,
+  tone = 'primary',
+  compact,
 }: {
   title: string;
   /** Lo que dice el botón al soltar antes de tiempo: «Mantén pulsado para finalizar». */
   hint: string;
   onConfirm: () => void;
   loading?: boolean;
+  /** `danger`: para borrar o bloquear; suave (fondo rosado y barra roja translúcida), no un rojo fuerte. */
+  tone?: 'primary' | 'danger';
+  /** Más bajo y que se reparte el ancho con otros, para ponerlo junto a otro botón. */
+  compact?: boolean;
 }) {
   const theme = useTheme();
+  const danger = tone === 'danger';
   const progress = useRef(new Animated.Value(0)).current;
   const [showHint, setShowHint] = useState(false);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -119,20 +126,30 @@ export function HoldButton({
       onTouchCancel={cancel}
       // Sin esto, mantener pulsado abre el menú del navegador (Android) y corta la pulsación.
       {...({ onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault() } as object)}
-      style={[styles.button, { backgroundColor: theme.primarySoft, borderColor: theme.primary }]}>
+      style={[
+        styles.button,
+        compact && styles.compact,
+        danger
+          ? { backgroundColor: theme.dangerSoft, borderColor: 'transparent' }
+          : { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+      ]}>
       <Animated.View
         pointerEvents="none"
         style={[
           styles.fill,
-          { backgroundColor: theme.primary, width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) },
+          {
+            backgroundColor: danger ? theme.danger : theme.primary,
+            opacity: danger ? 0.3 : 1,
+            width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+          },
         ]}
       />
       <View pointerEvents="none">
         {loading ? (
-          <ActivityIndicator color={theme.onPrimary} />
+          <ActivityIndicator color={danger ? theme.danger : theme.onPrimary} />
         ) : (
           // Cifras de ancho fijo: el tiempo de «Finalizar · 12:34» no hace bailar el texto cada segundo.
-          <ThemedText type="smallBold" style={{ color: theme.onPrimary, fontVariant: ['tabular-nums'] }}>
+          <ThemedText type="smallBold" numberOfLines={1} style={{ color: danger ? theme.danger : theme.onPrimary, fontVariant: ['tabular-nums'] }}>
             {showHint ? hint : title}
           </ThemedText>
         )}
@@ -151,5 +168,6 @@ const styles = StyleSheet.create({
     minHeight: 48,
     overflow: 'hidden',
   },
+  compact: { flex: 1, minHeight: 44, paddingVertical: Spacing.two, paddingHorizontal: Spacing.two },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0 },
 });

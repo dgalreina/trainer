@@ -2,9 +2,11 @@ import { USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser } from '@
 import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { Card } from '@/components/card';
 import { Button, ErrorText, Field } from '@/components/form';
+import { HoldButton } from '@/components/hold-button';
 import { PushCard } from '@/components/push-card';
 import { Screen } from '@/components/screen';
 import { SectionTabs, TemplatesPlaceholder } from '@/components/section-tabs';
@@ -22,7 +24,7 @@ type Section = 'chats' | 'amigos' | 'buscar' | 'entrenadores' | 'rankings';
 /** Lo que se espera desde la última tecla antes de buscar. */
 const SEARCH_WAIT_MS = 350;
 
-function SmallButton({ label, onPress, primary, disabled }: { label: string; onPress?: () => void; primary?: boolean; disabled?: boolean }) {
+function SmallButton({ label, onPress, primary, danger, disabled }: { label: string; onPress?: () => void; primary?: boolean; danger?: boolean; disabled?: boolean }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -31,10 +33,30 @@ function SmallButton({ label, onPress, primary, disabled }: { label: string; onP
       onPress={onPress}
       disabled={disabled || !onPress}
       hitSlop={6}
-      style={[styles.small, { backgroundColor: primary ? theme.primary : theme.background }, disabled && styles.faded]}>
-      <ThemedText type="small" style={{ color: primary ? theme.onPrimary : theme.text }} themeColor={onPress ? undefined : 'textSecondary'}>
+      style={[styles.small, { backgroundColor: primary ? theme.primary : danger ? theme.dangerSoft : theme.background }, disabled && styles.faded]}>
+      <ThemedText type="small" style={{ color: primary ? theme.onPrimary : danger ? theme.danger : theme.text }} themeColor={onPress ? undefined : 'textSecondary'}>
         {label}
       </ThemedText>
+    </Pressable>
+  );
+}
+
+/** Tres puntos en vertical: abre las opciones de esa persona. */
+function MoreButton({ onPress, active }: { onPress: () => void; active: boolean }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Opciones"
+      accessibilityState={{ expanded: active }}
+      onPress={onPress}
+      hitSlop={6}
+      style={[styles.more, { backgroundColor: active ? theme.primary : theme.background }]}>
+      <Svg width={20} height={20} viewBox="0 0 24 24">
+        {[5, 12, 19].map((y) => (
+          <Circle key={y} cx={12} cy={y} r={2} fill={active ? theme.light : theme.textSecondary} />
+        ))}
+      </Svg>
     </Pressable>
   );
 }
@@ -256,13 +278,11 @@ function Search() {
 function MyFriends() {
   const { overview, accept, remove, block, unblock } = useFriends();
   const [open, setOpen] = useState<string | null>(null);
-  const { busy, error, run, confirmThen } = useAction(() => setOpen(null));
+  const { busy, error, run } = useAction(() => setOpen(null));
   const router = useRouter();
 
   if (!overview) return null;
 
-  const askBlock = (user: FriendUser) =>
-    void confirmThen('Bloquear', `@${user.username} no podrá encontrarte ni enviarte solicitudes.`, 'Bloquear', () => block(user.id));
 
   return (
     <>
@@ -277,7 +297,7 @@ function MyFriends() {
           </Person>
           {/* Sin tener que aceptarle: si insiste, se le bloquea aquí mismo. */}
           <View style={styles.menu}>
-            <SmallButton label="Bloquear" disabled={busy} onPress={() => askBlock(user)} />
+            <HoldButton compact tone="danger" title="Bloquear" hint="Mantén pulsado" loading={busy} onConfirm={() => void run(() => block(user.id))} />
           </View>
         </View>
       ))}
@@ -292,18 +312,13 @@ function MyFriends() {
         <View key={user.id} style={styles.friend}>
           {/* Tocar al amigo abre el chat. */}
           <Person user={user} unread={user.unread} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: user.id } })}>
-            <SmallButton label={open === user.id ? 'Cerrar' : 'Opciones'} onPress={() => setOpen(open === user.id ? null : user.id)} />
+            <MoreButton active={open === user.id} onPress={() => setOpen(open === user.id ? null : user.id)} />
           </Person>
           {open === user.id ? (
             <View style={styles.menu}>
-              <SmallButton
-                label="Eliminar amigo"
-                disabled={busy}
-                onPress={() =>
-                  void confirmThen('Eliminar amigo', `¿Dejar de ser amigo de @${user.username}? Se borrará vuestra conversación.`, 'Eliminar', () => remove(user.id))
-                }
-              />
-              <SmallButton label="Bloquear" disabled={busy} onPress={() => askBlock(user)} />
+              {/* Sin ventana de «¿Seguro?»: hay que mantener pulsado y una barra se va llenando. */}
+              <HoldButton compact tone="danger" title="Eliminar amigo" hint="Mantén pulsado" loading={busy} onConfirm={() => void run(() => remove(user.id))} />
+              <HoldButton compact tone="danger" title="Bloquear" hint="Mantén pulsado" loading={busy} onConfirm={() => void run(() => block(user.id))} />
             </View>
           ) : null}
         </View>
@@ -409,7 +424,8 @@ const styles = StyleSheet.create({
   unread: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: Spacing.one },
   friend: { gap: Spacing.one },
-  menu: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two },
+  menu: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two, paddingTop: Spacing.one },
   small: { borderRadius: Radius.pill, paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three },
+  more: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   faded: { opacity: 0.55 },
 });
