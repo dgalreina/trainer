@@ -151,7 +151,7 @@ export class FriendsService {
         const me = await this.profiles.findOne({ userId });
         void this.push.notify(
           other.userId,
-          { body: `@${me ? shownName(me) : ""} quiere ser tu amigo`, path: "/amigos", tag: `request-${me?.id}` },
+          { title: "Solicitud de amistad", body: `@${me ? shownName(me) : ""} quiere ser tu amigo`, path: "/amigos", tag: `request-${me?.id}` },
           REQUEST_PUSH_EVERY_MS,
         );
       } catch (error) {
@@ -185,7 +185,7 @@ export class FriendsService {
     try {
       const me = await this.profiles.findOne({ userId: by });
       if (!me) return;
-      await this.push.notify(to, { body: `@${shownName(me)} ha aceptado tu solicitud`, path: "/amigos", tag: `accepted-${me.id}` }, REQUEST_PUSH_EVERY_MS);
+      await this.push.notify(to, { title: "Solicitud aceptada", body: `@${shownName(me)} ha aceptado tu solicitud`, path: "/amigos", tag: `accepted-${me.id}` }, REQUEST_PUSH_EVERY_MS);
     } catch {
       // Un aviso que falla no debe estropear la aceptación.
     }
@@ -275,7 +275,7 @@ export class FriendsService {
     if (!link || (seen && new Date(seen) >= sentAt)) return;
     const me = await this.profiles.findOne({ userId: from });
     if (!me) return;
-    await this.push.notify(to, { body: `@${shownName(me)} te ha escrito`, path: `/chat/${me.id}`, tag: `chat-${me.id}` }, MESSAGE_PUSH_EVERY_MS);
+    await this.push.notify(to, { title: "Mensaje nuevo", body: `@${shownName(me)} te ha escrito`, path: `/chat/${me.id}`, tag: `chat-${me.id}` }, MESSAGE_PUSH_EVERY_MS);
   }
 
   private otherOf(pair: string, userId: string): string {

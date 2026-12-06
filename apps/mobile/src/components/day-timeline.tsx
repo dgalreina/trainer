@@ -18,7 +18,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Vibration,
   View,
   type GestureResponderEvent,
   type LayoutChangeEvent,
@@ -33,6 +32,7 @@ import { EnergyLabels, ScrubReadout, type ReadoutMeal } from '@/components/energ
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { buzz } from '@/lib/haptics';
 import { addDays, formatLongDay, formatShortDay, formatTime, isoOf, parseISO, startOfDay } from '@/lib/dates';
 import type { DayEvent } from '@/lib/week-events';
 
@@ -253,7 +253,7 @@ function SlotsLayer({
         if (!latest.current.onScrub) return;
         holdTimer.current = setTimeout(() => {
           armed.current = true;
-          Vibration.vibrate(15);
+          buzz(15);
           latest.current.onScrub?.(startY.current);
         }, LONG_PRESS_MS);
       },
@@ -800,7 +800,7 @@ function EventCircle({
           clearHold();
           holdTimer.current = setTimeout(() => {
             armed.current = true;
-            Vibration.vibrate(15);
+            buzz(15);
             scrolledRef.current = 0;
             setScrolled(0);
             setDragDy(0);
@@ -860,7 +860,7 @@ function EventCircle({
     }
     if (targetDay !== lastTarget.current) {
       lastTarget.current = targetDay;
-      Vibration.vibrate(10);
+      buzz(10);
     }
   }, [dragging, targetDay, day]);
 

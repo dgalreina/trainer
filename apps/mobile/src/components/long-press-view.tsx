@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Vibration, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
+
+import { buzz } from '@/lib/haptics';
 
 /** Cuánto hay que mantener el dedo (ms) y cuánto se puede mover (px) antes de que deje de contar como pulsación larga. */
 const LONG_PRESS_MS = 350;
@@ -49,7 +51,7 @@ export function LongPressView({
         timer.current = setTimeout(() => {
           timer.current = null;
           fired.current = true;
-          Vibration.vibrate(20);
+          buzz(20);
           latest.current();
         }, LONG_PRESS_MS);
       }}

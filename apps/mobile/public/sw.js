@@ -10,7 +10,7 @@ self.addEventListener('push', (event) => {
     // Un aviso ilegible se enseña igual: iOS quita el permiso si llega uno y no se muestra nada.
   }
   event.waitUntil(
-    self.registration.showNotification('Élite Trainer', {
+    self.registration.showNotification(data.title || 'Élite Trainer', {
       body: data.body || 'Tienes algo nuevo',
       icon: 'icon-192.png',
       tag: data.tag,

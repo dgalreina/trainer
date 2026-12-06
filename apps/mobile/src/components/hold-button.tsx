@@ -5,7 +5,6 @@ import {
   Easing,
   Pressable,
   StyleSheet,
-  Vibration,
   View,
   type GestureResponderEvent,
 } from 'react-native';
@@ -13,6 +12,7 @@ import {
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { buzz } from '@/lib/haptics';
 
 /** Cuánto hay que mantener pulsado (ms). */
 const HOLD_MS = 2000;
@@ -85,7 +85,7 @@ export function HoldButton({
         if (!finished || !holding.current) return;
         holding.current = false;
         // Solo vibra en Android: Safari no lo permite (en la app nativa irá con expo-haptics).
-        Vibration.vibrate(30);
+        buzz(30);
         progress.setValue(0);
         onConfirm();
       },

@@ -86,7 +86,7 @@ export class PhotosService {
   private async notifyAdmins(): Promise<void> {
     try {
       for (const id of await this.adminIds()) {
-        await this.push.notify(id, { body: "Hay una foto de perfil por validar", path: "/yo", tag: "photo-pending" }, ADMIN_PUSH_EVERY_MS);
+        await this.push.notify(id, { title: "Foto de perfil", body: "Hay una foto por validar", path: "/yo", tag: "photo-pending" }, ADMIN_PUSH_EVERY_MS);
       }
     } catch {
       // Un aviso que falla no debe estropear la subida.
@@ -125,13 +125,13 @@ export class PhotosService {
     const before = await this.decide(id, key, { $set: { approvedKey: key, rejected: false }, $unset: { pendingKey: 1, pendingAt: 1 } });
     // Primero se cambia en la base de datos y después se borra la anterior: si algo falla, no queda una clave rota.
     if (before.approvedKey) await this.storage.remove(before.approvedKey).catch(() => undefined);
-    void this.tell(before.userId, "Tu foto de perfil ha sido aprobada");
+    void this.tell(before.userId, "Tu foto ha sido aprobada");
   }
 
   async reject(id: string, key: string): Promise<void> {
     const before = await this.decide(id, key, { $set: { rejected: true }, $unset: { pendingKey: 1, pendingAt: 1 } });
     await this.storage.remove(key).catch(() => undefined);
-    void this.tell(before.userId, "Tu foto de perfil no ha sido aprobada. Prueba con otra");
+    void this.tell(before.userId, "Tu foto no ha sido aprobada. Prueba con otra");
   }
 
   /** Un solo cambio, condicionado a que la foto pendiente siga siendo la que se revisó. */
@@ -143,7 +143,7 @@ export class PhotosService {
 
   private async tell(userId: string, body: string): Promise<void> {
     try {
-      await this.push.notify(userId, { body, path: "/yo", tag: "photo-review" }, 0);
+      await this.push.notify(userId, { title: "Foto de perfil", body, path: "/yo", tag: "photo-review" }, 0);
     } catch {
       // Un aviso que falla no debe estropear la revisión.
     }
