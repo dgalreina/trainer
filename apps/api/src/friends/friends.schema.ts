@@ -11,7 +11,7 @@ export class SocialProfileDoc {
   @Prop({ type: String, required: true, unique: true })
   username!: string;
 
-  /** La última vez que miró los entrenamientos compartidos por sus amigos (para el aviso de novedades). */
+  /** La última vez que miró lo compartido por sus amigos (entrenamientos y dietas), para el aviso de novedades. */
   @Prop({ type: Date })
   trainingsSeenAt?: Date;
 

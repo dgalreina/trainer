@@ -37,6 +37,7 @@ function toDiet(doc: DietDocument): Diet {
     startDate: doc.startDate,
     // Las comidas salen ordenadas por hora.
     meals: doc.meals.map(toMeal).sort(byTime),
+    shared: doc.shared ?? false,
   };
 }
 
@@ -73,6 +74,11 @@ export class DietsService {
     if (dto.name !== undefined) doc.name = dto.name;
     if (dto.goal !== undefined) doc.goal = dto.goal;
     if (dto.startDate !== undefined) doc.startDate = dto.startDate;
+    if (dto.shared !== undefined && dto.shared !== doc.shared) {
+      doc.shared = dto.shared;
+      // Volver a compartirla cuenta como novedad para los amigos.
+      if (dto.shared) doc.sharedAt = new Date();
+    }
     return toDiet(await doc.save());
   }
 

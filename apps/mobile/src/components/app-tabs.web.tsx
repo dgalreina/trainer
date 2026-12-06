@@ -41,7 +41,7 @@ function TabBar() {
   const theme = useTheme();
   // Un punto en Amigos cuando alguien espera respuesta: una solicitud o un mensaje sin leer.
   const { overview } = useFriends();
-  const pending = (overview?.incoming.length ?? 0) > 0 || (overview?.newTrainings ?? 0) > 0 || Boolean(overview?.friends.some((f) => f.unread > 0));
+  const pending = (overview?.incoming.length ?? 0) > 0 || (overview?.newShared ?? 0) > 0 || Boolean(overview?.friends.some((f) => f.unread > 0));
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const active = tabIndexFromPath(pathname);

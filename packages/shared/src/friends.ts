@@ -49,8 +49,8 @@ export interface FriendsOverview {
   /** Las que ha enviado y no le han contestado. */
   outgoing: FriendUser[];
   blocked: FriendUser[];
-  /** Entrenamientos que los amigos han compartido desde la última vez que se miró la pestaña (para el punto de aviso). */
-  newTrainings?: number;
+  /** Entrenamientos y dietas que los amigos han compartido desde la última vez que se miró la pestaña (para el punto de aviso). */
+  newShared?: number;
 }
 
 /** Personas cerca: solo se ve quien ha activado su ubicación, dentro de este radio. */
@@ -96,6 +96,35 @@ export interface SharedTrainingView {
       restSeconds?: number;
       notes?: string;
     }[];
+  }[];
+}
+
+/** Una dieta compartida por un amigo, en la lista: se elige por sus calorías. */
+export interface SharedDietSummary {
+  id: string;
+  owner: FriendUser;
+  name: string;
+  /** Totales de un día de la dieta, calculados con los alimentos (no son un objetivo de nadie). */
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  meals: number;
+  isNew: boolean;
+}
+
+/** Una dieta compartida, entera: comidas con sus alimentos, los gramos y lo que aporta cada cosa. */
+export interface SharedDietView {
+  id: string;
+  owner: FriendUser;
+  name: string;
+  goal: string;
+  totals: { kcal: number; protein: number; carbs: number; fat: number };
+  meals: {
+    name: string;
+    time: string;
+    kcal: number;
+    items: { name: string; grams: number; kcal: number }[];
   }[];
 }
 

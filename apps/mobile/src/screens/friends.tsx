@@ -1,8 +1,8 @@
-import { NEARBY_RADIUS_KM, USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser, type NearbyOverview, type SharedTrainingSummary } from '@trainer/shared';
+import { NEARBY_RADIUS_KM, USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser, type NearbyOverview, type SharedDietSummary, type SharedTrainingSummary } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Avatar } from '@/components/avatar';
 import { Card } from '@/components/card';
@@ -20,8 +20,9 @@ import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { useFriends } from '@/lib/friends';
 import { getPosition, locationSupported } from '@/lib/location';
+import { getItem, setItem } from '@/lib/storage';
 
-type Section = 'chats' | 'amigos' | 'entrenos' | 'rankings';
+type Section = 'chats' | 'amigos' | 'compartido' | 'rankings';
 
 /** Lo que se espera desde la última tecla antes de buscar. */
 const SEARCH_WAIT_MS = 350;
@@ -204,23 +205,66 @@ function Chats() {
   );
 }
 
-/** Los entrenamientos que comparten mis amigos: una tarjeta por cada uno, para verlo entero y guardarlo. */
-function SharedTrainings() {
+const OPEN_KEY = 'trainer.shared.open';
+const kcal = (n: number) => n.toLocaleString('es-ES');
+
+/** Un apartado que se abre y se cierra, con su cuenta y una flecha. */
+function Collapsible({ title, count, open, onToggle, children }: { title: string; count: number | null; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.collapsible}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${title}${count !== null ? ` (${count})` : ''}`} onPress={onToggle} style={styles.collapsibleHead}>
+        <ThemedText type="smallBold" themeColor="textSecondary" style={styles.collapsibleTitle}>
+          {title}
+          {count !== null ? `  ${count}` : ''}
+        </ThemedText>
+        <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
+          <Path d="M9 5l7 7-7 7" stroke={theme.textSecondary} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </Pressable>
+      {open ? children : null}
+    </View>
+  );
+}
+
+/**
+ * Lo que comparten mis amigos: entrenamientos (siempre abierto por defecto) y dietas, uno encima de otro, cada uno en su
+ * desplegable con la cuenta. Se recuerda cómo se dejó cada uno. Tocar una tarjeta la abre entera y se puede guardar.
+ */
+function SharedSection() {
   const router = useRouter();
   const theme = useTheme();
   const { reload } = useFriends();
-  const [list, setList] = useState<SharedTrainingSummary[] | null>(null);
+  const [trainings, setTrainings] = useState<SharedTrainingSummary[] | null>(null);
+  const [diets, setDiets] = useState<SharedDietSummary[] | null>(null);
   const [error, setError] = useState(false);
+  const [open, setOpen] = useState({ trainings: true, diets: false });
+
+  useEffect(() => {
+    void getItem(OPEN_KEY).then((saved) => {
+      try {
+        if (saved) setOpen((current) => ({ ...current, ...JSON.parse(saved) }));
+      } catch {
+        // Sin lo guardado, los valores por defecto.
+      }
+    });
+  }, []);
+  const toggle = (key: 'trainings' | 'diets') =>
+    setOpen((current) => {
+      const next = { ...current, [key]: !current[key] };
+      void setItem(OPEN_KEY, JSON.stringify(next));
+      return next;
+    });
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .get<SharedTrainingSummary[]>('/shared-trainings')
-      .then(async (next) => {
+    Promise.all([api.get<SharedTrainingSummary[]>('/shared-trainings'), api.get<SharedDietSummary[]>('/shared-diets')])
+      .then(async ([t, d]) => {
         if (cancelled) return;
-        setList(next);
+        setTrainings(t);
+        setDiets(d);
         // Al abrir la pestaña, lo que había deja de ser novedad (y se quita el punto de la barra).
-        if (next.some((t) => t.isNew)) {
+        if (t.some((x) => x.isNew) || d.some((x) => x.isNew)) {
           await api.post('/shared-trainings/seen', {}).catch(() => {});
           void reload();
         }
@@ -231,7 +275,7 @@ function SharedTrainings() {
     };
   }, [reload]);
 
-  if (!list) {
+  if (!trainings || !diets) {
     return error ? (
       <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
         No se han podido cargar.
@@ -240,37 +284,64 @@ function SharedTrainings() {
       <ActivityIndicator color={theme.primary} />
     );
   }
-  if (list.length === 0) {
-    return (
-      <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-        Aún no hay entrenamientos compartidos. Cuando un amigo comparta uno, saldrá aquí. Tú puedes compartir los tuyos desde cada entrenamiento.
+
+  const newBadge = (
+    <View style={[styles.unread, { backgroundColor: theme.primary }]}>
+      <ThemedText type="small" style={{ color: theme.onPrimary }}>
+        Nuevo
       </ThemedText>
-    );
-  }
+    </View>
+  );
+
   return (
     <>
-      {list.map((t) => (
-        <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`Entrenamiento ${t.name} de ${t.owner.username}`} onPress={() => router.push({ pathname: '/entrenamiento-amigo/[id]', params: { id: t.id } })}>
-          <Card style={styles.person}>
-            <Avatar name={t.owner.username} photoUrl={t.owner.photoUrl} />
-            <View style={styles.chatText}>
-              <ThemedText type="smallBold" numberOfLines={1}>
-                {t.name}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                @{t.owner.username} · {t.routines} {t.routines === 1 ? 'rutina' : 'rutinas'} · {t.durationWeeks} sem.
-              </ThemedText>
-            </View>
-            {t.isNew ? (
-              <View style={[styles.unread, { backgroundColor: theme.primary }]}>
-                <ThemedText type="small" style={{ color: theme.onPrimary }}>
-                  Nuevo
+      <Collapsible title="Entrenamientos" count={trainings.length} open={open.trainings} onToggle={() => toggle('trainings')}>
+        {trainings.length === 0 ? (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+            Aún no hay entrenamientos compartidos. Tú puedes compartir los tuyos desde cada entrenamiento.
+          </ThemedText>
+        ) : null}
+        {trainings.map((t) => (
+          <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`Entrenamiento ${t.name} de ${t.owner.username}`} onPress={() => router.push({ pathname: '/entrenamiento-amigo/[id]', params: { id: t.id } })}>
+            <Card style={styles.person}>
+              <Avatar name={t.owner.username} photoUrl={t.owner.photoUrl} />
+              <View style={styles.chatText}>
+                <ThemedText type="smallBold" numberOfLines={1}>
+                  {t.name}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                  @{t.owner.username} · {t.routines} {t.routines === 1 ? 'rutina' : 'rutinas'} · {t.durationWeeks} sem.
                 </ThemedText>
               </View>
-            ) : null}
-          </Card>
-        </Pressable>
-      ))}
+              {t.isNew ? newBadge : null}
+            </Card>
+          </Pressable>
+        ))}
+      </Collapsible>
+
+      <Collapsible title="Dietas" count={diets.length} open={open.diets} onToggle={() => toggle('diets')}>
+        {diets.length === 0 ? (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+            Aún no hay dietas compartidas. Tú puedes compartir las tuyas desde cada dieta.
+          </ThemedText>
+        ) : null}
+        {diets.map((d) => (
+          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`Dieta ${d.name} de ${d.owner.username}`} onPress={() => router.push({ pathname: '/dieta-amiga/[id]', params: { id: d.id } })}>
+            <Card style={styles.person}>
+              <Avatar name={d.owner.username} photoUrl={d.owner.photoUrl} />
+              <View style={styles.chatText}>
+                <ThemedText type="smallBold" numberOfLines={1}>
+                  {d.name}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                  @{d.owner.username} · {kcal(d.kcal)} kcal · {d.meals} {d.meals === 1 ? 'comida' : 'comidas'}
+                </ThemedText>
+              </View>
+              {d.isNew ? newBadge : null}
+            </Card>
+          </Pressable>
+        ))}
+      </Collapsible>
     </>
   );
 }
@@ -549,7 +620,7 @@ export function FriendsScreen() {
             options={[
               { key: 'chats', label: 'Chats' },
               { key: 'amigos', label: 'Mis amigos' },
-              { key: 'entrenos', label: 'Entrenamientos' },
+              { key: 'compartido', label: 'Compartido' },
               { key: 'rankings', label: 'Rankings' },
             ]}
             value={section}
@@ -589,8 +660,8 @@ export function FriendsScreen() {
           <Search />
           <MyFriends />
         </>
-      ) : section === 'entrenos' ? (
-        <SharedTrainings />
+      ) : section === 'compartido' ? (
+        <SharedSection />
       ) : (
         <TemplatesPlaceholder text="Muy pronto: rankings entre tus amigos, con tus marcas frente a las suyas." />
       )}
@@ -609,6 +680,9 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1 },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   nearby: { gap: Spacing.two },
+  collapsible: { gap: Spacing.two },
+  collapsibleHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: Spacing.one },
+  collapsibleTitle: { flex: 1 },
   chatText: { flex: 1, gap: 2 },
   chatMeta: { alignItems: 'flex-end', gap: 4 },
   unread: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },

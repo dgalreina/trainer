@@ -2,6 +2,9 @@ import { Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { ExerciseDoc, ExerciseSchema } from "../exercises/exercise.schema.js";
 import { ExercisesModule } from "../exercises/exercises.module.js";
+import { DietDoc, DietSchema } from "../diets/diet.schema.js";
+import { DietsModule } from "../diets/diets.module.js";
+import { FoodDoc, FoodSchema } from "../foods/food.schema.js";
 import { PhotosModule } from "../photos/photos.module.js";
 import { TrainingDoc, TrainingSchema } from "../trainings/training.schema.js";
 import { TrainingsModule } from "../trainings/trainings.module.js";
@@ -22,6 +25,8 @@ import {
 import { FriendReportsService } from "./friend-reports.service.js";
 import { FriendsService } from "./friends.service.js";
 import { NearbyService } from "./nearby.service.js";
+import { SharedDietsController } from "./shared-diets.controller.js";
+import { SharedDietsService } from "./shared-diets.service.js";
 import { SharedTrainingsController } from "./shared-trainings.controller.js";
 import { SharedTrainingsService } from "./shared-trainings.service.js";
 
@@ -30,6 +35,7 @@ import { SharedTrainingsService } from "./shared-trainings.service.js";
     PushModule,
     PhotosModule,
     TrainingsModule,
+    DietsModule,
     ExercisesModule,
     MongooseModule.forFeature([
       { name: SocialProfileDoc.name, schema: SocialProfileSchema },
@@ -39,10 +45,12 @@ import { SharedTrainingsService } from "./shared-trainings.service.js";
       { name: FriendReportDoc.name, schema: FriendReportSchema },
       { name: TrainingDoc.name, schema: TrainingSchema },
       { name: ExerciseDoc.name, schema: ExerciseSchema },
+      { name: DietDoc.name, schema: DietSchema },
+      { name: FoodDoc.name, schema: FoodSchema },
     ]),
   ],
-  controllers: [FriendsController, SharedTrainingsController],
-  providers: [FriendsService, NearbyService, FriendReportsService, SharedTrainingsService],
+  controllers: [FriendsController, SharedTrainingsController, SharedDietsController],
+  providers: [FriendsService, NearbyService, FriendReportsService, SharedTrainingsService, SharedDietsService],
   exports: [FriendReportsService],
 })
 export class FriendsModule {}

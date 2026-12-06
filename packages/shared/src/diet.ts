@@ -50,6 +50,8 @@ export const dietSchema = z.object({
   userId: z.string(),
   ...dietFields,
   meals: z.array(mealSchema),
+  /** Compartida con los amigos: ven las comidas con sus alimentos y gramos y pueden guardar una copia. */
+  shared: z.boolean().optional(),
 });
 export type Diet = z.infer<typeof dietSchema>;
 
@@ -57,7 +59,7 @@ export type Diet = z.infer<typeof dietSchema>;
 export const createDietSchema = z.object(dietFields);
 export type CreateDiet = z.input<typeof createDietSchema>;
 
-export const updateDietSchema = z.object(dietFields).partial();
+export const updateDietSchema = z.object(dietFields).partial().extend({ shared: z.boolean().optional() });
 export type UpdateDiet = z.input<typeof updateDietSchema>;
 
 // ---------------------------------------------------------------------------------------------

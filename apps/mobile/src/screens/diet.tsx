@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { Button, ErrorText } from '@/components/form';
 import { Screen } from '@/components/screen';
 import { SectionTabs, TemplatesPlaceholder } from '@/components/section-tabs';
+import { TabIcon } from '@/components/tab-icon';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -64,6 +65,13 @@ export function DietScreen() {
                   <ThemedText type="smallBold" style={styles.name}>
                     {diet.name}
                   </ThemedText>
+                  <View style={styles.right}>
+                  {/* Dos personitas: la tienen compartida tus amigos. */}
+                  {diet.shared ? (
+                    <View accessible accessibilityLabel="Compartida con tus amigos">
+                      <TabIcon name="amigos" size={21} color={theme.textSecondary} />
+                    </View>
+                  ) : null}
                   {/* El punto marca la dieta que se sigue desde hoy (sin fin); pulsarlo otra vez la quita. */}
                   <Pressable
                     accessibilityRole="radio"
@@ -77,6 +85,7 @@ export function DietScreen() {
                     style={styles.dotHit}>
                     <View style={[styles.dot, { borderColor: theme.primaryText }, isActive && { backgroundColor: theme.primary }]} />
                   </Pressable>
+                  </View>
                 </View>
                 <ThemedText type="small" themeColor="textSecondary">
                   {diet.meals.length}{' '}
@@ -107,6 +116,7 @@ const styles = StyleSheet.create({
   card: { gap: Spacing.one },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   name: { flex: 1 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   dotHit: { padding: Spacing.one },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2 },
 });

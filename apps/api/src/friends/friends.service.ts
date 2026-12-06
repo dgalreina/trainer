@@ -11,6 +11,7 @@ import {
 } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
 import { PhotosService } from "../photos/photos.service.js";
+import { SharedDietsService } from "./shared-diets.service.js";
 import { SharedTrainingsService } from "./shared-trainings.service.js";
 import { PushService } from "../push/push.service.js";
 import {
@@ -60,6 +61,7 @@ export class FriendsService {
     private readonly push: PushService,
     private readonly photos: PhotosService,
     private readonly sharedTrainings: SharedTrainingsService,
+    private readonly sharedDiets: SharedDietsService,
   ) {}
 
 
@@ -71,7 +73,7 @@ export class FriendsService {
     // La foto solo la ven los amigos (y ya aprobada).
     const friendIds = links.filter((l) => l.status === "accepted").map(other);
     const photoUrls = await this.photos.approvedUrls(friendIds);
-    const result: FriendsOverview = { username: mine ? shownName(mine) : null, friends: [], incoming: [], outgoing: [], blocked: [], newTrainings: await this.sharedTrainings.countNew(userId, friendIds, mine?.trainingsSeenAt) };
+    const result: FriendsOverview = { username: mine ? shownName(mine) : null, friends: [], incoming: [], outgoing: [], blocked: [], newShared: (await this.sharedTrainings.countNew(userId, friendIds, mine?.trainingsSeenAt)) + (await this.sharedDiets.countNew(friendIds, mine?.trainingsSeenAt)) };
     for (const link of links) {
       const person = byUser.get(other(link));
       if (!person) continue;

@@ -8,6 +8,7 @@ import { DateField } from '@/components/date-field';
 import { Button, ErrorText, Field, LinkButton } from '@/components/form';
 import { MealCard } from '@/components/meal-card';
 import { Screen } from '@/components/screen';
+import { ShareCard } from '@/components/share-card';
 import { ThemedText } from '@/components/themed-text';
 import { TimeField } from '@/components/time-field';
 import { Spacing } from '@/constants/theme';
@@ -34,6 +35,7 @@ export function DietEditorScreen() {
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState(todayISO());
   const [saving, setSaving] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [addingMeal, setAddingMeal] = useState(false);
@@ -80,6 +82,19 @@ export function DietEditorScreen() {
       setError(err instanceof Error ? err.message : 'No se ha podido guardar');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function onShare(shared: boolean) {
+    if (!existing) return;
+    setSharing(true);
+    setError(null);
+    try {
+      await update(existing.id, { shared });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se ha podido cambiar');
+    } finally {
+      setSharing(false);
     }
   }
 
@@ -196,6 +211,12 @@ export function DietEditorScreen() {
             </ThemedText>
           </Card>
 
+          <ShareCard
+            shared={Boolean(existing.shared)}
+            sharing={sharing}
+            onToggle={(next) => void onShare(next)}
+            seen="el nombre, las comidas con sus alimentos y gramos y las calorías del día"
+          />
           <Button variant="danger" title="Borrar dieta" onPress={onDelete} />
         </>
       )}
