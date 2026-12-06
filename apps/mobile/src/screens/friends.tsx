@@ -455,9 +455,6 @@ function Rankings() {
       <Collapsible title="Constancia (30 días)" count={view.consistency.length} open={Boolean(open.constancia)} onToggle={() => toggleOpen('constancia')}>
         {rows(view.consistency, (n) => `${n} ${n === 1 ? 'día' : 'días'}`)}
       </Collapsible>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-        La fuerza es tu mejor serie de siempre, con repeticiones, de tus entrenos guardados, solo en el ejercicio principal con barra.
-      </ThemedText>
       <ErrorText message={error} />
       <Button title="Dejar de aparecer en los rankings" variant="secondary" onPress={() => void toggle(false)} loading={busy} />
     </>

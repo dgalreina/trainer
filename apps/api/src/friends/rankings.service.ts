@@ -56,7 +56,9 @@ export class RankingsService {
     const people = await this.profiles.find({ userId: { $in: [userId, ...friendIds] }, rankings: true });
     const participants = new Map(people.map((p) => [p.userId, p]));
     const photos = await this.photos.approvedUrls([...participants.keys()]);
-    const userOf = (p: SocialProfileDoc & { id: string }): FriendUser => ({ id: p.id, username: p.display ?? p.username, photoUrl: p.userId === userId ? null : (photos.get(p.userId) ?? null) });
+    // La mía: la aprobada o, si aún espera revisión, la que acabo de subir (solo yo la veo así).
+    const my = await this.photos.mine(userId);
+    const userOf = (p: SocialProfileDoc & { id: string }): FriendUser => ({ id: p.id, username: p.display ?? p.username, photoUrl: p.userId === userId ? (my.approvedUrl ?? my.pendingUrl) : (photos.get(p.userId) ?? null) });
     const members = [...participants.keys()];
     const liftIds = await this.ids();
     const since = period === "90d" ? new Date(Date.now() - 90 * DAY_MS) : null;
