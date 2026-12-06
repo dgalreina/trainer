@@ -50,9 +50,10 @@ export interface FriendsOverview {
 }
 
 /** Personas cerca: solo se ve quien ha activado su ubicación, dentro de este radio. */
-export const NEARBY_RADIUS_KM = 5;
+// TEMPORAL (2026-12-06): 3000 km para poder probarlo con poca gente; la idea es 5.
+export const NEARBY_RADIUS_KM = 3000;
 /** La cercanía se enseña por tramos («menos de 2 km»), nunca en metros: con la distancia exacta se puede localizar a alguien. */
-export const NEARBY_BUCKETS_KM = [1, 2, 5] as const;
+export const NEARBY_BUCKETS_KM = [1, 2, 5, 25, 100, 500, 3000] as const;
 /** Quien lleva más de esto sin abrir la app deja de salir (y su posición se borra). */
 export const NEARBY_EXPIRE_DAYS = 7;
 

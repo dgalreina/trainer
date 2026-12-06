@@ -65,10 +65,6 @@ export class FriendshipDoc {
   @Prop({ type: [String], default: [] })
   blockedBy!: string[];
 
-  /** Si eran amigos cuando se bloqueó: al quitar el último bloqueo vuelven a serlo (con su conversación). */
-  @Prop({ type: String, enum: ["accepted"] })
-  statusBefore?: "accepted";
-
   /** Hasta cuándo ha leído cada uno el chat (userId → fecha del último mensaje visto). */
   @Prop({ type: Object, default: {} })
   readAt?: Record<string, Date>;

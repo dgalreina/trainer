@@ -35,12 +35,12 @@ export function PushCard({ always }: { always?: boolean }) {
       <ThemedText type="smallBold">Avisos</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {state === 'on'
-          ? 'Activados: te avisamos cuando te escriban o te pidan amistad.'
+          ? 'Activados: te avisamos cuando te escriban, te pidan amistad o te la acepten.'
           : state === 'needs-install'
             ? 'Para recibirlos, añade la app a tu pantalla de inicio (Compartir > Añadir a pantalla de inicio) y ábrela desde su icono.'
             : state === 'denied'
               ? 'Están bloqueados. Actívalos en los ajustes de notificaciones del móvil.'
-              : 'Actívalos para enterarte cuando te escriban o te pidan amistad.'}
+              : 'Actívalos para enterarte cuando te escriban, te pidan amistad o te la acepten.'}
       </ThemedText>
       <ErrorText message={error} />
       {state === 'off' ? <Button title="Activar avisos" loading={busy} onPress={() => void run(enablePush)} /> : null}
