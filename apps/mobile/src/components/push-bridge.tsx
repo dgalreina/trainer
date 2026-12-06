@@ -2,6 +2,7 @@ import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
+import { useCoach } from '@/lib/coach';
 import { refreshPush } from '@/lib/push';
 
 /**
@@ -10,14 +11,24 @@ import { refreshPush } from '@/lib/push';
  */
 export function PushBridge() {
   const router = useRouter();
+  const { setOpen } = useCoach();
   const pathname = usePathname();
   const current = useRef(pathname);
   current.current = pathname;
   useEffect(() => {
     void refreshPush();
+    // Se abrió la app desde un aviso del entrenador: se abre su chat y se limpia la dirección.
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('coach') === '1') {
+      window.history.replaceState(null, '', window.location.pathname);
+      setOpen(true);
+    }
     if (Platform.OS !== 'web' || !('serviceWorker' in navigator)) return;
     const onMessage = (event: MessageEvent<{ type?: string; path?: string }>) => {
       const path = event.data?.type === 'open' ? event.data.path : undefined;
+      if (path === '/?coach=1') {
+        setOpen(true);
+        return;
+      }
       if (path !== '/amigos' && !path?.startsWith('/chat/')) return;
       if (path === current.current) return;
       // Desde otro chat se sustituye: si se apilara, el de debajo seguiría abierto por detrás.
@@ -26,6 +37,6 @@ export function PushBridge() {
     };
     navigator.serviceWorker.addEventListener('message', onMessage);
     return () => navigator.serviceWorker.removeEventListener('message', onMessage);
-  }, [router]);
+  }, [router, setOpen]);
   return null;
 }

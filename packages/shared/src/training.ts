@@ -114,6 +114,8 @@ export const userSettingsSchema = z.object({
   onboardedAt: z.iso.datetime({ offset: true }).nullable(),
   /** El entrenador ya se presentó (solo lo cambia el servidor). */
   coachWelcomed: z.boolean(),
+  /** Si el entrenador puede escribirle por su cuenta (un aviso antes de entrenar). Por defecto sí. */
+  coachNudges: z.boolean(),
   /** Mini ayudas de pantalla que quedan por enseñar. Solo se llenan al entrar un usuario nuevo en la bienvenida. */
   pendingTips: z.array(z.enum(SCREEN_TIPS)),
 });
@@ -129,6 +131,7 @@ export const updateUserSettingsSchema = z.object({
   /** Gasto diario extra (kcal) que se suma al basal en las gráficas; null lo quita. */
   extraBurnKcal: z.number().int().min(0).max(3000).nullable().optional(),
   extraBurnAuto: z.boolean().optional(),
+  coachNudges: z.boolean().optional(),
   onboardedAt: z.iso.datetime({ offset: true }).optional(),
   pendingTips: z.array(z.enum(SCREEN_TIPS)).max(SCREEN_TIPS.length).optional(),
 });

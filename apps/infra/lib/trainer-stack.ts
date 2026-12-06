@@ -124,6 +124,8 @@ export class TrainerStack extends Stack {
         VOICE_MONTHLY_CHAR_CAP: "3900000",
         VAPID_PUBLIC_KEY: props.vapidPublicKey,
         PHOTOS_BUCKET: photos.bucketName,
+        // Solo este servidor escribe los mensajes del entrenador antes de entrenar (no uno local contra la misma base de datos).
+        COACH_NUDGES: "on",
       },
       // La contraseña de Mongo y la clave de Anthropic llegan como variables desde SSM, no escritas en la plantilla.
       secrets: {

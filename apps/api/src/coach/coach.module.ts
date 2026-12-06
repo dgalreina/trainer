@@ -28,6 +28,9 @@ import { TrainingTranslator } from "./proposals/training-translator.js";
 import { CoachToolsService } from "./tools/coach-tools.service.js";
 import { VoiceUsageDoc, VoiceUsageSchema } from "./voice/voice-usage.schema.js";
 import { VoiceService } from "./voice/voice.service.js";
+import { CoachNudgeService } from "./nudge/coach-nudge.service.js";
+import { PushModule } from "../push/push.module.js";
+import { PushSubscriptionDoc, PushSubscriptionSchema } from "../push/push-subscription.schema.js";
 import { CoachLogService } from "./log/coach-log.service.js";
 import { CoachController } from "./coach.controller.js";
 import { CoachService } from "./coach.service.js";
@@ -42,8 +45,10 @@ import { CoachService } from "./coach.service.js";
       { name: AppSuggestionDoc.name, schema: AppSuggestionSchema },
       { name: CoachReviewDoc.name, schema: CoachReviewSchema },
       { name: VoiceUsageDoc.name, schema: VoiceUsageSchema },
+      { name: PushSubscriptionDoc.name, schema: PushSubscriptionSchema },
     ]),
     DietsModule,
+    PushModule,
     ExercisesModule,
     FoodsModule,
     MealLogsModule,
@@ -61,6 +66,7 @@ import { CoachService } from "./coach.service.js";
     CoachConversationService,
     CoachJobsService,
     CoachLogService,
+    CoachNudgeService,
     CoachProposalsService,
     CoachReviewService,
     CoachToolsService,

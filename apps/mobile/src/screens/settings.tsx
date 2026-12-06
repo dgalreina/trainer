@@ -32,7 +32,7 @@ export function SettingsScreen() {
   const theme = useTheme();
   const { overview, setReceipts, setPushContent } = useFriends();
   const { messages, clearConversation } = useCoach();
-  const { showTips } = useSettings();
+  const { showTips, settings, setCoachNudges } = useSettings();
   const { forceLight, setForceLight } = useThemePreference();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/yo'));
   const named = Boolean(overview?.username);
@@ -112,6 +112,26 @@ export function SettingsScreen() {
       ) : null}
 
       <Group title="Entrenador" />
+      <Card>
+        <View style={styles.row}>
+          <View style={styles.rowText}>
+            <ThemedText type="smallBold">Mensajes del entrenador</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {settings.coachNudges
+                ? 'Encendidos: un rato antes de tu hora habitual de entrenar, el entrenador te escribe un mensaje de ánimo (como mucho uno al día). Hace falta tener los avisos activados.'
+                : 'Apagados: el entrenador solo habla cuando tú le escribes.'}
+            </ThemedText>
+          </View>
+          <Switch
+            accessibilityLabel="Mensajes del entrenador"
+            value={settings.coachNudges}
+            onValueChange={(on) => void setCoachNudges(on).catch(() => {})}
+            trackColor={{ false: theme.backgroundSelected, true: theme.primary }}
+            thumbColor="#FFFFFF"
+            {...({ activeThumbColor: '#FFFFFF' } as object)}
+          />
+        </View>
+      </Card>
       {messages.length > 0 ? (
         <HoldButton
           tone="danger"

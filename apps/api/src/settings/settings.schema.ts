@@ -25,6 +25,18 @@ export class SettingsDoc {
   @Prop({ type: String, default: "gratis" })
   aiPlan!: string;
 
+  // Los mensajes del entrenador por su cuenta (avisos antes de entrenar).
+  @Prop({ type: Boolean, default: true })
+  coachNudges!: boolean;
+
+  // Último día (hora de Madrid) en que se le escribió: como mucho un mensaje al día.
+  @Prop({ type: String, default: null })
+  coachNudgeDay!: string | null;
+
+  // Cuándo le toca hoy el mensaje (se calcula una vez al día): así la comprobación de cada 5 minutos es una sola consulta.
+  @Prop({ type: Date, default: null })
+  coachNudgeAt!: Date | null;
+
   @Prop({ type: Date, default: null })
   onboardedAt!: Date | null;
 
@@ -41,3 +53,4 @@ export class SettingsDoc {
 
 export type SettingsDocument = HydratedDocument<SettingsDoc>;
 export const SettingsSchema = SchemaFactory.createForClass(SettingsDoc);
+SettingsSchema.index({ coachNudgeAt: 1 }, { sparse: true });

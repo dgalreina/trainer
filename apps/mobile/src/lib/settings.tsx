@@ -15,7 +15,7 @@ import { todayISO } from '@/lib/dates';
 import { useDiets } from '@/lib/diets';
 import { useTrainings } from '@/lib/trainings';
 
-const EMPTY: UserSettings = { activeTrainingId: null, activeDietId: null, dietSchedule: [], routinesResetAt: null, extraBurnKcal: null, extraBurnAuto: true, onboardedAt: null, coachWelcomed: false, pendingTips: [] };
+const EMPTY: UserSettings = { activeTrainingId: null, activeDietId: null, dietSchedule: [], routinesResetAt: null, extraBurnKcal: null, extraBurnAuto: true, onboardedAt: null, coachWelcomed: false, coachNudges: true, pendingTips: [] };
 
 interface SettingsValue {
   settings: UserSettings;
@@ -28,6 +28,8 @@ interface SettingsValue {
   setExtraBurn: (kcal: number | null) => Promise<void>;
   /** Que el gasto extra se recalcule solo (o solo a mano). */
   setExtraBurnAuto: (auto: boolean) => Promise<void>;
+  /** Que el entrenador pueda escribirle por su cuenta (un aviso antes de entrenar). */
+  setCoachNudges: (on: boolean) => Promise<void>;
   /** Quita el gasto extra y apaga el automático, en una sola petición (si no, el automático lo volvería a poner). */
   clearExtraBurn: () => Promise<void>;
   /** Ya han llegado los ajustes del servidor (hasta entonces `settings` son los de por defecto). */
@@ -57,6 +59,7 @@ const normalize = (s: UserSettings): UserSettings => ({
   extraBurnAuto: s.extraBurnAuto ?? true,
   // Con una API anterior no llegan: `onboardedAt` se queda sin definir (no es `null`) y la bienvenida no se enseña.
   coachWelcomed: s.coachWelcomed ?? true,
+  coachNudges: s.coachNudges ?? true,
   pendingTips: s.pendingTips ?? [],
 });
 
@@ -99,6 +102,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const setExtraBurnAuto = useCallback(async (auto: boolean) => {
     setSettings(normalize(await api.put<UserSettings>('/me/settings', { extraBurnAuto: auto })));
+  }, []);
+
+  const setCoachNudges = useCallback(async (on: boolean) => {
+    setSettings(normalize(await api.put<UserSettings>('/me/settings', { coachNudges: on })));
   }, []);
 
   const clearExtraBurn = useCallback(async () => {
@@ -152,8 +159,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<SettingsValue>(
-    () => ({ settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, finishOnboarding, loaded, showTips, dismissTip, activeDiet, setActiveDiet, dietOn }),
-    [settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, clearExtraBurn, finishOnboarding, loaded, showTips, dismissTip, activeDiet, setActiveDiet, dietOn],
+    () => ({ settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, setCoachNudges, clearExtraBurn, finishOnboarding, loaded, showTips, dismissTip, activeDiet, setActiveDiet, dietOn }),
+    [settings, activeTraining, setActiveTraining, resetRoutines, setExtraBurn, setExtraBurnAuto, setCoachNudges, clearExtraBurn, finishOnboarding, loaded, showTips, dismissTip, activeDiet, setActiveDiet, dietOn],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

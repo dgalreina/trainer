@@ -21,6 +21,8 @@ import type {
 } from '@trainer/shared';
 import { replacesMealCard } from '@trainer/shared';
 
+import { Platform } from 'react-native';
+
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useMe } from '@/lib/me';
@@ -138,6 +140,8 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
   const [messages, setMessages] = useState<CoachMessage[]>([]);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  busyRef.current = busy;
   const [usage, setUsage] = useState<CoachUsage | null>(null);
   const [nudge, setNudge] = useState<CoachNudge | null>(null);
   // Cuántos entrenos está revisando ahora mismo.
@@ -194,8 +198,25 @@ export function CoachProvider({ children }: { children: ReactNode }) {
         );
       })
       .catch(() => {});
+    // Al volver a la app, por si el entrenador ha escrito por su cuenta (un aviso antes de entrenar): solo si no hay nada en marcha.
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || busyRef.current) return;
+      api
+        .get<CoachStoredMessage[]>('/coach/messages')
+        .then((stored) => {
+          if (cancelled || busyRef.current) return;
+          setMessages((current) => {
+            const known = new Set(current.map((m) => m.id));
+            if (stored.every((m) => known.has(m.id))) return current;
+            return stored.map((m) => ({ id: m.id, role: m.role === 'user' ? 'user' : 'coach', text: m.content, proposal: m.proposal }));
+          });
+        })
+        .catch(() => {});
+    };
+    if (Platform.OS === 'web' && typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      if (Platform.OS === 'web' && typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
     };
   }, [status]);
 

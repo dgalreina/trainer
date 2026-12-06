@@ -41,6 +41,7 @@ export class SettingsService {
       extraBurnAuto: doc?.extraBurnAuto ?? true,
       onboardedAt: doc?.onboardedAt ? doc.onboardedAt.toISOString() : null,
       coachWelcomed: Boolean(doc?.coachWelcomedAt),
+      coachNudges: doc?.coachNudges ?? true,
       pendingTips: (doc?.pendingTips ?? []) as UserSettings["pendingTips"],
     };
   }
@@ -48,6 +49,28 @@ export class SettingsService {
   /** El entrenador ya se presentó: no se repite aunque se borre la conversación. */
   async markCoachWelcomed(userId: string): Promise<void> {
     await this.model.updateOne({ userId }, { $set: { coachWelcomedAt: new Date() } }, { upsert: true });
+  }
+
+  /** Se reserva el mensaje de hoy: solo uno puede conseguirlo (atómico, también si hay dos servidores a la vez). */
+  async claimNudgeDay(userId: string, day: string): Promise<boolean> {
+    const res = await this.model.updateOne(
+      { userId, coachNudgeDay: { $ne: day }, coachNudges: { $ne: false } },
+      { $set: { coachNudgeDay: day } },
+    );
+    return res.modifiedCount === 1;
+  }
+
+  /** Apunta a qué hora le toca hoy el mensaje del entrenador (null = hoy no). */
+  async setNudgeAt(userId: string, at: Date | null): Promise<void> {
+    await this.model.updateOne({ userId }, { $set: { coachNudgeAt: at } }, { upsert: true });
+  }
+
+  /** Quién tiene su hora de mensaje entre `from` y `to` y hoy aún no ha recibido. Una sola consulta, con índice. */
+  async nudgesDue(from: Date, to: Date, day: string): Promise<string[]> {
+    const docs = await this.model
+      .find({ coachNudgeAt: { $gte: from, $lte: to }, coachNudges: { $ne: false }, coachNudgeDay: { $ne: day } }, { userId: 1 })
+      .lean();
+    return docs.map((d) => d.userId);
   }
 
   /** El plan de IA del usuario. Sin dato, `gratis` (sin acceso). */
