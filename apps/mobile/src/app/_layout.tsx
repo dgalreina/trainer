@@ -16,6 +16,7 @@ import { CoachProvider } from '@/lib/coach';
 import { DietsProvider } from '@/lib/diets';
 import { ExercisesProvider } from '@/lib/exercises';
 import { FoodsProvider } from '@/lib/foods';
+import { FriendsProvider } from '@/lib/friends';
 import { MeProvider } from '@/lib/me';
 import { SettingsProvider } from '@/lib/settings';
 import { ThemePreferenceProvider, useThemePreference } from '@/lib/theme-preference';
@@ -117,10 +118,12 @@ function ThemedApp() {
             <DietsProvider>
               <MeProvider>
                 <SettingsProvider>
+                  <FriendsProvider>
                   <CoachProvider>
                     <AnimatedSplashOverlay />
                     <RootNavigator />
                   </CoachProvider>
+                  </FriendsProvider>
                 </SettingsProvider>
               </MeProvider>
             </DietsProvider>

@@ -4,6 +4,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 import { Card } from '@/components/card';
 import { CoachUsageCard } from '@/components/coach-usage-card';
 import { Button } from '@/components/form';
+import { UsernameForm } from '@/components/username-form';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -11,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { useCoach } from '@/lib/coach';
 import { useSettings } from '@/lib/settings';
 import { confirmAction } from '@/lib/confirm';
+import { useFriends } from '@/lib/friends';
 import { DARK_MODE_ENABLED, useThemePreference } from '@/lib/theme-preference';
 
 /** Sesión, modo claro, catálogo de ejercicios y cerrar sesión: la parte «Mi cuenta» de «Yo». */
@@ -21,6 +23,7 @@ export function AccountSection() {
   const { forceLight, setForceLight } = useThemePreference();
   const { messages, clearConversation } = useCoach();
   const { showTips } = useSettings();
+  const { overview } = useFriends();
 
   return (
     <>
@@ -53,6 +56,13 @@ export function AccountSection() {
               {...({ activeThumbColor: '#FFFFFF' } as object)}
             />
           </View>
+        </Card>
+      ) : null}
+
+      {/* Solo para cambiarlo: la primera vez se pone en Amigos. */}
+      {overview?.username ? (
+        <Card>
+          <UsernameForm label="Tu nombre de usuario" button="Cambiar nombre" />
         </Card>
       ) : null}
 

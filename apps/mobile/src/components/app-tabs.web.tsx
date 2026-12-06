@@ -9,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useFriends } from '@/lib/friends';
 import { tabPosition } from '@/lib/tab-position';
 import { TABS, tabIndexFromPath } from '@/lib/tabs';
 
@@ -38,6 +39,8 @@ export default function AppTabs() {
 function TabBar() {
   const router = useRouter();
   const theme = useTheme();
+  // Un punto en Amigos cuando alguien espera respuesta.
+  const pending = (useFriends().overview?.incoming.length ?? 0) > 0;
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const active = tabIndexFromPath(pathname);
@@ -92,7 +95,10 @@ function TabBar() {
               style={({ pressed }) => [styles.tabButton, pressed && styles.pressed]}>
               {/* Icono con su nombre debajo: todas iguales y se entienden sin aprenderse los dibujos. */}
               <View style={styles.tabButtonView}>
-                <TabIcon name={tab.key} color={focused ? theme.text : theme.textSecondary} />
+                <View>
+                  <TabIcon name={tab.key} color={focused ? theme.text : theme.textSecondary} />
+                  {tab.key === 'amigos' && pending ? <View style={[styles.dot, { backgroundColor: theme.primary }]} /> : null}
+                </View>
                 <ThemedText type="small" numberOfLines={1} themeColor={focused ? 'text' : 'textSecondary'} style={[styles.label, compact && styles.labelCompact]}>
                   {tab.label}
                 </ThemedText>
@@ -128,6 +134,7 @@ const styles = StyleSheet.create({
   tabListCompact: { paddingHorizontal: Spacing.two },
   tabs: { flex: 1, flexDirection: 'row' },
   mark: { position: 'absolute', top: 0, bottom: 0, left: 0 },
+  dot: { position: 'absolute', top: -1, right: -5, width: 8, height: 8, borderRadius: 4 },
   brandText: {
     paddingLeft: Spacing.two,
   },

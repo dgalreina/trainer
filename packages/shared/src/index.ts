@@ -24,3 +24,4 @@ export * from "./day-meals";
 export * from "./steps";
 export * from "./rich-text";
 export * from "./speech";
+export * from "./friends";

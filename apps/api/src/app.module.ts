@@ -8,6 +8,7 @@ import { CoachModule } from "./coach/coach.module.js";
 import { DietsModule } from "./diets/diets.module.js";
 import { ExercisesModule } from "./exercises/exercises.module.js";
 import { FoodsModule } from "./foods/foods.module.js";
+import { FriendsModule } from "./friends/friends.module.js";
 import { HealthController } from "./health.controller.js";
 import { ProfileModule } from "./profile/profile.module.js";
 import { SessionsModule } from "./sessions/sessions.module.js";
@@ -36,6 +37,7 @@ import { WeightsModule } from "./weights/weights.module.js";
     DietsModule,
     ExercisesModule,
     FoodsModule,
+    FriendsModule,
     MealLogsModule,
     TrainingsModule,
     TrainingTemplatesModule,
