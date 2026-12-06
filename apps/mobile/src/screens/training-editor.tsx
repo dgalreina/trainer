@@ -6,12 +6,12 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/card';
 import { DateField } from '@/components/date-field';
 import { Button, ErrorText, Field, NumberInput } from '@/components/form';
+import { HoldButton } from '@/components/hold-button';
 import { Screen } from '@/components/screen';
 import { ShareCard } from '@/components/share-card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { confirmAction } from '@/lib/confirm';
 import { formatDay, isValidISODate, todayISO } from '@/lib/dates';
 import { useExercises } from '@/lib/exercises';
 import { NEW_TRAINING_ID } from '@/lib/new-training';
@@ -142,12 +142,7 @@ export function TrainingEditorScreen() {
 
   async function onDelete() {
     if (!existing) return;
-    const ok = await confirmAction(
-      'Borrar entrenamiento',
-      `Se borrará «${existing.name}» con sus ${existing.routines.length} rutinas. Los entrenos ya registrados no se tocan.`,
-      'Borrar',
-    );
-    if (!ok) return;
+    // Sin ventana: el botón ya pide mantener pulsado (los entrenos ya registrados no se tocan).
     try {
       await remove(existing.id);
       goBack();
@@ -270,7 +265,7 @@ export function TrainingEditorScreen() {
             onToggle={(next) => void onShare(next)}
             seen="el nombre, las rutinas, las series, las repeticiones y las notas (nunca tus pesos)"
           />
-          <Button variant="danger" title="Borrar entrenamiento" onPress={onDelete} />
+          <HoldButton tone="danger" title="Borrar entrenamiento" hint="Mantén pulsado para borrar" onConfirm={() => void onDelete()} />
         </>
       )}
     </Screen>

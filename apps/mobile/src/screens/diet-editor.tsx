@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { DateField } from '@/components/date-field';
 import { Button, ErrorText, Field, LinkButton } from '@/components/form';
 import { MealCard } from '@/components/meal-card';
+import { HoldButton } from '@/components/hold-button';
 import { Screen } from '@/components/screen';
 import { ShareCard } from '@/components/share-card';
 import { ThemedText } from '@/components/themed-text';
@@ -100,12 +101,7 @@ export function DietEditorScreen() {
 
   async function onDelete() {
     if (!existing) return;
-    const ok = await confirmAction(
-      'Borrar dieta',
-      `Se borrará «${existing.name}» con sus ${existing.meals.length} comidas.`,
-      'Borrar',
-    );
-    if (!ok) return;
+    // Sin ventana: el botón ya pide mantener pulsado.
     try {
       await remove(existing.id);
       goBack();
@@ -217,7 +213,7 @@ export function DietEditorScreen() {
             onToggle={(next) => void onShare(next)}
             seen="el nombre, las comidas con sus alimentos y gramos y las calorías del día"
           />
-          <Button variant="danger" title="Borrar dieta" onPress={onDelete} />
+          <HoldButton tone="danger" title="Borrar dieta" hint="Mantén pulsado para borrar" onConfirm={() => void onDelete()} />
         </>
       )}
     </Screen>
