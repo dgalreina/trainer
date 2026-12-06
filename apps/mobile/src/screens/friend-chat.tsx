@@ -1,4 +1,4 @@
-import { MAX_FRIEND_MESSAGE, type FriendMessage } from '@trainer/shared';
+import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendMessage } from '@trainer/shared';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -9,12 +9,15 @@ import { Avatar } from '@/components/avatar';
 import { FadingScroll } from '@/components/fading-scroll';
 import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
 import { useKeyboardInset } from '@/components/coach/coach-layout';
+import { LongPressView } from '@/components/long-press-view';
+import { MessageMenu } from '@/components/message-menu';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useKeepKeyboard } from '@/hooks/use-keep-keyboard';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, api } from '@/lib/api';
+import { copyText } from '@/lib/clipboard';
 import { useFriends } from '@/lib/friends';
 
 /** Con el chat abierto, cada cuánto se mira si hay mensajes nuevos (ms). */
@@ -66,6 +69,20 @@ export function FriendChatScreen() {
   const [error, setError] = useState<string | null>(null);
   /** Ya no son amigos (le ha eliminado o bloqueado): no se puede ver ni escribir. */
   const [closed, setClosed] = useState(false);
+  /** El mensaje sobre el que se ha abierto el menú (mantener pulsado). */
+  const [menuFor, setMenuFor] = useState<FriendMessage | null>(null);
+  /** El mensaje al que se está respondiendo: sale citado sobre el cuadro de texto y al enviar. */
+  const [replyingTo, setReplyingTo] = useState<FriendMessage | null>(null);
+  /** Un aviso breve («Copiado», «Enviado a @…»). */
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flash = (text: string) => {
+    setNotice(text);
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 2500);
+  };
+  useEffect(() => () => void (noticeTimer.current && clearTimeout(noticeTimer.current)), []);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const newest = useRef<string | null>(null);
   const loading = useRef(false);
@@ -113,7 +130,21 @@ export function FriendChatScreen() {
   const shown = useRef(false);
 
   /** El envío en curso o fallido: reintentar el mismo texto usa el mismo identificador y no se publica dos veces. */
-  const pending = useRef<{ text: string; clientId: string } | null>(null);
+  const pending = useRef<{ text: string; clientId: string; replyTo?: string } | null>(null);
+
+  /** «Reenviar»: el mismo texto, como mensaje nuevo, a otro amigo. */
+  async function forward(message: FriendMessage, to: FriendEntry) {
+    setMenuFor(null);
+    try {
+      await api.post<FriendMessage>(`/friends/${to.id}/messages`, {
+        text: message.text,
+        clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+      });
+      flash(`Enviado a @${to.username}`);
+    } catch (e) {
+      flash(e instanceof Error ? e.message : 'No se ha podido reenviar');
+    }
+  }
 
   async function send() {
     const text = draft.trim();
@@ -121,14 +152,15 @@ export function FriendChatScreen() {
     setSending(true);
     setError(null);
     try {
-      if (pending.current?.text !== text) {
-        pending.current = { text, clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` };
+      if (pending.current?.text !== text || pending.current?.replyTo !== replyingTo?.id) {
+        pending.current = { text, clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, ...(replyingTo ? { replyTo: replyingTo.id } : {}) };
       }
       const message = await api.post<FriendMessage>(`/friends/${id}/messages`, pending.current);
       pending.current = null;
       atEnd.current = true;
       // Si mientras tanto ha empezado a escribir otro, no se le borra.
       setDraft((current) => (current.trim() === text ? '' : current));
+      setReplyingTo(null);
       setMessages((old) => merge(old ?? [], [message]));
     } catch (e) {
       // Lo escrito se queda en el cuadro para volver a intentarlo.
@@ -188,21 +220,36 @@ export function FriendChatScreen() {
                   {dayOf(message.createdAt)}
                 </ThemedText>
               ) : null}
-              <View
-                style={[
-                  styles.bubble,
-                  message.mine
-                    ? { alignSelf: 'flex-end', backgroundColor: theme.primary, borderBottomRightRadius: Spacing.one }
-                    : { alignSelf: 'flex-start', backgroundColor: theme.butter, borderBottomLeftRadius: Spacing.one },
-                ]}>
-                <ThemedText style={message.mine ? { color: theme.onPrimary } : undefined}>{message.text}</ThemedText>
-                <ThemedText
-                  type="small"
-                  themeColor="textSecondary"
-                  style={[styles.time, message.mine ? { color: theme.onPrimary, opacity: 0.6 } : null]}>
-                  {timeOf(message.createdAt)}
-                </ThemedText>
-              </View>
+              <LongPressView
+                accessibilityLabel="Mantén pulsado para ver las opciones del mensaje"
+                onLongPress={() => setMenuFor(message)}
+                style={message.mine ? styles.wrapMine : styles.wrapTheirs}>
+                <View
+                  style={[
+                    styles.bubble,
+                    message.mine
+                      ? { backgroundColor: theme.primary, borderBottomRightRadius: Spacing.one }
+                      : { backgroundColor: theme.butter, borderBottomLeftRadius: Spacing.one },
+                  ]}>
+                  {message.replyTo ? (
+                    <View style={[styles.quote, { borderLeftColor: message.replyTo.mine ? theme.primary : theme.butterEdge, backgroundColor: message.mine ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.6)' }]}>
+                      <ThemedText type="smallBold" numberOfLines={1} style={message.mine ? { color: theme.onPrimary } : undefined}>
+                        {message.replyTo.mine ? 'Tú' : friend ? `@${friend.username}` : 'Mensaje'}
+                      </ThemedText>
+                      <ThemedText type="small" numberOfLines={2} style={message.mine ? { color: theme.onPrimary } : undefined} themeColor={message.replyTo.text ? undefined : 'textSecondary'}>
+                        {message.replyTo.text ?? 'Mensaje no disponible'}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                  <ThemedText style={message.mine ? { color: theme.onPrimary } : undefined}>{message.text}</ThemedText>
+                  <ThemedText
+                    type="small"
+                    themeColor="textSecondary"
+                    style={[styles.time, message.mine ? { color: theme.onPrimary, opacity: 0.6 } : null]}>
+                    {timeOf(message.createdAt)}
+                  </ThemedText>
+                </View>
+              </LongPressView>
             </View>
           ))}
           {closed ? (
@@ -217,9 +264,32 @@ export function FriendChatScreen() {
             {error}
           </ThemedText>
         ) : null}
+        {notice ? (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+            {notice}
+          </ThemedText>
+        ) : null}
+        {replyingTo && !closed ? (
+          <View style={[styles.replyBar, { backgroundColor: theme.backgroundElement, borderLeftColor: replyingTo.mine ? theme.primary : theme.butterEdge }]}>
+            <View style={styles.replyText}>
+              <ThemedText type="smallBold" numberOfLines={1}>
+                Respondiendo a {replyingTo.mine ? 'ti' : friend ? `@${friend.username}` : 'su mensaje'}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                {replyingTo.text}
+              </ThemedText>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancelar la respuesta" ref={keepKeyboard} onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyClose}>
+              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+                <Path d="M6 6l12 12M18 6L6 18" stroke={theme.textSecondary} strokeWidth={2.4} strokeLinecap="round" />
+              </Svg>
+            </Pressable>
+          </View>
+        ) : null}
         {closed ? null : (
           <View style={[styles.inputBox, { backgroundColor: theme.backgroundElement }]}>
             <TextInput
+              ref={inputRef}
               accessibilityLabel="Escribe un mensaje"
               value={draft}
               onChangeText={setDraft}
@@ -249,6 +319,24 @@ export function FriendChatScreen() {
           </View>
         )}
       </View>
+      {menuFor ? (
+        <MessageMenu
+          message={menuFor}
+          others={(overview?.friends ?? []).filter((f) => f.id !== id)}
+          onClose={() => setMenuFor(null)}
+          onReply={() => {
+            setReplyingTo(menuFor);
+            setMenuFor(null);
+            setTimeout(() => inputRef.current?.focus(), 50);
+          }}
+          onCopy={() => {
+            const text = menuFor.text;
+            setMenuFor(null);
+            void copyText(text).then((ok) => flash(ok ? 'Copiado' : 'No se ha podido copiar'));
+          }}
+          onForward={(to) => void forward(menuFor, to)}
+        />
+      ) : null}
     </ThemedView>
   );
 }
@@ -265,7 +353,13 @@ const styles = StyleSheet.create({
   messages: { flexGrow: 1, justifyContent: 'flex-end', padding: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.two },
   item: { gap: Spacing.two },
   centered: { textAlign: 'center' },
-  bubble: { maxWidth: '82%', borderRadius: Radius.card, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
+  wrapMine: { alignSelf: 'flex-end', maxWidth: '82%' },
+  wrapTheirs: { alignSelf: 'flex-start', maxWidth: '82%' },
+  bubble: { borderRadius: Radius.card, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
+  quote: { borderLeftWidth: 3, borderRadius: Spacing.two, paddingVertical: Spacing.one, paddingHorizontal: Spacing.two, marginBottom: Spacing.one + 2 },
+  replyBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginHorizontal: Spacing.three, marginBottom: Spacing.one, paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three, borderLeftWidth: 3, borderRadius: Spacing.two },
+  replyText: { flex: 1 },
+  replyClose: { padding: Spacing.one },
   time: { alignSelf: 'flex-end', fontSize: 11, lineHeight: 14 },
   inputBox: {
     flexDirection: 'row',

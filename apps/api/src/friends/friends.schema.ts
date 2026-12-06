@@ -91,6 +91,10 @@ export class FriendMessageDoc {
   @Prop({ type: String, required: true })
   clientId!: string;
 
+  /** El mensaje al que responde (su id), de la misma conversación. */
+  @Prop({ type: String })
+  replyTo?: string;
+
   @Prop({ type: Date, required: true })
   createdAt!: Date;
 }

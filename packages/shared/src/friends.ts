@@ -116,6 +116,8 @@ export const sendFriendMessageSchema = z.object({
   text: z.string().trim().min(1).max(MAX_FRIEND_MESSAGE),
   /** Identifica este envío: si se reintenta (se perdió la respuesta), no se publica dos veces. */
   clientId: z.string().min(8).max(40),
+  /** El mensaje al que responde (su `id`), si responde a alguno. */
+  replyTo: z.string().min(1).max(40).optional(),
 });
 export type SendFriendMessage = z.infer<typeof sendFriendMessageSchema>;
 
@@ -125,6 +127,8 @@ export interface FriendMessage {
   mine: boolean;
   text: string;
   createdAt: string;
+  /** Si responde a otro mensaje: un trozo de él (`text` nulo si ya no está) y de quién era. */
+  replyTo?: { id: string; text: string | null; mine: boolean } | null;
 }
 
 export interface FriendSearchResult extends FriendUser {

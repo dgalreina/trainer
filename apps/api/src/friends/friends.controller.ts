@@ -76,7 +76,7 @@ export class FriendsController {
     @Param("id") id: string,
     @Body(new ZodPipe(sendFriendMessageSchema)) body: SendFriendMessage,
   ): Promise<FriendMessage> {
-    return this.friends.send(user.userId, id, body.text, body.clientId);
+    return this.friends.send(user.userId, id, body.text, body.clientId, body.replyTo);
   }
 
   @Post(":id/accept")

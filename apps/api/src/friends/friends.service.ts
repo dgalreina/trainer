@@ -27,6 +27,8 @@ const MAX_OUTGOING = 30;
 const DUPLICATE_KEY = 11000;
 /** Cuánto del último mensaje se manda para la lista de chats. */
 const PREVIEW_CHARS = 120;
+/** Cuánto del mensaje citado se manda al responder. */
+const QUOTE_CHARS = 140;
 /** Cuántos mensajes se guardan de cada conversación y cuántos se mandan al abrirla. */
 const MAX_STORED_MESSAGES = 500;
 const PAGE_MESSAGES = 100;
@@ -240,28 +242,30 @@ export class FriendsService {
     this.push.seen(userId, `chat-${await this.profileId(this.otherOf(pair, userId))}`);
     const newest = found[found.length - 1]?.createdAt;
     if (newest) await this.friendships.updateOne({ pair }, { $max: { [`readAt.${userId}`]: newest } });
-    return found.map((m) => this.asMessage(userId, m));
+    return this.asMessages(userId, found);
   }
 
-  async send(userId: string, id: string, text: string, clientId: string): Promise<FriendMessage> {
+  async send(userId: string, id: string, text: string, clientId: string, replyTo?: string): Promise<FriendMessage> {
     const { pair } = await this.friendship(userId, id);
     // Un reintento de algo que sí llegó: se devuelve el que ya está.
     const sent = await this.chat.findOne({ pair, from: userId, clientId });
-    if (sent) return this.asMessage(userId, sent);
+    if (sent) return (await this.asMessages(userId, [sent]))[0];
     const recent = await this.chat.countDocuments({ pair, from: userId, createdAt: { $gt: new Date(Date.now() - 60_000) } });
     if (recent >= MAX_PER_MINUTE) throw new HttpException("Vas muy deprisa, espera un momento", HttpStatus.TOO_MANY_REQUESTS);
+    // Solo se puede responder a un mensaje de esta misma conversación; si no, se manda como uno normal.
+    const quoted = replyTo && isValidObjectId(replyTo) ? await this.chat.exists({ _id: replyTo, pair }) : null;
     let message: FriendMessageDocument;
     try {
-      message = await this.chat.create({ pair, from: userId, text, clientId, createdAt: new Date() });
+      message = await this.chat.create({ pair, from: userId, text, clientId, createdAt: new Date(), ...(quoted ? { replyTo } : {}) });
     } catch (error) {
       if (!duplicate(error)) throw error;
-      return this.asMessage(userId, (await this.chat.findOne({ pair, from: userId, clientId }))!);
+      return (await this.asMessages(userId, [(await this.chat.findOne({ pair, from: userId, clientId }))!]))[0];
     }
     const to = this.otherOf(pair, userId);
     setTimeout(() => void this.notifyMessage(userId, to, pair, message.createdAt).catch(() => undefined), PUSH_DELAY_MS);
     const [extra] = await this.chat.find({ pair }).sort({ createdAt: -1 }).skip(MAX_STORED_MESSAGES).limit(1);
     if (extra) await this.chat.deleteMany({ pair, createdAt: { $lte: extra.createdAt } });
-    return this.asMessage(userId, message);
+    return (await this.asMessages(userId, [message]))[0];
   }
 
   /** «@fulano te ha escrito», sin el texto: se ve en la pantalla bloqueada. Solo si a estas alturas sigue sin leer. */
@@ -282,8 +286,18 @@ export class FriendsService {
     return (await this.profiles.findOne({ userId }))?.id;
   }
 
-  private asMessage(userId: string, m: FriendMessageDocument): FriendMessage {
-    return { id: m.id, mine: m.from === userId, text: m.text, createdAt: m.createdAt.toISOString() };
+  /** Los mensajes como los ve quien los pide, con un trozo del mensaje al que responde cada uno (si responde a alguno). */
+  private async asMessages(userId: string, list: FriendMessageDocument[]): Promise<FriendMessage[]> {
+    const ids = [...new Set(list.map((m) => m.replyTo).filter((r): r is string => Boolean(r) && isValidObjectId(r)))];
+    const quoted = ids.length > 0 ? await this.chat.find({ _id: { $in: ids }, pair: { $in: list.map((m) => m.pair) } }) : [];
+    const byId = new Map(quoted.map((q) => [q.id, q]));
+    return list.map((m) => {
+      const base: FriendMessage = { id: m.id, mine: m.from === userId, text: m.text, createdAt: m.createdAt.toISOString() };
+      if (!m.replyTo) return base;
+      const original = byId.get(m.replyTo);
+      // Si el original ya no está (solo se guardan los últimos 500), se dice y no se inventa.
+      return { ...base, replyTo: { id: m.replyTo, text: original ? original.text.slice(0, QUOTE_CHARS) : null, mine: original ? original.from === userId : false } };
+    });
   }
 
   /** La amistad con esa persona; sin ella no hay chat. `since`: desde cuándo existe. */
