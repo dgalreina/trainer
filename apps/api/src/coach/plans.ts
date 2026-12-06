@@ -25,9 +25,13 @@ export const MONTHLY_VOICE_CHARS: Record<AiPlan, number> = {
 export const DEFAULT_VOICE_TOTAL_CHARS = 3_900_000;
 
 /**
- * Precios por millón de tokens (USD) de Sonnet 5.5. Lo cacheado se lee a 0,10 $ y se escribe a 1,25 veces el precio
- * de entrada. Si Anthropic cambia las tarifas, se actualizan aquí.
+ * Precios por millón de tokens (USD). Lo cacheado se lee a una décima parte y se escribe a 1,25 veces el precio de
+ * entrada. Haiku 5.5 tiene otro tramo más caro para prompts de más de 100.000 tokens: no es nuestro caso (~10.000).
+ * Si Anthropic cambia las tarifas, se actualizan aquí. Un modelo que no sea Haiku se cuenta como Sonnet.
  */
-export const PRICING_USD_PER_MTOK = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 };
+export const PRICING_USD_PER_MTOK = {
+  sonnet: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  haiku: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+};
 /** Cambio USD → EUR aproximado, solo para la estimación que se enseña al usuario. */
 export const USD_TO_EUR = 0.92;

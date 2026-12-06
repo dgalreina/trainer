@@ -12,7 +12,7 @@ import type { AiPlan, CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, Co
 import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import type { AuthUser } from "../auth/current-user.decorator.js";
 import { SettingsService } from "../settings/settings.service.js";
-import { anthropic, MODEL } from "./anthropic.js";
+import { anthropic, CHAT_MODEL, DESIGN_MODEL, reasoningFor } from "./anthropic.js";
 import { CoachContextService } from "./coach-context.service.js";
 import { activityFor, JobProgress } from "./coach-job-progress.js";
 import { CoachConversationService } from "./coach-conversation.service.js";
@@ -33,6 +33,11 @@ import { actionRecord } from "./card-note.js";
 const MAX_TOKENS = 6000;
 /** Cuántas vueltas de «Claude pide una herramienta → la ejecutamos» se permiten por mensaje. Cada vuelta es una llamada que cuesta. */
 const MAX_TOOL_TURNS = 6;
+/**
+ * Las herramientas que DISEÑAN algo nuevo: cuando el modelo de chat (Haiku) las pide, el mensaje se repite entero con
+ * Sonnet, que es quien diseña entrenamientos y dietas.
+ */
+const DESIGN_TOOLS = new Set(["proposeTraining", "proposeDiet"]);
 /** Cuánta conversación se reenvía a Claude en cada llamada (en tokens estimados). La API no tiene memoria: se manda el historial. */
 const HISTORY_TOKEN_BUDGET = 6000;
 
@@ -213,13 +218,22 @@ export class CoachService {
     let proposalId: string | null = null;
     let proposalKind: "training" | "diet" | "meals" = "training";
     let changed = false;
+    // Todo con el modelo barato, salvo diseñar un entrenamiento o una dieta nuevos: ahí se pasa a Sonnet.
+    let model = CHAT_MODEL;
     // Lo que apunta por su cuenta, para recordárselo en los mensajes siguientes.
     const actions: string[] = [];
     try {
       for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
         // Cada vuelta es una llamada que cuesta: el tope mensual se vuelve a comprobar (la primera ya lo hizo `startChat`).
         if (turn > 0) await this.assertQuota(user);
-        const response = await this.ask(userId, card, convo, turn === MAX_TOOL_TURNS - 1, progress);
+        const response = await this.ask(userId, card, convo, turn === MAX_TOOL_TURNS - 1, progress, model);
+        if (response === "escalate") {
+          // Haiku quería diseñar algo nuevo: se descarta su intento (apenas ha costado) y esta misma vuelta la hace Sonnet.
+          model = DESIGN_MODEL;
+          progress.discardTurn();
+          turn -= 1;
+          continue;
+        }
         if (response.stop_reason !== "tool_use") {
           answer = this.replyFrom(response);
           refused = response.stop_reason === "refusal";
@@ -290,14 +304,14 @@ export class CoachService {
     convo: Anthropic.MessageParam[],
     lastTurn: boolean,
     progress: JobProgress,
-  ): Promise<Anthropic.Message> {
+    model: string,
+  ): Promise<Anthropic.Message | "escalate"> {
     const params: Anthropic.MessageStreamParams = {
-      model: MODEL,
+      model,
       max_tokens: MAX_TOKENS,
-      // Un chat no necesita razonar a fondo: sin pensamiento extra y esfuerzo bajo (más rápido y barato). Los tokens
-      // de pensamiento cuentan contra max_tokens, así que dejarlos activos podría gastar la respuesta entera.
-      thinking: { type: "between_tools" },
-      output_config: { effort: "low" },
+      // Un chat no necesita razonar a fondo: poco o nada de pensamiento (más rápido y barato; según el modelo). Los
+      // tokens de pensamiento cuentan contra max_tokens, así que dejarlos activos podría gastar la respuesta entera.
+      ...reasoningFor(model),
       system: [
         // Parte estable (se puede cachear: cambia solo cuando se edita el prompt)...
         { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
@@ -309,9 +323,10 @@ export class CoachService {
       ...(lastTurn ? { tool_choice: { type: "none" as const } } : {}),
       messages: convo,
     };
-    let response: Anthropic.Message;
+    let response: Anthropic.Message | "escalate";
     try {
-      response = await this.stream(userId, params, progress);
+      response = await this.stream(userId, params, progress, true, model === CHAT_MODEL);
+      if (response === "escalate") return response;
     } catch (error) {
       this.logger.error(`Anthropic falló: ${error instanceof Error ? error.message : String(error)}`);
       if (error instanceof RateLimitError) {
@@ -324,7 +339,7 @@ export class CoachService {
     }
 
     // Control de coste: cada llamada (también cada vuelta con herramientas) guarda quién gastó cuántos tokens.
-    await this.recordUsage(userId, response.usage, response.stop_reason);
+    await this.recordUsage(userId, model, response.usage, response.stop_reason);
     return response;
   }
 
@@ -337,9 +352,12 @@ export class CoachService {
     params: Anthropic.MessageStreamParams,
     progress: JobProgress,
     retry = true,
-  ): Promise<Anthropic.Message> {
+    /** Con el modelo barato: si pide diseñar un entrenamiento o una dieta, se corta en seco y se devuelve `"escalate"`. */
+    canEscalate = false,
+  ): Promise<Anthropic.Message | "escalate"> {
     const stream = anthropic().messages.stream(params);
     let wrote = false;
+    let escalate = false;
     progress.startTurn();
     stream.on("text", (delta) => {
       wrote = true;
@@ -347,6 +365,11 @@ export class CoachService {
     });
     stream.on("streamEvent", (event) => {
       if (event.type === "content_block_start" && event.content_block.type === "tool_use") {
+        if (canEscalate && DESIGN_TOOLS.has(event.content_block.name)) {
+          escalate = true;
+          stream.abort();
+          return;
+        }
         progress.setActivity(activityFor(event.content_block.name));
       }
     });
@@ -355,19 +378,20 @@ export class CoachService {
       return await stream.finalMessage();
     } catch (error) {
       const unfinished = stream.currentMessage;
-      if (unfinished) await this.recordUsage(userId, unfinished.usage, "error").catch(() => undefined);
+      if (unfinished) await this.recordUsage(userId, params.model, unfinished.usage, escalate ? "escalated" : "error").catch(() => undefined);
+      if (escalate) return "escalate";
       // Un error que llega dentro del propio stream (por ejemplo, servicio saturado) no trae código HTTP.
       if (retry && !wrote && error instanceof APIError && error.status === undefined) {
-        return this.stream(userId, params, progress, false);
+        return this.stream(userId, params, progress, false, canEscalate);
       }
       throw error;
     }
   }
 
-  private recordUsage(userId: string, usage: Anthropic.Usage, stopReason: string | null): Promise<unknown> {
+  private recordUsage(userId: string, model: string, usage: Anthropic.Usage, stopReason: string | null): Promise<unknown> {
     return this.usage.record(
       userId,
-      MODEL,
+      model,
       {
         inputTokens: usage.input_tokens,
         outputTokens: usage.output_tokens,

@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { Injectable, Logger } from "@nestjs/common";
 import { type Exercise, type Limitation, type TrainingDesign, limitationSchema } from "@trainer/shared";
 import { z } from "zod";
-import { anthropic, MODEL } from "../anthropic.js";
+import { anthropic, DESIGN_MODEL } from "../anthropic.js";
 import { CoachUsageService } from "../coach-usage.service.js";
 import { TRANSLATOR_PROMPT, catalogPrompt } from "../prompts/translator.js";
 
@@ -91,7 +91,7 @@ export class TrainingTranslator {
     let response: Anthropic.Message;
     try {
       response = await anthropic().messages.create({
-        model: MODEL,
+        model: DESIGN_MODEL,
         max_tokens: TRANSLATOR_MAX_TOKENS,
         thinking: { type: "between_tools" },
         output_config: { effort: "low" },
@@ -111,7 +111,7 @@ export class TrainingTranslator {
     // Control de coste: la traducción es otra llamada y cuenta contra el tope mensual del usuario.
     await this.usage.record(
       userId,
-      MODEL,
+      DESIGN_MODEL,
       {
         inputTokens: response.usage.input_tokens,
         outputTokens: response.usage.output_tokens,

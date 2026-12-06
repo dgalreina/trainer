@@ -6,7 +6,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import type { AdminMonth, AdminOverview, AdminUser, AiPlan, AppSuggestion, SuggestionStatus } from "@trainer/shared";
+import type { AdminMonth, AdminOverview, AdminUser, AiPlan, AppSuggestion, ModelUsage, SuggestionStatus } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
 import { CoachUsageService, estimateCostEur, monthKey, type UsageTotals } from "../coach/coach-usage.service.js";
 import { MONTHLY_TOKEN_CAP, MONTHLY_VOICE_CHARS } from "../coach/plans.js";
@@ -22,6 +22,19 @@ const MAX_PAGES = 20;
 /** Todos los tokens: los de entrada (también los de la caché) y los de salida. */
 const allTokens = (u: Omit<UsageTotals, "calls">) =>
   u.inputTokens + u.cacheReadTokens + u.cacheWriteTokens + u.outputTokens;
+
+/** Tokens, llamadas y coste en euros de lo gastado con un modelo (nada si no usó ese modelo). */
+function modelUsage(u?: UsageTotals): ModelUsage {
+  return u ? { calls: u.calls, tokens: allTokens(u), costEur: estimateCostEur(u) } : { calls: 0, tokens: 0, costEur: 0 };
+}
+
+function sumModel(list: ModelUsage[]): ModelUsage {
+  return {
+    calls: list.reduce((s, m) => s + m.calls, 0),
+    tokens: list.reduce((s, m) => s + m.tokens, 0),
+    costEur: Math.round(list.reduce((s, m) => s + m.costEur, 0) * 10_000) / 10_000,
+  };
+}
 
 /** Del mes actual hacia atrás hasta el primero con gasto, sin huecos (un mes sin llamadas sale a cero). */
 export function monthHistory(rows: (UsageTotals & { month: string })[], current: string): AdminMonth[] {
@@ -76,12 +89,13 @@ export class AdminService {
     const current = monthKey(new Date());
     // Un mes futuro no tiene nada: se enseña el actual.
     const month = requested && requested < current ? requested : current;
-    const [cognitoUsers, admins, usage, history, voiceChars] = await Promise.all([
+    const [cognitoUsers, admins, usage, history, voiceChars, byModel] = await Promise.all([
       this.listUsers(ListUsersCommand, { UserPoolId: poolId }),
       this.listUsers(ListUsersInGroupCommand, { UserPoolId: poolId, GroupName: "admin" }),
       this.usage.monthByUser(month),
       this.usage.totalsByMonth(),
       this.voice.monthByUser(month),
+      this.usage.monthByUserAndModel(month),
     ]);
     const adminIds = new Set(admins.map((u) => attr(u, "sub")));
     const usageById = new Map(usage.map((u) => [u.userId, u]));
@@ -113,6 +127,8 @@ export class AdminService {
         totalTokens: u ? allTokens(u) : 0,
         capTokens: MONTHLY_TOKEN_CAP[plan],
         costEur: u ? estimateCostEur(u) : 0,
+        haiku: modelUsage(byModel.get(userId)?.haiku),
+        sonnet: modelUsage(byModel.get(userId)?.sonnet),
         voiceChars: voiceChars.get(userId) ?? 0,
         voiceCapChars: MONTHLY_VOICE_CHARS[plan],
         lastUsedAt: u?.lastUsedAt.toISOString() ?? null,
@@ -130,6 +146,8 @@ export class AdminService {
         totalTokens: users.reduce((s, u) => s + u.totalTokens, 0),
         costEur: Math.round(users.reduce((s, u) => s + u.costEur, 0) * 10_000) / 10_000,
         voiceChars: users.reduce((s, u) => s + u.voiceChars, 0),
+        haiku: sumModel(users.map((u) => u.haiku)),
+        sonnet: sumModel(users.map((u) => u.sonnet)),
       },
       voiceCapChars: this.voice.totalCap(),
       users,

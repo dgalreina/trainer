@@ -50,9 +50,20 @@ export class JobProgress {
     private readonly everyMs = PROGRESS_EVERY_MS,
   ) {}
 
+  /** Dónde acababa el texto cuando empezó la llamada actual (para poder descartarla). */
+  private turnStart = 0;
+
   /** Empieza otra llamada a Claude: lo que escriba irá en un párrafo aparte de lo anterior. */
   startTurn(): void {
     this.newTurn = true;
+    this.turnStart = this.text.length;
+  }
+
+  /** Descarta lo escrito en la llamada actual (se repite con otro modelo): el usuario no ve un preámbulo que no cuenta. */
+  discardTurn(): void {
+    this.text = this.text.slice(0, this.turnStart);
+    this.newTurn = true;
+    this.schedule();
   }
 
   addText(delta: string): void {

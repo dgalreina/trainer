@@ -2,6 +2,13 @@ import { z } from "zod";
 import { AI_PLANS, type AiPlan } from "./coach";
 
 /** Un usuario en el panel de administración: quién es y cuánta IA ha gastado en el mes consultado. Nunca incluye sus datos de salud ni sus conversaciones. */
+/** Lo gastado con un modelo concreto en el mes: llamadas, tokens (entrada + salida) y coste estimado. */
+export interface ModelUsage {
+  calls: number;
+  tokens: number;
+  costEur: number;
+}
+
 export interface AdminUser {
   userId: string;
   email: string | null;
@@ -12,8 +19,11 @@ export interface AdminUser {
   calls: number;
   totalTokens: number;
   capTokens: number;
-  /** Coste estimado del mes en euros. */
+  /** Coste estimado del mes en euros (la suma de Haiku y Sonnet). */
   costEur: number;
+  /** Lo gastado con cada modelo: Haiku (el día a día) y Sonnet (diseñar entrenamientos y dietas nuevos). */
+  haiku: ModelUsage;
+  sonnet: ModelUsage;
   /** Caracteres leídos con la voz de pago este mes. */
   voiceChars: number;
   voiceCapChars: number;
@@ -35,7 +45,7 @@ export interface AdminMonth {
 export interface AdminOverview {
   /** El mes consultado, "AAAA-MM". */
   month: string;
-  totals: { users: number; calls: number; totalTokens: number; costEur: number; voiceChars: number };
+  totals: { users: number; calls: number; totalTokens: number; costEur: number; voiceChars: number; haiku: ModelUsage; sonnet: ModelUsage };
   /** Cuántos caracteres de voz hay al mes entre todos antes de pasar a la voz del móvil. */
   voiceCapChars: number;
   /** De más a menos gasto. En el mes actual salen todos; en uno pasado, solo quien usó la IA entonces. */

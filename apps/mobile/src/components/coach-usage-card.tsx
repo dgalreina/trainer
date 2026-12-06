@@ -19,8 +19,8 @@ function monthLabel(month: string): string {
 }
 
 /**
- * Cuánta IA se ha usado este mes: tokens frente al tope del plan, mensajes y coste estimado. Sirve para ver el gasto
- * real y ajustar los topes. Los números los calcula el servidor (`GET /coach/usage`).
+ * Cuánta IA se ha usado este mes: tokens frente al tope del plan (la suma de todos los modelos) y mensajes. El coste y el
+ * reparto entre Haiku y Sonnet solo los ve el administrador, en Admin. Los números los calcula el servidor (`GET /coach/usage`).
  */
 export function CoachUsageCard() {
   const theme = useTheme();
@@ -56,7 +56,7 @@ export function CoachUsageCard() {
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {usage.calls} {usage.calls === 1 ? 'mensaje' : 'mensajes'} · entrada {number(usage.inputTokens)} · salida{' '}
-            {number(usage.outputTokens)} · coste estimado {usage.costEur.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} €
+            {number(usage.outputTokens)}
           </ThemedText>
           {share >= 1 ? <ThemedText type="small">Has llegado al límite: el entrenador vuelve el día 1.</ThemedText> : null}
 

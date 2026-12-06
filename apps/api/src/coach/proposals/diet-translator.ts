@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { Injectable, Logger } from "@nestjs/common";
 import { type DietDesign, type Food, type Limitation, limitationSchema } from "@trainer/shared";
 import { z } from "zod";
-import { anthropic, MODEL } from "../anthropic.js";
+import { anthropic, DESIGN_MODEL } from "../anthropic.js";
 import { CoachUsageService } from "../coach-usage.service.js";
 import { DIET_TRANSLATOR_PROMPT, foodCatalogPrompt } from "../prompts/translator.js";
 
@@ -61,7 +61,7 @@ export class DietTranslator {
     let response: Anthropic.Message;
     try {
       response = await anthropic().messages.create({
-        model: MODEL,
+        model: DESIGN_MODEL,
         max_tokens: TRANSLATOR_MAX_TOKENS,
         thinking: { type: "between_tools" },
         output_config: { effort: "low" },
@@ -79,7 +79,7 @@ export class DietTranslator {
 
     await this.usage.record(
       userId,
-      MODEL,
+      DESIGN_MODEL,
       {
         inputTokens: response.usage.input_tokens,
         outputTokens: response.usage.output_tokens,

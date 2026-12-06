@@ -17,7 +17,7 @@ import type { AuthUser } from "../../auth/current-user.decorator.js";
 import { ExercisesService } from "../../exercises/exercises.service.js";
 import { SessionsService } from "../../sessions/sessions.service.js";
 import { TrainingsService } from "../../trainings/trainings.service.js";
-import { anthropic, MODEL } from "../anthropic.js";
+import { anthropic, CHAT_MODEL, reasoningFor } from "../anthropic.js";
 import { CoachContextService } from "../coach-context.service.js";
 import { CoachConversationService } from "../coach-conversation.service.js";
 import { CoachUsageService } from "../coach-usage.service.js";
@@ -172,10 +172,9 @@ export class CoachReviewService {
   private async askReview(userId: string, card: string, content: string): Promise<z.infer<typeof reviewOutputSchema>> {
     for (let attempt = 1; ; attempt++) {
       const response = await anthropic().messages.create({
-        model: MODEL,
+        model: CHAT_MODEL,
         max_tokens: REVIEW_MAX_TOKENS,
-        thinking: { type: "between_tools" },
-        output_config: { effort: "low" },
+        ...reasoningFor(CHAT_MODEL),
         system: [
           { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
           { type: "text", text: cardPrompt(card) },
@@ -187,7 +186,7 @@ export class CoachReviewService {
       // Control de coste: cada llamada guarda quién gastó cuántos tokens.
       await this.usage.record(
         userId,
-        MODEL,
+        CHAT_MODEL,
         {
           inputTokens: response.usage.input_tokens,
           outputTokens: response.usage.output_tokens,

@@ -9,6 +9,7 @@ import {
 } from '@trainer/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { Card } from '@/components/card';
 import { Chip, Field } from '@/components/form';
@@ -32,7 +33,7 @@ function monthLabel(month: string): string {
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Una flecha para pasar de mes; apagada si no hay más por ese lado. */
-function MonthArrow({ label, symbol, onPress }: { label: string; symbol: string; onPress?: () => void }) {
+function MonthArrow({ label, direction, onPress }: { label: string; direction: 'left' | 'right'; onPress?: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -42,7 +43,10 @@ function MonthArrow({ label, symbol, onPress }: { label: string; symbol: string;
       onPress={onPress}
       hitSlop={8}
       style={[styles.arrow, { backgroundColor: theme.backgroundSelected }, !onPress && styles.off]}>
-      <ThemedText type="smallBold">{symbol}</ThemedText>
+      {/* Un chevrón dibujado, grande y marcado: el carácter «‹» salía diminuto. */}
+      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+        <Path d={direction === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} stroke={theme.text} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
     </Pressable>
   );
 }
@@ -101,10 +105,19 @@ function UserCard({ user, past, onPlan }: { user: AdminUser; past: boolean; onPl
           <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: share >= 1 ? theme.amber : theme.teal }]} />
         </View>
       ) : null}
+      {/* Cuánto se usa de cada modelo, para poder hacer el baremo de gasto a final de mes. */}
       <ThemedText type="small">
-        {number(user.totalTokens)}
-        {cap > 0 ? ` de ${number(cap)}` : ''} tokens · {user.calls}{' '}
-        {user.calls === 1 ? 'llamada' : 'llamadas'} · {euros(user.costEur)}
+        Haiku · {number(user.haiku?.tokens ?? 0)} tokens · {euros(user.haiku?.costEur ?? 0)}
+      </ThemedText>
+      <ThemedText type="small">
+        Sonnet · {number(user.sonnet?.tokens ?? 0)} tokens · {euros(user.sonnet?.costEur ?? 0)}
+      </ThemedText>
+      <ThemedText type="smallBold">
+        Total · {number(user.totalTokens)}
+        {cap > 0 ? ` de ${number(cap)}` : ''} tokens · {euros(user.costEur)}
+      </ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {user.calls} {user.calls === 1 ? 'llamada' : 'llamadas'}
       </ThemedText>
       {user.voiceChars > 0 || (!past && (user.voiceCapChars ?? 0) > 0) ? (
         <ThemedText type="small">
@@ -294,15 +307,19 @@ function UsersPanel() {
     <>
       <Card>
         <View style={styles.header}>
-          <MonthArrow label="Mes anterior" symbol="‹" onPress={older ? () => selectMonth(older) : undefined} />
+          <MonthArrow label="Mes anterior" direction="left" onPress={older ? () => selectMonth(older) : undefined} />
           <ThemedText type="smallBold">{capitalize(monthLabel(data.month))}</ThemedText>
-          <MonthArrow label="Mes siguiente" symbol="›" onPress={newer ? () => selectMonth(newer) : undefined} />
+          <MonthArrow label="Mes siguiente" direction="right" onPress={newer ? () => selectMonth(newer) : undefined} />
         </View>
         <ThemedText type="subtitle">{euros(data.totals.costEur)}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {number(data.totals.totalTokens)} tokens · {number(data.totals.calls)} llamadas · {data.totals.users}{' '}
           {data.totals.users === 1 ? 'usuario' : 'usuarios'}
           {past ? ' con uso' : ''}. Coste estimado: el real está en la factura de Anthropic.
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Haiku: {number(data.totals.haiku?.tokens ?? 0)} tokens · {euros(data.totals.haiku?.costEur ?? 0)} · Sonnet:{' '}
+          {number(data.totals.sonnet?.tokens ?? 0)} tokens · {euros(data.totals.sonnet?.costEur ?? 0)}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           Voz: {number(data.totals.voiceChars ?? 0)} de {number(data.voiceCapChars ?? 0)} caracteres gratis.
@@ -356,7 +373,7 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
   off: { opacity: 0.35 },
-  arrow: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   monthRow: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.two, borderRadius: Spacing.two, gap: Spacing.half },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   plans: { flexDirection: 'row', gap: Spacing.two },
