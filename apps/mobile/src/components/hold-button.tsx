@@ -35,6 +35,7 @@ export function HoldButton({
   loading,
   tone = 'primary',
   compact,
+  disabled,
 }: {
   title: string;
   /** Lo que dice el botón al soltar antes de tiempo: «Mantén pulsado para finalizar». */
@@ -42,12 +43,15 @@ export function HoldButton({
   onConfirm: () => void;
   loading?: boolean;
   /** `danger`: para borrar o bloquear; suave (fondo rosado y barra roja translúcida), no un rojo fuerte. */
-  tone?: 'primary' | 'danger';
+  tone?: 'primary' | 'danger' | 'quiet';
   /** Más bajo y que se reparte el ancho con otros, para ponerlo junto a otro botón. */
   compact?: boolean;
+  /** Apagado: no reacciona (por ejemplo, «Nueva semana» sin nada que quitar). */
+  disabled?: boolean;
 }) {
   const theme = useTheme();
   const danger = tone === 'danger';
+  const quiet = tone === 'quiet';
   const progress = useRef(new Animated.Value(0)).current;
   const [showHint, setShowHint] = useState(false);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -75,7 +79,7 @@ export function HoldButton({
   }
 
   function begin(e: GestureResponderEvent) {
-    if (loading) return;
+    if (loading || disabled) return;
     clearHint();
     holding.current = true;
     start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
@@ -119,7 +123,7 @@ export function HoldButton({
     <Pressable
       accessibilityRole="button"
       accessibilityHint="Mantén pulsado"
-      disabled={loading}
+      disabled={loading || disabled}
       onPressIn={begin}
       onPressOut={release}
       onTouchMove={move}
@@ -131,7 +135,10 @@ export function HoldButton({
         compact && styles.compact,
         danger
           ? { backgroundColor: theme.dangerSoft, borderColor: 'transparent' }
-          : { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+          : quiet
+            ? { backgroundColor: theme.backgroundSelected, borderColor: 'transparent' }
+            : { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+        disabled && { opacity: 0.45 },
       ]}>
       <Animated.View
         pointerEvents="none"
@@ -139,7 +146,7 @@ export function HoldButton({
           styles.fill,
           {
             backgroundColor: danger ? theme.danger : theme.primary,
-            opacity: danger ? 0.3 : 1,
+            opacity: danger ? 0.3 : quiet ? 0.45 : 1,
             width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
           },
         ]}
@@ -149,7 +156,7 @@ export function HoldButton({
           <ActivityIndicator color={danger ? theme.danger : theme.onPrimary} />
         ) : (
           // Cifras de ancho fijo: el tiempo de «Finalizar · 12:34» no hace bailar el texto cada segundo.
-          <ThemedText type="smallBold" numberOfLines={1} style={{ color: danger ? theme.danger : theme.onPrimary, fontVariant: ['tabular-nums'] }}>
+          <ThemedText type="smallBold" numberOfLines={1} style={{ color: danger ? theme.danger : quiet ? theme.text : theme.onPrimary, fontVariant: ['tabular-nums'] }}>
             {showHint ? hint : title}
           </ThemedText>
         )}

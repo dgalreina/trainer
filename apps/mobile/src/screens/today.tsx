@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/card';
 import { FadeIn } from '@/components/fade-in';
 import { Button, ErrorText } from '@/components/form';
+import { HoldButton } from '@/components/hold-button';
 import { LiveDot } from '@/components/live-dot';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -14,7 +15,6 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { startOfDay } from '@/lib/dates';
-import { confirmAction } from '@/lib/confirm';
 import { useCoach } from '@/lib/coach';
 import { useExercises } from '@/lib/exercises';
 import { useMe } from '@/lib/me';
@@ -264,18 +264,13 @@ export function TodayScreen() {
                     Ya has hecho todas las rutinas. ¿Quieres empezar una nueva semana?
                   </ThemedText>
                 ) : null}
-                <Button
+                {/* Sin ventana: se mantiene pulsado y una barra se llena. Quita los tics de las rutinas; no se borra ningún entreno. */}
+                <HoldButton
                   title="Nueva semana"
-                  variant={allDone ? 'primary' : 'secondary'}
+                  hint="Mantén pulsado para empezar"
+                  tone={allDone ? 'primary' : 'quiet'}
                   disabled={done.size === 0}
-                  onPress={async () => {
-                    const ok = await confirmAction(
-                      'Nueva semana',
-                      'Se quitarán los tics de todas las rutinas y empezarás una semana nueva. No se borra ningún entreno.',
-                      'Empezar',
-                    );
-                    if (ok) resetRoutines().then(() => setDone(new Set()), () => {});
-                  }}
+                  onConfirm={() => void resetRoutines().then(() => setDone(new Set()), () => {})}
                 />
               </View>
             </>
