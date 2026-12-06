@@ -1,3 +1,4 @@
+import { CognitoIdentityProviderClient, ListUsersInGroupCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { PHOTO_MAX_BYTES, type MyPhoto, type PendingPhoto } from "@trainer/shared";
@@ -8,6 +9,10 @@ import { SocialProfileDoc } from "../friends/friends.schema.js";
 import { sanitizeJpeg } from "./jpeg.js";
 import { PhotoStorage } from "./photo-storage.js";
 import { ProfilePhotoDoc } from "./photos.schema.js";
+
+/** Cada cuánto se vuelve a preguntar quiénes son administradores, y cada cuánto como mucho se les avisa de fotos nuevas. */
+const ADMINS_CACHE_MS = 10 * 60 * 1000;
+const ADMIN_PUSH_EVERY_MS = 60 * 1000;
 
 /** Entre dos subidas de la misma persona, como mínimo esto: contra quien llene el almacenamiento. */
 const MIN_BETWEEN_UPLOADS_MS = 30_000;
@@ -58,7 +63,34 @@ export class PhotosService {
       throw error;
     }
     if (before?.pendingKey) await this.storage.remove(before.pendingKey).catch(() => undefined);
+    void this.notifyAdmins();
     return this.mine(userId);
+  }
+
+  private admins?: { ids: string[]; at: number };
+  private cognito?: CognitoIdentityProviderClient;
+
+  /** Los administradores (grupo `admin` de Cognito), recordados unos minutos. */
+  private async adminIds(): Promise<string[]> {
+    if (this.admins && Date.now() - this.admins.at < ADMINS_CACHE_MS) return this.admins.ids;
+    const poolId = process.env.COGNITO_USER_POOL_ID;
+    if (!poolId) return [];
+    this.cognito ??= new CognitoIdentityProviderClient({ region: process.env.AWS_REGION ?? "eu-west-1" });
+    const out = await this.cognito.send(new ListUsersInGroupCommand({ UserPoolId: poolId, GroupName: "admin", Limit: 60 }));
+    const ids = (out.Users ?? []).map((u) => u.Attributes?.find((a) => a.Name === "sub")?.Value).filter((id): id is string => Boolean(id));
+    this.admins = { ids, at: Date.now() };
+    return ids;
+  }
+
+  /** «Hay una foto por validar», para los administradores (sin decir de quién: se ve en Admin). */
+  private async notifyAdmins(): Promise<void> {
+    try {
+      for (const id of await this.adminIds()) {
+        await this.push.notify(id, { body: "Hay una foto de perfil por validar", path: "/yo", tag: "photo-pending" }, ADMIN_PUSH_EVERY_MS);
+      }
+    } catch {
+      // Un aviso que falla no debe estropear la subida.
+    }
   }
 
   /** Borra todo lo suyo: la aprobada y la pendiente. */

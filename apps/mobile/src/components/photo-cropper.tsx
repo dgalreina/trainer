@@ -29,11 +29,14 @@ export function PhotoCropper({
   photo,
   busy,
   onCancel,
+  onAnother,
   onConfirm,
 }: {
   photo: PickedPhoto;
   busy?: boolean;
   onCancel: () => void;
+  /** «Elegir otra foto»: vuelve al selector y, si se elige otra, sustituye a esta. */
+  onAnother: () => void;
   onConfirm: (crop: { x: number; y: number; side: number }) => void;
 }) {
   const theme = useTheme();
@@ -149,6 +152,7 @@ export function PhotoCropper({
         />
       </View>
       <Button title="Usar esta foto" loading={busy} onPress={confirm} />
+      <Button title="Elegir otra foto" variant="secondary" disabled={busy} onPress={onAnother} />
       <Button title="Cancelar" variant="secondary" disabled={busy} onPress={onCancel} />
     </Sheet>
   );

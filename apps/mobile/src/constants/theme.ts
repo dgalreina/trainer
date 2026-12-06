@@ -39,6 +39,8 @@ export const Colors = {
     lime: '#D4E58A',
     /** Amarillo mantequilla suave: el de las ondas; los mensajes del amigo en el chat. */
     butter: '#FFEFB0',
+    /** Amarillo mantequilla más marcado: el filo de la inicial de otra persona (sin foto). */
+    butterEdge: '#F3D45F',
     /** Blanco luz (también en modo oscuro): la lucecita del centro del icono del entrenador. */
     light: '#FFFFFF',
     /** Todo lo de la IA es azulado y verdoso (no salmón): verde azulado muy suave para fondos... */
@@ -70,6 +72,7 @@ export const Colors = {
     teal: '#6FD3C8',
     lime: '#D4E58A',
     butter: '#5C4B1C',
+    butterEdge: '#B89A2E',
     light: '#FFFFFF',
     tealSoft: '#1E3A38',
     aiText: '#7FD9E0',

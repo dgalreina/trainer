@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Avatar } from '@/components/avatar';
+import { FadingScroll } from '@/components/fading-scroll';
 import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
 import { useKeyboardInset } from '@/components/coach/coach-layout';
 import { ThemedText } from '@/components/themed-text';
@@ -154,8 +155,13 @@ export function FriendChatScreen() {
           <View style={{ width: BACK_BUTTON_SIZE }} />
         </View>
 
-        <ScrollView
-          ref={scroller}
+        {/* Como en el chat con el entrenador: el texto se desvanece suavemente arriba y queda un margen antes del cuadro de texto. */}
+        <FadingScroll
+          mask
+          fadeBottom={false}
+          fadeTop={36}
+          scrollRef={scroller}
+          containerStyle={styles.messagesBox}
           style={styles.list}
           contentContainerStyle={styles.messages}
           keyboardShouldPersistTaps="handled"
@@ -204,7 +210,7 @@ export function FriendChatScreen() {
               Ya no podéis escribiros.
             </ThemedText>
           ) : null}
-        </ScrollView>
+        </FadingScroll>
 
         {error ? (
           <ThemedText type="small" style={[styles.centered, { color: theme.danger }]}>
@@ -253,9 +259,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.two, paddingTop: Spacing.two },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   titleText: { flexShrink: 1 },
+  messagesBox: { flex: 1, marginBottom: Spacing.three },
   list: { flex: 1 },
   // Los primeros mensajes quedan abajo, junto al cuadro de texto.
-  messages: { flexGrow: 1, justifyContent: 'flex-end', padding: Spacing.three, gap: Spacing.two },
+  messages: { flexGrow: 1, justifyContent: 'flex-end', padding: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.two },
   item: { gap: Spacing.two },
   centered: { textAlign: 'center' },
   bubble: { maxWidth: '82%', borderRadius: Radius.card, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },

@@ -420,8 +420,13 @@ export function AdminSection() {
       setPhotos((current) => current ?? []);
     }
   }, []);
+  // Mientras se tiene abierto Admin, se mira cada 30 s si hay fotos nuevas (sin avisos en directo; más adelante, si hace falta).
   useEffect(() => {
     void loadPhotos();
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) void loadPhotos();
+    }, 30_000);
+    return () => clearInterval(timer);
   }, [loadPhotos]);
   return (
     <>

@@ -25,6 +25,7 @@ export function PhotoCard({ name }: { name: string }) {
   const [done, setDone] = useState(false);
   // La foto elegida mientras se encuadra.
   const [framing, setFraming] = useState<PickedPhoto | null>(null);
+  const [framingId, setFramingId] = useState(0);
 
   useEffect(() => {
     if (!photoSupported) return;
@@ -50,6 +51,24 @@ export function PhotoCard({ name }: { name: string }) {
       setFraming(await openPhoto(file));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido abrir la foto');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** «Elegir otra foto» dentro del encuadre: si se elige, sustituye a la actual; si se cancela, se queda como estaba. */
+  async function another() {
+    setError(null);
+    try {
+      const file = await pickFile();
+      if (!file) return;
+      setBusy(true);
+      setFraming(await openPhoto(file));
+      // Otro encuadre desde cero: el componente se vuelve a crear con la foto nueva.
+      setFramingId((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido abrir la foto');
+      setFraming(null);
     } finally {
       setBusy(false);
     }
@@ -92,7 +111,7 @@ export function PhotoCard({ name }: { name: string }) {
       <ThemedText type="smallBold">Foto de perfil</ThemedText>
       <View style={styles.row}>
         <View style={styles.photo}>
-          <Avatar name={name} photoUrl={shown} size={PHOTO_SIZE} />
+          <Avatar name={name} photoUrl={shown} size={PHOTO_SIZE} mine />
           {/* Mientras se revisa: la foto se ve «blanquecina» y con un rótulo delante. */}
           {photo.pendingUrl ? (
             <View pointerEvents="none" style={[styles.veil, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
@@ -120,7 +139,7 @@ export function PhotoCard({ name }: { name: string }) {
       ) : null}
       <Button title={has ? 'Cambiar foto' : 'Subir foto'} loading={busy} onPress={() => void choose()} />
       {has ? <Button title="Borrar foto" variant="secondary" disabled={busy} onPress={() => void remove()} /> : null}
-      {framing ? <PhotoCropper photo={framing} busy={busy} onCancel={() => setFraming(null)} onConfirm={(crop) => void upload(crop)} /> : null}
+      {framing ? <PhotoCropper key={framingId} photo={framing} busy={busy} onCancel={() => setFraming(null)} onAnother={() => void another()} onConfirm={(crop) => void upload(crop)} /> : null}
     </Card>
   );
 }
