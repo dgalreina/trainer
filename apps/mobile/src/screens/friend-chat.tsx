@@ -1,7 +1,7 @@
 import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendMessage, type FriendReceipts, type OpenedOnce, type ReportReason } from '@trainer/shared';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Animated, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -42,6 +42,38 @@ function statusOf(message: FriendMessage, receipts: FriendReceipts | null): Tick
   if (receipts?.readAt && Date.parse(receipts.readAt) >= at) return 'read';
   if (receipts?.deliveredAt && Date.parse(receipts.deliveredAt) >= at) return 'delivered';
   return 'sent';
+}
+
+/**
+ * La cabecera flotante: flecha, foto y nombre cada uno sobre su fondo blanco, por encima del resto. Entra con un fundido
+ * (sin deslizarse), así no se nota el desfase entre lo que sube el sistema y lo que tarda la app en enterarse.
+ */
+function FloatingHeader({ top, name, photoUrl, onBack }: { top: number; name?: string; photoUrl?: string | null; onBack: () => void }) {
+  const theme = useTheme();
+  const opacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(opacity, { toValue: 1, duration: 140, useNativeDriver: false }).start();
+  }, [opacity]);
+  return (
+    <Animated.View pointerEvents="box-none" style={[styles.floating, { top, opacity }]}>
+      {/* La flecha, dibujada y centrada en su círculo blanco. */}
+      <Pressable accessibilityRole="button" accessibilityLabel="Atrás" onPress={onBack} hitSlop={6} style={[styles.floatingChip, styles.floatingBack, { backgroundColor: theme.background }]}>
+        <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+          <Path d="M14.5 5.5L8 12l6.5 6.5" stroke={theme.primaryText} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </Pressable>
+      {/* La foto (o la inicial) va suelta, sin fondo, y a su derecha el nombre sobre blanco. */}
+      <View style={styles.floatingWho}>
+        <Avatar name={name ?? '?'} photoUrl={photoUrl} size={40} />
+        <View style={[styles.floatingChip, styles.floatingName, { backgroundColor: theme.background }]}>
+          <ThemedText type="smallBold" numberOfLines={1}>
+            {name ? `@${name}` : 'Chat'}
+          </ThemedText>
+        </View>
+      </View>
+      <View style={styles.floatingBack} />
+    </Animated.View>
+  );
 }
 
 /** La foto de un solo vistazo en el chat: tapada hasta abrirla; después, «abierta». */
@@ -359,22 +391,13 @@ export function FriendChatScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/amigos'));
 
   return (
-    <ThemedView style={[styles.root, viewport && { position: 'absolute', top: viewport.top, left: 0, right: 0, height: viewport.height }]}>
-      <View
-        style={[
-          styles.column,
-          {
-            paddingTop: insets.top,
-            // Con `viewport` el alto ya excluye el teclado: solo queda un poco de aire.
-            paddingBottom: viewport
-              ? viewport.keyboard
-                ? Spacing.two
-                : insets.bottom + Spacing.three
-              : keyboard > 0
-                ? keyboard + Spacing.two
-                : insets.bottom + Spacing.three,
-          },
-        ]}>
+    <ThemedView style={styles.root}>
+      {/* Con el teclado abierto, iPhone desplaza todo hacia arriba y la cabecera se sale de la pantalla: aparece flotando
+          arriba (sin moverse hacia abajo) con la flecha, la foto y el nombre. */}
+      {viewport && viewport.top > 8 ? (
+        <FloatingHeader top={viewport.top + insets.top + Spacing.one} name={friend?.username} photoUrl={friend?.photoUrl} onBack={back} />
+      ) : null}
+      <View style={[styles.column, { paddingTop: insets.top, paddingBottom: keyboard > 0 ? keyboard + Spacing.two : insets.bottom + Spacing.three }]}>
         <View style={styles.header}>
           <BackButton onPress={back} />
           <View style={styles.title}>
@@ -685,6 +708,11 @@ const styles = StyleSheet.create({
   onceButtons: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', justifyContent: 'flex-end' },
   onceCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: Spacing.two, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, marginBottom: Spacing.one },
   onceCardText: { flexShrink: 1 },
+  floating: { position: 'absolute', left: Spacing.two, right: Spacing.two, zIndex: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  floatingChip: { borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  floatingBack: { width: 44, height: 44 },
+  floatingWho: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexShrink: 1 },
+  floatingName: { paddingVertical: 8, paddingHorizontal: Spacing.three, flexShrink: 1 },
   attach: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   preview: { width: '100%', height: 320, borderRadius: Spacing.two },
   viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },
