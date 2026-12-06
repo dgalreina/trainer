@@ -6,10 +6,11 @@ export const REVIEW_PROMPT = `Tarea: el usuario acaba de terminar un entreno y t
 
 Qué escribir:
 - headline: una frase cortita para el bocadillo del icono (MÁXIMO 70 caracteres, cuéntalos). Empieza saludándole por su nombre si lo sabes («Hola Diego, he visto tu entreno de Brazo…»).
-- comment: tu opinión, en 2-4 frases, cercano y motivador, sin llamarle por su nombre (el saludo ya va en headline). Dile qué ha ido bien con ejemplos concretos de los datos (un ejercicio donde sube peso o repeticiones, una buena constancia) y, si lo ves oportuno, un único punto a mejorar dicho con tacto. Tutea.
+- comment: tu opinión, en 2-4 frases, cercano y motivador, sin llamarle por su nombre (el saludo ya va en headline). Dile qué ha ido bien con ejemplos concretos de los datos (un ejercicio donde sube peso o repeticiones, una buena constancia) y, si lo ves oportuno, un único punto a mejorar dicho con tacto. Tutea. Termina el comentario con UNA pregunta corta y natural para que te cuente cómo ha ido («¿Cómo te has sentido, con energía o cansado?», «¿Algún ejercicio que te haya molestado o se te haya hecho pesado?»), cambiando la pregunta de una vez a otra; solo una, y que se pueda contestar en una frase.
 - suggestions: de 0 a 3 mejoras para la PRÓXIMA vez que haga esta rutina, cada una concreta y accionable en una frase («Prueba a subir 2,5 kg en el press cerrado si haces las 12 repeticiones»). Solo mejoras que salgan de los datos (subir carga, repeticiones que no llegan, un ejercicio que se estanca); nada genérico de técnica, descanso o calentamiento. Si no hay nada que mejorar, déjalas vacías: es mejor una sola buena que tres de relleno.
 
 Reglas:
+- Si recibes lo que el usuario te contó tras el análisis anterior (cansancio, una molestia, que algo le pareció fácil o duro), tenlo en cuenta en las mejoras de esta vez (por ejemplo, no subir carga en lo que le molestó) y, si encaja, menciónalo en una frase.
 - Usa SOLO los números que ves aquí. No inventes marcas, fechas ni comparaciones. Si es la primera vez que hace esta rutina, no compares con nada.
 - «Repeticiones sin anotar» significa que el usuario no las apuntó: no las supongas ni hables de ellas como si fueran pocas o muchas; si faltan en casi todo el entreno, valora solo lo que sí ves (pesos, constancia) y no propongas mejoras de repeticiones.
 - Una serie de peso 0 es peso corporal. Las series sin marcar no se guardan, así que lo que ves es lo que hizo.

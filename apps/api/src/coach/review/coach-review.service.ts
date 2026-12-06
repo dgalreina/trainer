@@ -141,6 +141,18 @@ export class CoachReviewService {
             previous.map((s) => `${s.date.slice(0, 10)}:\n${formatSession(s, names)}`).join("\n\n"),
       ];
 
+      // Lo que contó tras el análisis anterior de esta misma rutina (cómo se sintió, una molestia…): sale del chat.
+      const lastReview = await this.model
+        .findOne({ userId, routineId: session.routineId, status: "done", createdAt: { $lt: new Date() }, _id: { $ne: reviewId } })
+        .sort({ createdAt: -1 });
+      const replies = lastReview ? await this.conversation.userMessagesSince(userId, lastReview.createdAt) : [];
+      if (replies.length > 0) {
+        parts.push(
+          `Lo que el usuario te ha escrito en el chat desde el análisis anterior de esta rutina (puede hablar de otras cosas; úsalo solo si habla de cómo le fue o se sintió en este entreno, de molestias o de cambios que quiere):\n` +
+            replies.map((r) => `- «${r}»`).join("\n"),
+        );
+      }
+
       const output = await this.askReview(userId, card, parts.join("\n\n"));
 
       // El comentario queda también en la conversación: así se puede contestar al entrenador desde el chat.

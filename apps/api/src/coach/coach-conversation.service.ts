@@ -26,6 +26,12 @@ export class CoachConversationService {
     return docs.reverse().map(toStored);
   }
 
+  /** Lo que el usuario ha escrito desde una fecha (del más antiguo al más reciente), recortado y con tope. */
+  async userMessagesSince(userId: string, since: Date, limit = 8): Promise<string[]> {
+    const docs = await this.model.find({ userId, role: "user", createdAt: { $gt: since } }).sort({ createdAt: 1 }).limit(limit);
+    return docs.map((d) => d.content.slice(0, 400));
+  }
+
   /** Lo que se le pasa a Claude: los mensajes recientes (luego `trimHistory` los recorta por tokens). */
   async history(userId: string, limit = COACH_MAX_STORED_MESSAGES): Promise<CoachMessage[]> {
     const docs = await this.model.find({ userId }).sort({ createdAt: -1 }).limit(limit);
