@@ -182,7 +182,14 @@ export function speak(id: string, markdown: string): void {
     try {
       const url = cached ?? (await fetchAudio(markdown));
       if (mine !== turn) return;
-      await play(mine, url);
+      try {
+        await play(mine, url);
+      } catch {
+        // iOS no deja sonar un audio que llega tras esperar a la red. El audio bueno ya está en caché: se pide
+        // tocar otra vez (esta vez suena al instante) en vez de caer a la voz del móvil.
+        if (mine !== turn) return;
+        update({ id: null, loading: false, notice: { id, text: 'Toca otra vez para escucharlo.' } });
+      }
     } catch (err) {
       if (mine !== turn) return;
       // El API Gateway también contesta 429 si hay demasiadas peticiones: solo se avisa si es por el cupo de voz.
