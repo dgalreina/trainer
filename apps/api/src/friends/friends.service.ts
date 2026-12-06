@@ -1,20 +1,33 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import {
   USERNAME_MAX,
   USERNAME_SEARCH_MIN,
+  type FriendMessage,
   type FriendRelation,
   type FriendSearchResult,
   type FriendUser,
   type FriendsOverview,
 } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
-import { FriendshipDoc, SocialProfileDoc, type FriendshipDocument, type SocialProfileDocument } from "./friends.schema.js";
+import {
+  FriendMessageDoc,
+  FriendshipDoc,
+  SocialProfileDoc,
+  type FriendMessageDocument,
+  type FriendshipDocument,
+  type SocialProfileDocument,
+} from "./friends.schema.js";
 
 const SEARCH_LIMIT = 10;
 /** Solicitudes sin contestar que puede tener enviadas a la vez: contra quien se dedique a mandarlas. */
 const MAX_OUTGOING = 30;
 const DUPLICATE_KEY = 11000;
+/** Cuántos mensajes se guardan de cada conversación y cuántos se mandan al abrirla. */
+const MAX_STORED_MESSAGES = 500;
+const PAGE_MESSAGES = 100;
+/** Mensajes por minuto de una persona a otra: de sobra para hablar, no para inundar. */
+const MAX_PER_MINUTE = 30;
 
 const duplicate = (error: unknown) => (error as { code?: number } | null)?.code === DUPLICATE_KEY;
 const pairOf = (a: string, b: string) => [a, b].sort().join("|");
@@ -29,6 +42,7 @@ export class FriendsService {
   constructor(
     @InjectModel(SocialProfileDoc.name) private readonly profiles: Model<SocialProfileDoc>,
     @InjectModel(FriendshipDoc.name) private readonly friendships: Model<FriendshipDoc>,
+    @InjectModel(FriendMessageDoc.name) private readonly chat: Model<FriendMessageDoc>,
   ) {}
 
   async overview(userId: string): Promise<FriendsOverview> {
@@ -43,7 +57,12 @@ export class FriendsService {
       // Con un bloqueo de por medio solo lo ve quien bloqueó.
       if (link.status === "blocked") {
         if (link.blockedBy.includes(userId)) result.blocked.push(asUser(person));
-      } else if (link.status === "accepted") result.friends.push(asUser(person));
+      } else if (link.status === "accepted") {
+        const seen = link.readAt?.[userId] ?? new Date(0);
+        const since = new Date(Math.max(new Date(seen).getTime(), link.createdAt.getTime()));
+        const unread = await this.chat.countDocuments({ pair: link.pair, from: { $ne: userId }, createdAt: { $gt: since } });
+        result.friends.push({ ...asUser(person), unread });
+      }
       else (link.by === userId ? result.outgoing : result.incoming).push(asUser(person));
     }
     for (const list of [result.friends, result.incoming, result.outgoing, result.blocked]) {
@@ -100,6 +119,8 @@ export class FriendsService {
         throw new BadRequestException("Tienes demasiadas solicitudes sin contestar");
       }
       try {
+        // Una amistad nueva empieza sin restos de otra anterior.
+        await this.chat.deleteMany({ pair });
         await this.friendships.create({ pair, users: [userId, other.userId], status: "pending", by: userId });
       } catch (error) {
         // Las dos a la vez: ya hay una relación, y la de la otra persona cuenta como respuesta.
@@ -128,7 +149,10 @@ export class FriendsService {
   /** Deja de ser amigo, retira la solicitud enviada o rechaza la recibida. Nunca quita un bloqueo. */
   async remove(userId: string, id: string): Promise<FriendsOverview> {
     const other = await this.person(userId, id);
-    await this.friendships.deleteOne({ pair: pairOf(userId, other.userId), status: { $ne: "blocked" } });
+    const pair = pairOf(userId, other.userId);
+    const done = await this.friendships.deleteOne({ pair, status: { $ne: "blocked" } });
+    // Al dejar de ser amigos, la conversación se borra.
+    if (done.deletedCount > 0) await this.chat.deleteMany({ pair });
     return this.overview(userId);
   }
 
@@ -152,8 +176,58 @@ export class FriendsService {
     const other = await this.person(userId, id, true);
     const pair = pairOf(userId, other.userId);
     await this.friendships.updateOne({ pair }, { $pull: { blockedBy: userId } });
-    await this.friendships.deleteOne({ pair, status: "blocked", blockedBy: { $size: 0 } });
+    const gone = await this.friendships.deleteOne({ pair, status: "blocked", blockedBy: { $size: 0 } });
+    if (gone.deletedCount > 0) await this.chat.deleteMany({ pair });
     return this.overview(userId);
+  }
+
+  /**
+   * Los mensajes con un amigo y, de paso, quedan leídos. Sin `after`, los últimos; con él, los siguientes en orden (si
+   * hay más de una página, la app vuelve a pedir). Solo entre amigos y solo los de esta amistad.
+   */
+  async messages(userId: string, id: string, after?: Date): Promise<FriendMessage[]> {
+    const { pair, since } = await this.friendship(userId, id);
+    const from = after && after > since ? after : since;
+    const found = await this.chat
+      .find({ pair, createdAt: { $gte: from } })
+      .sort({ createdAt: after ? 1 : -1 })
+      .limit(PAGE_MESSAGES);
+    if (!after) found.reverse();
+    const newest = found[found.length - 1]?.createdAt;
+    if (newest) await this.friendships.updateOne({ pair }, { $max: { [`readAt.${userId}`]: newest } });
+    return found.map((m) => this.asMessage(userId, m));
+  }
+
+  async send(userId: string, id: string, text: string, clientId: string): Promise<FriendMessage> {
+    const { pair } = await this.friendship(userId, id);
+    // Un reintento de algo que sí llegó: se devuelve el que ya está.
+    const sent = await this.chat.findOne({ pair, from: userId, clientId });
+    if (sent) return this.asMessage(userId, sent);
+    const recent = await this.chat.countDocuments({ pair, from: userId, createdAt: { $gt: new Date(Date.now() - 60_000) } });
+    if (recent >= MAX_PER_MINUTE) throw new HttpException("Vas muy deprisa, espera un momento", HttpStatus.TOO_MANY_REQUESTS);
+    let message: FriendMessageDocument;
+    try {
+      message = await this.chat.create({ pair, from: userId, text, clientId, createdAt: new Date() });
+    } catch (error) {
+      if (!duplicate(error)) throw error;
+      return this.asMessage(userId, (await this.chat.findOne({ pair, from: userId, clientId }))!);
+    }
+    const [extra] = await this.chat.find({ pair }).sort({ createdAt: -1 }).skip(MAX_STORED_MESSAGES).limit(1);
+    if (extra) await this.chat.deleteMany({ pair, createdAt: { $lte: extra.createdAt } });
+    return this.asMessage(userId, message);
+  }
+
+  private asMessage(userId: string, m: FriendMessageDocument): FriendMessage {
+    return { id: m.id, mine: m.from === userId, text: m.text, createdAt: m.createdAt.toISOString() };
+  }
+
+  /** La amistad con esa persona; sin ella no hay chat. `since`: desde cuándo existe. */
+  private async friendship(userId: string, id: string): Promise<{ pair: string; since: Date }> {
+    const other = await this.person(userId, id);
+    const pair = pairOf(userId, other.userId);
+    const link = await this.friendships.findOne({ pair, status: "accepted" });
+    if (!link) throw new NotFoundException("Solo puedes hablar con tus amigos");
+    return { pair, since: link.createdAt };
   }
 
   private async requireProfile(userId: string): Promise<void> {

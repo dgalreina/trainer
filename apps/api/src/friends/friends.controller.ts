@@ -1,14 +1,18 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from "@nestjs/common";
 import {
+  type FriendMessage,
   type FriendSearchResult,
   type FriendTarget,
   type FriendsOverview,
+  type SendFriendMessage,
   type SetUsername,
   friendTargetSchema,
+  sendFriendMessageSchema,
   setUsernameSchema,
 } from "@trainer/shared";
 import { CurrentUser, type AuthUser } from "../auth/current-user.decorator.js";
 import { ZodPipe } from "../common/zod.pipe.js";
+import { parseQueryDate } from "../common/query-date.js";
 import { FriendsService } from "./friends.service.js";
 
 @Controller("friends")
@@ -34,6 +38,21 @@ export class FriendsController {
   @HttpCode(200)
   request(@CurrentUser() user: AuthUser, @Body(new ZodPipe(friendTargetSchema)) body: FriendTarget): Promise<FriendsOverview> {
     return this.friends.request(user.userId, body.id);
+  }
+
+  /** El chat con un amigo (`after`: solo lo nuevo). Pedirlo lo marca como leído. */
+  @Get(":id/messages")
+  messages(@CurrentUser() user: AuthUser, @Param("id") id: string, @Query("after") after?: string): Promise<FriendMessage[]> {
+    return this.friends.messages(user.userId, id, parseQueryDate(after, "after"));
+  }
+
+  @Post(":id/messages")
+  send(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body(new ZodPipe(sendFriendMessageSchema)) body: SendFriendMessage,
+  ): Promise<FriendMessage> {
+    return this.friends.send(user.userId, id, body.text, body.clientId);
   }
 
   @Post(":id/accept")

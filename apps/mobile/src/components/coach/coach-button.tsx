@@ -47,7 +47,8 @@ export function CoachButton() {
 
   // Con el chat a pantalla completa la orbe vive en su cabecera: el icono flotante se va.
   // En la bienvenida todavía no se ha presentado.
-  if ((open && expanded) || pathname === '/bienvenida') return null;
+  // En el chat con un amigo taparía el botón de enviar (y se confundirían las dos conversaciones).
+  if ((open && expanded) || pathname === '/bienvenida' || pathname.startsWith('/chat/')) return null;
 
   return (
     <Animated.View pointerEvents="box-none" {...COACH_MARK} style={[styles.wrap, { bottom, right: COACH_EDGE, transform: [{ scale }] }]}>

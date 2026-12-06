@@ -39,8 +39,9 @@ export default function AppTabs() {
 function TabBar() {
   const router = useRouter();
   const theme = useTheme();
-  // Un punto en Amigos cuando alguien espera respuesta.
-  const pending = (useFriends().overview?.incoming.length ?? 0) > 0;
+  // Un punto en Amigos cuando alguien espera respuesta: una solicitud o un mensaje sin leer.
+  const { overview } = useFriends();
+  const pending = (overview?.incoming.length ?? 0) > 0 || Boolean(overview?.friends.some((f) => f.unread > 0));
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const active = tabIndexFromPath(pathname);

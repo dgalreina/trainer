@@ -1,4 +1,5 @@
 import { USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser } from '@trainer/shared';
+import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -38,10 +39,10 @@ function SmallButton({ label, onPress, primary, disabled }: { label: string; onP
 }
 
 /** Una persona: su inicial, su nombre de usuario y lo que se puede hacer con ella. */
-function Person({ user, children }: { user: FriendUser; children?: ReactNode }) {
+function Person({ user, children, onPress, unread = 0 }: { user: FriendUser; children?: ReactNode; onPress?: () => void; unread?: number }) {
   const theme = useTheme();
-  return (
-    <Card style={styles.person}>
+  const who = (
+    <>
       <View style={[styles.avatar, { backgroundColor: theme.background }]}>
         <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
           {user.username.charAt(0).toUpperCase()}
@@ -50,6 +51,24 @@ function Person({ user, children }: { user: FriendUser; children?: ReactNode }) 
       <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
         @{user.username}
       </ThemedText>
+      {unread > 0 ? (
+        <View style={[styles.unread, { backgroundColor: theme.primary }]}>
+          <ThemedText type="small" style={{ color: theme.onPrimary }}>
+            {unread > 99 ? '99+' : unread}
+          </ThemedText>
+        </View>
+      ) : null}
+    </>
+  );
+  return (
+    <Card style={styles.person}>
+      {onPress ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Hablar con ${user.username}`} onPress={onPress} style={styles.who}>
+          {who}
+        </Pressable>
+      ) : (
+        <View style={styles.who}>{who}</View>
+      )}
       <View style={styles.actions}>{children}</View>
     </Card>
   );
@@ -70,6 +89,7 @@ function MyFriends() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const router = useRouter();
   const text = query.trim().replace(/^@/, '');
   const searching = text.length >= USERNAME_SEARCH_MIN;
 
@@ -179,7 +199,8 @@ function MyFriends() {
       ) : null}
       {overview.friends.map((user) => (
         <View key={user.id} style={styles.friend}>
-          <Person user={user}>
+          {/* Tocar al amigo abre el chat. */}
+          <Person user={user} unread={user.unread} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: user.id } })}>
             <SmallButton label={open === user.id ? 'Cerrar' : 'Opciones'} onPress={() => setOpen(open === user.id ? null : user.id)} />
           </Person>
           {open === user.id ? (
@@ -188,7 +209,7 @@ function MyFriends() {
                 label="Eliminar amigo"
                 disabled={busy}
                 onPress={() =>
-                  void confirmThen('Eliminar amigo', `¿Dejar de ser amigo de @${user.username}?`, 'Eliminar', () => remove(user.id))
+                  void confirmThen('Eliminar amigo', `¿Dejar de ser amigo de @${user.username}? Se borrará vuestra conversación.`, 'Eliminar', () => remove(user.id))
                 }
               />
               <SmallButton label="Bloquear" disabled={busy} onPress={() => askBlock(user)} />
@@ -280,7 +301,9 @@ const styles = StyleSheet.create({
   heading: { marginTop: Spacing.two },
   person: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
   avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1 },
+  name: { flexShrink: 1 },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  unread: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: Spacing.one },
   friend: { gap: Spacing.one },
   menu: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two },

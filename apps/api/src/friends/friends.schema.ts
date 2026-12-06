@@ -36,7 +36,38 @@ export class FriendshipDoc {
   /** Quién ha bloqueado: cada uno el suyo (pueden ser los dos), y solo él puede quitarlo. */
   @Prop({ type: [String], default: [] })
   blockedBy!: string[];
+
+  /** Hasta cuándo ha leído cada uno el chat (userId → fecha del último mensaje visto). */
+  @Prop({ type: Object, default: {} })
+  readAt?: Record<string, Date>;
+
+  createdAt!: Date;
 }
 
 export type FriendshipDocument = HydratedDocument<FriendshipDoc>;
 export const FriendshipSchema = SchemaFactory.createForClass(FriendshipDoc);
+
+/** Un mensaje entre dos amigos. Es privado: solo lo leen ellos, y no va en los registros del servidor. */
+@Schema({ collection: "friend_messages" })
+export class FriendMessageDoc {
+  @Prop({ type: String, required: true })
+  pair!: string;
+
+  @Prop({ type: String, required: true })
+  from!: string;
+
+  @Prop({ type: String, required: true })
+  text!: string;
+
+  /** El identificador del envío que puso la app. */
+  @Prop({ type: String, required: true })
+  clientId!: string;
+
+  @Prop({ type: Date, required: true })
+  createdAt!: Date;
+}
+
+export type FriendMessageDocument = HydratedDocument<FriendMessageDoc>;
+export const FriendMessageSchema = SchemaFactory.createForClass(FriendMessageDoc);
+FriendMessageSchema.index({ pair: 1, createdAt: -1 });
+FriendMessageSchema.index({ pair: 1, from: 1, clientId: 1 }, { unique: true });

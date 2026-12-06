@@ -21,6 +21,9 @@ interface FriendsValue {
   unblock: (id: string) => Promise<void>;
 }
 
+/** Cada cuánto se vuelve a mirar si hay algo nuevo (ms). */
+const POLL_MS = 30_000;
+
 const FriendsContext = createContext<FriendsValue | null>(null);
 
 /** Los amigos del usuario, compartidos por la pestaña, la barra (el punto de aviso) y «Mi cuenta». */
@@ -33,7 +36,10 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
   // Cada petición lleva un número: una respuesta vieja (de antes de bloquear a alguien, o de la cuenta anterior) no
   // pisa lo último.
   const turn = useRef(0);
+  // Con un cambio en camino no se vuelve a mirar: la respuesta de la consulta podría ser de antes y taparlo.
+  const changing = useRef(0);
   const reload = useCallback(async () => {
+    if (changing.current > 0) return;
     const mine = ++turn.current;
     try {
       const next = await api.get<FriendsOverview>('/friends');
@@ -56,6 +62,14 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     }
     void reload();
   }, [status, onFriends, reload]);
+  // Mientras no haya avisos del sistema, se mira cada medio minuto: así el punto de un mensaje nuevo sale solo.
+  useEffect(() => {
+    if (status !== 'signedIn') return;
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) void reload();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [status, reload]);
   useEffect(() => {
     if (status !== 'signedIn') return;
     const subscription = AppState.addEventListener('change', (next) => next === 'active' && void reload());
@@ -66,12 +80,17 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
     // Cada cambio devuelve cómo queda todo; si falla, se vuelve a mirar (quizá la otra persona hizo algo).
     const change = async (request: Promise<FriendsOverview>) => {
       const mine = ++turn.current;
+      changing.current += 1;
       try {
         const next = await request;
         if (mine === turn.current) setOverview(next);
       } catch (e) {
+        changing.current -= 1;
         await reload();
+        changing.current += 1;
         throw e;
+      } finally {
+        changing.current -= 1;
       }
     };
     return {

@@ -44,6 +44,7 @@ function RootNavigator() {
         <Stack.Screen name="alimentos" />
         <Stack.Screen name="mi-dieta/[id]" />
         <Stack.Screen name="bienvenida" />
+        <Stack.Screen name="chat/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />

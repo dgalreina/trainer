@@ -23,10 +23,15 @@ export interface FriendUser {
   username: string;
 }
 
+/** Un amigo en la lista, con cuántos mensajes suyos no se han leído. */
+export interface FriendEntry extends FriendUser {
+  unread: number;
+}
+
 export interface FriendsOverview {
   /** Null: aún no se ha puesto nombre y nadie puede encontrarle. */
   username: string | null;
-  friends: FriendUser[];
+  friends: FriendEntry[];
   /** Solicitudes que le han llegado. */
   incoming: FriendUser[];
   /** Las que ha enviado y no le han contestado. */
@@ -35,6 +40,23 @@ export interface FriendsOverview {
 }
 
 export type FriendRelation = "none" | "friend" | "incoming" | "outgoing" | "blocked";
+
+export const MAX_FRIEND_MESSAGE = 1000;
+
+export const sendFriendMessageSchema = z.object({
+  text: z.string().trim().min(1).max(MAX_FRIEND_MESSAGE),
+  /** Identifica este envío: si se reintenta (se perdió la respuesta), no se publica dos veces. */
+  clientId: z.string().min(8).max(40),
+});
+export type SendFriendMessage = z.infer<typeof sendFriendMessageSchema>;
+
+/** Un mensaje del chat entre dos amigos, visto por quien lo pide. */
+export interface FriendMessage {
+  id: string;
+  mine: boolean;
+  text: string;
+  createdAt: string;
+}
 
 export interface FriendSearchResult extends FriendUser {
   relation: FriendRelation;

@@ -1,0 +1,260 @@
+import { MAX_FRIEND_MESSAGE, type FriendMessage } from '@trainer/shared';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
+
+import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
+import { useKeyboardInset } from '@/components/coach/coach-layout';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { ApiError, api } from '@/lib/api';
+import { useFriends } from '@/lib/friends';
+
+/** Con el chat abierto, cada cuánto se mira si hay mensajes nuevos (ms). */
+const POLL_MS = 3000;
+/** A menos de esto (px) del final se considera que se está abajo: los mensajes nuevos bajan solos. */
+const AT_END_PX = 80;
+const INPUT_MIN_HEIGHT = 44;
+const OVERLAP_MS = 5000;
+/** Los que manda el servidor de una vez. */
+const PAGE_MESSAGES = 100;
+const INPUT_MAX_HEIGHT = 130;
+
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+function dayOf(iso: string): string {
+  const date = new Date(iso);
+  const today = new Date();
+  if (date.toDateString() === today.toDateString()) return 'Hoy';
+  today.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Ayer';
+  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+}
+
+const merge = (old: FriendMessage[], next: FriendMessage[]) => {
+  const known = new Set(old.map((m) => m.id));
+  const fresh = next.filter((m) => !known.has(m.id));
+  // Sin novedades se deja la misma lista: no se repinta.
+  return fresh.length === 0 ? old : [...old, ...fresh].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+};
+
+/** El chat con un amigo: solo texto. En salmón, para no confundirlo con el del entrenador. */
+export function FriendChatScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset(true);
+  const { overview, reload } = useFriends();
+  const friend = overview?.friends.find((f) => f.id === id);
+
+  const [messages, setMessages] = useState<FriendMessage[] | null>(null);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  // El cuadro crece con lo escrito hasta unas cinco líneas; al vaciarlo vuelve a una.
+  const [inputHeight, setInputHeight] = useState(INPUT_MIN_HEIGHT);
+  useEffect(() => {
+    if (draft === '') setInputHeight(INPUT_MIN_HEIGHT);
+  }, [draft]);
+  const [error, setError] = useState<string | null>(null);
+  /** Ya no son amigos (le ha eliminado o bloqueado): no se puede ver ni escribir. */
+  const [closed, setClosed] = useState(false);
+
+  const newest = useRef<string | null>(null);
+  const loading = useRef(false);
+  const load = useCallback(async () => {
+    if (loading.current) return;
+    loading.current = true;
+    try {
+      for (;;) {
+        // Se pide con unos segundos de solape: un mensaje que se guarde un instante tarde no se pierde (los repetidos
+        // los quita `merge`).
+        const after = newest.current ? `?after=${encodeURIComponent(new Date(Date.parse(newest.current) - OVERLAP_MS).toISOString())}` : '';
+        const next = await api.get<FriendMessage[]>(`/friends/${id}/messages${after}`);
+        const last = next[next.length - 1]?.createdAt;
+        const advanced = Boolean(last) && last !== newest.current;
+        if (last) newest.current = last;
+        setMessages((old) => merge(old ?? [], next));
+        // Una página llena: quedan más (por ejemplo, al volver tras un buen rato).
+        if (!after || next.length < PAGE_MESSAGES || !advanced) break;
+      }
+      setClosed(false);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) setClosed(true);
+    } finally {
+      loading.current = false;
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) void load();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  // Al salir, la lista de amigos ya no debe enseñar como nuevo lo que se ha leído.
+  useEffect(() => () => void reload(), [reload]);
+
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const atEnd = useRef(true);
+  const shown = useRef(false);
+
+  /** El envío en curso o fallido: reintentar el mismo texto usa el mismo identificador y no se publica dos veces. */
+  const pending = useRef<{ text: string; clientId: string } | null>(null);
+
+  async function send() {
+    const text = draft.trim();
+    if (!text || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      if (pending.current?.text !== text) {
+        pending.current = { text, clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` };
+      }
+      const message = await api.post<FriendMessage>(`/friends/${id}/messages`, pending.current);
+      pending.current = null;
+      atEnd.current = true;
+      // Si mientras tanto ha empezado a escribir otro, no se le borra.
+      setDraft((current) => (current.trim() === text ? '' : current));
+      setMessages((old) => merge(old ?? [], [message]));
+    } catch (e) {
+      // Lo escrito se queda en el cuadro para volver a intentarlo.
+      setError(e instanceof Error ? e.message : 'No se ha podido enviar');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/amigos'));
+
+  return (
+    <ThemedView style={styles.root}>
+      <View style={[styles.column, { paddingTop: insets.top, paddingBottom: keyboard > 0 ? keyboard + Spacing.two : insets.bottom + Spacing.three }]}>
+        <View style={styles.header}>
+          <BackButton onPress={back} />
+          <ThemedText type="smallBold" numberOfLines={1} style={styles.title}>
+            {friend ? `@${friend.username}` : 'Chat'}
+          </ThemedText>
+          <View style={{ width: BACK_BUTTON_SIZE }} />
+        </View>
+
+        <ScrollView
+          ref={scroller}
+          style={styles.list}
+          contentContainerStyle={styles.messages}
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={100}
+          onScroll={({ nativeEvent: e }) => {
+            atEnd.current = e.contentSize.height - e.layoutMeasurement.height - e.contentOffset.y < AT_END_PX;
+          }}
+          onLayout={() => atEnd.current && scroller.current?.scrollToEnd({ animated: false })}
+          onContentSizeChange={() => {
+            if (!atEnd.current) return;
+            // La primera vez sale ya abajo; después, los nuevos bajan con animación.
+            scroller.current?.scrollToEnd({ animated: shown.current });
+            shown.current = Boolean(messages?.length);
+          }}>
+          {messages?.length === 0 && !closed ? (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+              Aún no os habéis escrito. Rompe el hielo.
+            </ThemedText>
+          ) : null}
+          {(closed ? [] : (messages ?? [])).map((message, i, all) => (
+            <View key={message.id} style={styles.item}>
+              {i === 0 || dayOf(all[i - 1].createdAt) !== dayOf(message.createdAt) ? (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+                  {dayOf(message.createdAt)}
+                </ThemedText>
+              ) : null}
+              <View
+                style={[
+                  styles.bubble,
+                  message.mine
+                    ? { alignSelf: 'flex-end', backgroundColor: theme.primarySoft, borderBottomRightRadius: Spacing.one }
+                    : { alignSelf: 'flex-start', backgroundColor: theme.backgroundElement, borderBottomLeftRadius: Spacing.one },
+                ]}>
+                <ThemedText>{message.text}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.time}>
+                  {timeOf(message.createdAt)}
+                </ThemedText>
+              </View>
+            </View>
+          ))}
+          {closed ? (
+            <ThemedText themeColor="textSecondary" style={styles.centered}>
+              Ya no podéis escribiros.
+            </ThemedText>
+          ) : null}
+        </ScrollView>
+
+        {error ? (
+          <ThemedText type="small" style={[styles.centered, { color: theme.danger }]}>
+            {error}
+          </ThemedText>
+        ) : null}
+        {closed ? null : (
+          <View style={[styles.inputBox, { backgroundColor: theme.backgroundElement }]}>
+            <TextInput
+              accessibilityLabel="Escribe un mensaje"
+              value={draft}
+              onChangeText={setDraft}
+              placeholder="Mensaje…"
+              placeholderTextColor={theme.textSecondary}
+              maxLength={MAX_FRIEND_MESSAGE}
+              autoComplete="off"
+              multiline
+              onContentSizeChange={(e) => setInputHeight(e.nativeEvent.contentSize.height)}
+              style={[
+                styles.input,
+                { color: theme.text, height: Math.min(INPUT_MAX_HEIGHT, Math.max(INPUT_MIN_HEIGHT, inputHeight)) },
+                { outlineStyle: 'none' } as object,
+              ]}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Enviar"
+              disabled={!draft.trim() || sending}
+              onPress={() => void send()}
+              style={[styles.send, { backgroundColor: theme.primary, opacity: !draft.trim() || sending ? 0.4 : 1 }]}>
+              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+                <Path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" stroke={theme.onPrimary} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            </Pressable>
+          </View>
+        )}
+      </View>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, alignItems: 'center' },
+  column: { flex: 1, width: '100%', maxWidth: 720 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.two, paddingTop: Spacing.two },
+  title: { flex: 1, textAlign: 'center' },
+  list: { flex: 1 },
+  // Los primeros mensajes quedan abajo, junto al cuadro de texto.
+  messages: { flexGrow: 1, justifyContent: 'flex-end', padding: Spacing.three, gap: Spacing.two },
+  item: { gap: Spacing.two },
+  centered: { textAlign: 'center' },
+  bubble: { maxWidth: '82%', borderRadius: Radius.card, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
+  time: { alignSelf: 'flex-end', fontSize: 11, lineHeight: 14 },
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: Spacing.two,
+    marginHorizontal: Spacing.three,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.two,
+    paddingVertical: Spacing.two,
+    borderRadius: 26,
+  },
+  input: { flex: 1, fontSize: 16, lineHeight: 22, paddingVertical: 11 },
+  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+});
