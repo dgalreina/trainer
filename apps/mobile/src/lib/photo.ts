@@ -16,19 +16,28 @@ export function pickPhoto(): Promise<string | null> {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
+    // En Safari de iPhone, un campo que no está en la página puede perderse antes de que se elija la foto y el
+    // aviso de «foto elegida» nunca llega: se deja puesto (invisible) hasta terminar.
+    input.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    document.body.appendChild(input);
+    const done = () => input.remove();
     input.onchange = () => {
       const file = input.files?.[0];
+      done();
       if (!file) return resolve(null);
       toJpeg(file).then(resolve, reject);
     };
-    input.oncancel = () => resolve(null);
+    input.oncancel = () => {
+      done();
+      resolve(null);
+    };
     input.click();
   });
 }
 
 async function toJpeg(file: File): Promise<string> {
   // `from-image` respeta la rotación que guarda el móvil: sin ella, las fotos de iPhone salen tumbadas.
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const bitmap = await decode(file);
   const side = Math.min(bitmap.width, bitmap.height);
   const canvas = document.createElement('canvas');
   canvas.width = SIZE;
@@ -43,6 +52,23 @@ async function toJpeg(file: File): Promise<string> {
     if (blob && blob.size <= PHOTO_MAX_BYTES) return toBase64(blob);
   }
   throw new Error('La foto pesa demasiado');
+}
+
+/** Con la rotación de la foto aplicada; si el navegador no admite esa opción, se carga como imagen normal (que ya la respeta). */
+async function decode(file: File): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return await createImageBitmap(image);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
 }
 
 function toBase64(blob: Blob): Promise<string> {

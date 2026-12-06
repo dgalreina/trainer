@@ -7,6 +7,7 @@ import { Card } from '@/components/card';
 import { Button, ErrorText } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { pickPhoto, photoSupported } from '@/lib/photo';
 
@@ -15,9 +16,12 @@ import { pickPhoto, photoSupported } from '@/lib/photo';
  * tanto la ves tú con la etiqueta «en revisión» y ellos siguen viendo la anterior (o tu inicial).
  */
 export function PhotoCard({ name }: { name: string }) {
+  const theme = useTheme();
   const [photo, setPhoto] = useState<MyPhoto | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Recién subida: un aviso claro, para saber que ha llegado.
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     if (!photoSupported) return;
@@ -40,6 +44,7 @@ export function PhotoCard({ name }: { name: string }) {
       if (!image) return;
       setBusy(true);
       setPhoto(await api.put<MyPhoto>('/me/photo', { image }));
+      setDone(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido subir la foto');
     } finally {
@@ -77,6 +82,11 @@ export function PhotoCard({ name }: { name: string }) {
         </ThemedText>
       </View>
       <ErrorText message={error} />
+      {done && photo.pendingUrl ? (
+        <ThemedText type="small" style={{ color: theme.aiText }}>
+          Foto subida. En cuanto la revisemos, la verán tus amigos.
+        </ThemedText>
+      ) : null}
       <Button title={has ? 'Cambiar foto' : 'Subir foto'} loading={busy} onPress={() => void choose()} />
       {has ? <Button title="Borrar foto" variant="secondary" disabled={busy} onPress={() => void remove()} /> : null}
     </Card>
