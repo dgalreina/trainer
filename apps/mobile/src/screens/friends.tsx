@@ -1,4 +1,4 @@
-import { NEARBY_RADIUS_KM, USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser, type NearbyOverview } from '@trainer/shared';
+import { NEARBY_RADIUS_KM, USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser, type NearbyOverview, type SharedTrainingSummary } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -197,6 +197,77 @@ function Chats() {
                 </View>
               ) : null}
             </View>
+          </Card>
+        </Pressable>
+      ))}
+    </>
+  );
+}
+
+/** Los entrenamientos que comparten mis amigos: una tarjeta por cada uno, para verlo entero y guardarlo. */
+function SharedTrainings() {
+  const router = useRouter();
+  const theme = useTheme();
+  const { reload } = useFriends();
+  const [list, setList] = useState<SharedTrainingSummary[] | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get<SharedTrainingSummary[]>('/shared-trainings')
+      .then(async (next) => {
+        if (cancelled) return;
+        setList(next);
+        // Al abrir la pestaña, lo que había deja de ser novedad (y se quita el punto de la barra).
+        if (next.some((t) => t.isNew)) {
+          await api.post('/shared-trainings/seen', {}).catch(() => {});
+          void reload();
+        }
+      })
+      .catch(() => !cancelled && setError(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [reload]);
+
+  if (!list) {
+    return error ? (
+      <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+        No se han podido cargar.
+      </ThemedText>
+    ) : (
+      <ActivityIndicator color={theme.primary} />
+    );
+  }
+  if (list.length === 0) {
+    return (
+      <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+        Aún no hay entrenamientos compartidos. Cuando un amigo comparta uno, saldrá aquí. Tú puedes compartir los tuyos desde cada entrenamiento.
+      </ThemedText>
+    );
+  }
+  return (
+    <>
+      {list.map((t) => (
+        <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`Entrenamiento ${t.name} de ${t.owner.username}`} onPress={() => router.push({ pathname: '/entrenamiento-amigo/[id]', params: { id: t.id } })}>
+          <Card style={styles.person}>
+            <Avatar name={t.owner.username} photoUrl={t.owner.photoUrl} />
+            <View style={styles.chatText}>
+              <ThemedText type="smallBold" numberOfLines={1}>
+                {t.name}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                @{t.owner.username} · {t.routines} {t.routines === 1 ? 'rutina' : 'rutinas'} · {t.durationWeeks} sem.
+              </ThemedText>
+            </View>
+            {t.isNew ? (
+              <View style={[styles.unread, { backgroundColor: theme.primary }]}>
+                <ThemedText type="small" style={{ color: theme.onPrimary }}>
+                  Nuevo
+                </ThemedText>
+              </View>
+            ) : null}
           </Card>
         </Pressable>
       ))}
@@ -519,7 +590,7 @@ export function FriendsScreen() {
           <MyFriends />
         </>
       ) : section === 'entrenos' ? (
-        <TemplatesPlaceholder text="Muy pronto: los entrenamientos que publiquen tus amigos, para guardarlos como tuyos." />
+        <SharedTrainings />
       ) : (
         <TemplatesPlaceholder text="Muy pronto: rankings entre tus amigos, con tus marcas frente a las suyas." />
       )}

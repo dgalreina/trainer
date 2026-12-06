@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { confirmAction } from '@/lib/confirm';
 import { formatDay, isValidISODate, todayISO } from '@/lib/dates';
 import { useExercises } from '@/lib/exercises';
+import { useFriends } from '@/lib/friends';
 import { NEW_TRAINING_ID } from '@/lib/new-training';
 import { routineSummary } from '@/lib/routine-summary';
 import { useTrainings } from '@/lib/trainings';
@@ -28,6 +29,9 @@ export function TrainingEditorScreen() {
   const theme = useTheme();
   const { trainings, loading, create, update, remove, addRoutine, removeRoutine } = useTrainings();
   const { byId } = useExercises();
+  const { overview } = useFriends();
+  const username = overview?.username;
+  const [sharing, setSharing] = useState(false);
 
   const [createdId, setCreatedId] = useState<string | null>(null);
   const existing = trainings.find((t) => t.id === (isNew ? createdId : id));
@@ -122,6 +126,19 @@ export function TrainingEditorScreen() {
       await removeRoutine(existing.id, routineId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se ha podido borrar la rutina');
+    }
+  }
+
+  async function onShare(shared: boolean) {
+    if (!existing) return;
+    setSharing(true);
+    setError(null);
+    try {
+      await update(existing.id, { shared });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se ha podido cambiar');
+    } finally {
+      setSharing(false);
     }
   }
 
@@ -249,6 +266,25 @@ export function TrainingEditorScreen() {
             <View style={[styles.plusBar, styles.plusH, { backgroundColor: theme.onPrimary }]} />
             <View style={[styles.plusBar, styles.plusV, { backgroundColor: theme.onPrimary }]} />
           </Pressable>
+          {/* Compartirlo: los amigos ven las rutinas (sin pesos) y pueden guardar una copia. Sin ventana de aviso: lo dice el texto. */}
+          <Card tone="backgroundElement" style={styles.share}>
+            <ThemedText type="smallBold">Compartir con mis amigos</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {!username
+                ? 'Para compartir, elige primero tu nombre de usuario en Amigos.'
+                : existing.shared
+                  ? 'Compartido. Tus amigos ven el nombre, las rutinas, las series, las repeticiones y las notas, nunca tus pesos, y pueden guardar una copia. Si lo cambias, ven la versión nueva. Si dejas de compartirlo, las copias que ya hayan guardado se quedan.'
+                  : 'Tus amigos verán el nombre, las rutinas, las series, las repeticiones y las notas, nunca tus pesos, y podrán guardar una copia.'}
+            </ThemedText>
+            {username ? (
+              <Button
+                title={existing.shared ? 'Dejar de compartir' : 'Compartir'}
+                variant={existing.shared ? 'secondary' : 'primary'}
+                onPress={() => void onShare(!existing.shared)}
+                loading={sharing}
+              />
+            ) : null}
+          </Card>
           <Button variant="danger" title="Borrar entrenamiento" onPress={onDelete} />
         </>
       )}
@@ -283,6 +319,7 @@ function StepButton({
 }
 
 const styles = StyleSheet.create({
+  share: { gap: Spacing.two },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   stepDisabled: { opacity: 0.35 },

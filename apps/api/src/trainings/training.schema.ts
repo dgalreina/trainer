@@ -80,7 +80,17 @@ export class TrainingDoc {
 
   @Prop({ type: [TrainingRoutineSchema], default: [] })
   routines!: TrainingRoutineDoc[];
+
+  // Compartido con los amigos (ven las rutinas sin pesos y pueden guardar una copia).
+  @Prop({ type: Boolean, default: false })
+  shared!: boolean;
+
+  // Cuándo se compartió por última vez: para el aviso de «novedades» de los amigos.
+  @Prop({ type: Date })
+  sharedAt?: Date;
 }
 
 export type TrainingDocument = HydratedDocument<TrainingDoc>;
 export const TrainingSchema = SchemaFactory.createForClass(TrainingDoc);
+// Para buscar lo que comparten los amigos y contar las novedades (se hace en cada resumen de Amigos).
+TrainingSchema.index({ userId: 1, shared: 1, sharedAt: -1 });

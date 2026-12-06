@@ -49,6 +49,8 @@ export interface FriendsOverview {
   /** Las que ha enviado y no le han contestado. */
   outgoing: FriendUser[];
   blocked: FriendUser[];
+  /** Entrenamientos que los amigos han compartido desde la última vez que se miró la pestaña (para el punto de aviso). */
+  newTrainings?: number;
 }
 
 /** Personas cerca: solo se ve quien ha activado su ubicación, dentro de este radio. */
@@ -64,6 +66,42 @@ export const setLocationSchema = z.object({
   lon: z.number().min(-180).max(180),
 });
 export type SetLocation = z.infer<typeof setLocationSchema>;
+
+/** Un entrenamiento compartido por un amigo, en la lista. */
+export interface SharedTrainingSummary {
+  id: string;
+  owner: FriendUser;
+  name: string;
+  durationWeeks: number;
+  routines: number;
+  exercises: number;
+  /** Compartido después de la última vez que se miró la pestaña. */
+  isNew: boolean;
+}
+
+/** Un entrenamiento compartido, entero y sin pesos (los ejercicios van por nombre). */
+export interface SharedTrainingView {
+  id: string;
+  owner: FriendUser;
+  name: string;
+  durationWeeks: number;
+  routines: {
+    name: string;
+    restSeconds?: number;
+    slots: {
+      exercise: { name: string; category: string };
+      /** Solo repeticiones (sin peso); ausentes = sin anotar. */
+      sets: { reps?: number }[];
+      technique?: "ss" | "rp" | "desc";
+      restSeconds?: number;
+      notes?: string;
+    }[];
+  }[];
+}
+
+/** Guardar uno como propio: desde qué día de calendario empieza. */
+export const saveSharedTrainingSchema = z.object({ startDate: z.iso.date() });
+export type SaveSharedTraining = z.infer<typeof saveSharedTrainingSchema>;
 
 /** Por qué se denuncia un mensaje. */
 export const REPORT_REASONS = ["spam", "acoso", "inapropiado", "otro"] as const;

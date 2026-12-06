@@ -24,6 +24,8 @@ export const trainingSchema = z.object({
   userId: z.string(),
   ...trainingFields,
   routines: z.array(routineSchema),
+  /** Compartido con los amigos: ellos ven las rutinas (sin pesos) y pueden guardar una copia. */
+  shared: z.boolean().optional(),
 });
 export type Training = z.infer<typeof trainingSchema>;
 
@@ -31,7 +33,7 @@ export type Training = z.infer<typeof trainingSchema>;
 export const createTrainingSchema = z.object(trainingFields);
 export type CreateTraining = z.input<typeof createTrainingSchema>;
 
-export const updateTrainingSchema = z.object(trainingFields).partial();
+export const updateTrainingSchema = z.object(trainingFields).partial().extend({ shared: z.boolean().optional() });
 export type UpdateTraining = z.input<typeof updateTrainingSchema>;
 
 export type TrainingStatus = "upcoming" | "active" | "finished";

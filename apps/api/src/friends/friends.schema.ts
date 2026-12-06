@@ -11,6 +11,10 @@ export class SocialProfileDoc {
   @Prop({ type: String, required: true, unique: true })
   username!: string;
 
+  /** La última vez que miró los entrenamientos compartidos por sus amigos (para el aviso de novedades). */
+  @Prop({ type: Date })
+  trainingsSeenAt?: Date;
+
   /** El nombre con las mayúsculas que eligió la persona; `username` (minúsculas) es el que cuenta para ser único. Los antiguos no lo tienen. */
   @Prop({ type: String })
   display?: string;
