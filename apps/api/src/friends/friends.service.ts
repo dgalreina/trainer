@@ -184,10 +184,12 @@ export class FriendsService {
   async block(userId: string, id: string): Promise<FriendsOverview> {
     await this.requireProfile(userId);
     const other = await this.person(userId, id, true);
+    // Si eran amigos, se apunta para devolverlos a amigos al desbloquear (y no perder la amistad ni la conversación).
+    const wereFriends = (await this.friendships.findOne({ pair: pairOf(userId, other.userId) }))?.status === "accepted";
     const apply = () =>
       this.friendships.updateOne(
         { pair: pairOf(userId, other.userId) },
-        { $set: { status: "blocked" }, $addToSet: { blockedBy: userId }, $setOnInsert: { users: [userId, other.userId], by: userId } },
+        { $set: wereFriends ? { status: "blocked", statusBefore: "accepted" } : { status: "blocked" }, $addToSet: { blockedBy: userId }, $setOnInsert: { users: [userId, other.userId], by: userId } },
         { upsert: true },
       );
     // Los dos a la vez sin relación previa: uno choca al crearla y se repite sobre la que ya hay.
@@ -200,6 +202,12 @@ export class FriendsService {
     const other = await this.person(userId, id, true);
     const pair = pairOf(userId, other.userId);
     await this.friendships.updateOne({ pair }, { $pull: { blockedBy: userId } });
+    // Si ya nadie bloquea y eran amigos, vuelven a serlo con lo que hablaron.
+    const back = await this.friendships.updateOne(
+      { pair, status: "blocked", blockedBy: { $size: 0 }, statusBefore: "accepted" },
+      { $set: { status: "accepted" }, $unset: { statusBefore: 1 } },
+    );
+    if (back.modifiedCount > 0) return this.overview(userId);
     const gone = await this.friendships.deleteOne({ pair, status: "blocked", blockedBy: { $size: 0 } });
     if (gone.deletedCount > 0) await this.chat.deleteMany({ pair });
     return this.overview(userId);
