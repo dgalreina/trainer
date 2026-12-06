@@ -147,6 +147,15 @@ export interface RankingsView {
 export interface FriendReceipts {
   deliveredAt: string | null;
   readAt: string | null;
+  /** Ids de mis fotos de un solo vistazo que la otra persona ya ha abierto (para enseñar «Abierta»). */
+  opened?: string[];
+}
+
+/** Abrir una foto de un solo vistazo: el enlace dura un par de minutos y la foto se borra poco después. */
+export interface OpenedOnce {
+  url: string;
+  width: number;
+  height: number;
 }
 export const setReceiptsSchema = z.object({ enabled: z.boolean() });
 export type SetReceipts = z.infer<typeof setReceiptsSchema>;
@@ -285,6 +294,8 @@ export const sendFriendImageSchema = z.object({
   caption: z.string().trim().max(MAX_FRIEND_MESSAGE).optional(),
   clientId: z.string().min(8).max(40),
   replyTo: z.string().min(1).max(40).optional(),
+  /** Foto de un solo vistazo: se puede abrir una vez y luego desaparece. */
+  viewOnce: z.boolean().optional(),
 });
 export type SendFriendImage = z.infer<typeof sendFriendImageSchema>;
 
@@ -294,7 +305,7 @@ export interface FriendMessage {
   text: string;
   createdAt: string;
   /** Si lleva una foto: su enlace (que caduca) y sus medidas; `expired` si ya se borró (solo se guardan 30 días). */
-  image?: { url: string | null; width: number; height: number; expired: boolean } | null;
+  image?: { url: string | null; width: number; height: number; expired: boolean; viewOnce?: boolean; opened?: boolean } | null;
   /** Si responde a otro mensaje: un trozo de él (`text` nulo si ya no está) y de quién era. */
   replyTo?: { id: string; text: string | null; mine: boolean } | null;
 }

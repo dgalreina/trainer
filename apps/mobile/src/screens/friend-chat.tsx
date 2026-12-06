@@ -1,7 +1,7 @@
-import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendMessage, type FriendReceipts, type ReportReason } from '@trainer/shared';
+import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendMessage, type FriendReceipts, type OpenedOnce, type ReportReason } from '@trainer/shared';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -42,6 +42,31 @@ function statusOf(message: FriendMessage, receipts: FriendReceipts | null): Tick
   if (receipts?.readAt && Date.parse(receipts.readAt) >= at) return 'read';
   if (receipts?.deliveredAt && Date.parse(receipts.deliveredAt) >= at) return 'delivered';
   return 'sent';
+}
+
+/** La foto de un solo vistazo en el chat: tapada hasta abrirla; después, «abierta». */
+function OnceCard({ mine, opened, onOpen }: { mine: boolean; opened: boolean; onOpen: () => void }) {
+  const theme = useTheme();
+  const tappable = !mine && !opened;
+  return (
+    <Pressable
+      accessibilityRole={tappable ? 'button' : undefined}
+      accessibilityLabel={tappable ? 'Abrir la foto de un solo vistazo' : 'Foto de un solo vistazo'}
+      disabled={!tappable}
+      onPress={onOpen}
+      style={[styles.onceCard, { backgroundColor: 'rgba(255,255,255,0.5)' }]}>
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+        <Path d="M12 4a8 8 0 100 16 8 8 0 000-16z" stroke={theme.text} strokeWidth={1.8} strokeDasharray="3 3" />
+        <Path d="M11 9.5l1.5-1v7" stroke={theme.text} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+      <View style={styles.onceCardText}>
+        <ThemedText type="smallBold">{opened ? 'Foto abierta' : 'Foto de un solo vistazo'}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {opened ? 'Ya se ha visto y ha desaparecido.' : mine ? 'Sin abrir.' : 'Toca para verla una vez.'}
+        </ThemedText>
+      </View>
+    </Pressable>
+  );
 }
 
 function Ticks({ status }: { status: TickStatus }) {
@@ -114,6 +139,10 @@ export function FriendChatScreen() {
   const [viewing, setViewing] = useState<string | null>(null);
   // Mantener pulsado una foto abre el menú: el toque que sigue no debe abrir además la foto a pantalla completa.
   const menuOpenedAt = useRef(0);
+  /** Foto de un solo vistazo: marcarla al enviar, y la que se está viendo ahora (una sola vez). */
+  const [viewOnce, setViewOnce] = useState(false);
+  const [once, setOnce] = useState<{ message: FriendMessage; photo: OpenedOnce } | null>(null);
+  const [reported, setReported] = useState(false);
   /** El mensaje sobre el que se ha abierto el menú (mantener pulsado). */
   const [menuFor, setMenuFor] = useState<FriendMessage | null>(null);
   /** El mensaje al que se está respondiendo: sale citado sobre el cuadro de texto y al enviar. */
@@ -174,7 +203,7 @@ export function FriendChatScreen() {
     const look = () =>
       api
         .get<FriendReceipts>(`/friends/${id}/receipts`)
-        .then((next) => !cancelled && setReceipts((old) => (old && old.deliveredAt === next.deliveredAt && old.readAt === next.readAt ? old : next)))
+        .then((next) => !cancelled && setReceipts((old) => (old && old.deliveredAt === next.deliveredAt && old.readAt === next.readAt && (old.opened ?? []).join() === (next.opened ?? []).join() ? old : next)))
         .catch(() => undefined);
     void look();
     const timer = setInterval(() => {
@@ -213,23 +242,37 @@ export function FriendChatScreen() {
     if (!picked || sendingPhoto) return;
     setSendingPhoto(true);
     try {
-      const caption = draft.trim();
+      // La foto va sola, sin texto: lo que haya escrito en el cuadro no se toca.
       const message = await api.post<FriendMessage>(`/friends/${id}/images`, {
         image: picked.image,
         clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
-        ...(caption ? { caption } : {}),
         ...(replyingTo ? { replyTo: replyingTo.id } : {}),
+        ...(viewOnce ? { viewOnce: true } : {}),
       });
       atEnd.current = true;
       setMessages((old) => merge(old ?? [], [message]));
       setPicked(null);
-      if (caption) setDraft('');
+      setViewOnce(false);
       setReplyingTo(null);
     } catch (e) {
       setPicked(null);
       flash(e instanceof Error ? e.message : 'No se ha podido enviar la foto');
     } finally {
       setSendingPhoto(false);
+    }
+  }
+
+  /** Abrir una foto de un solo vistazo: se ve a pantalla completa y, al cerrarla, desaparece. */
+  async function openOnce(message: FriendMessage) {
+    try {
+      const photo = await api.post<OpenedOnce>(`/friends/${id}/messages/${message.id}/open`, {});
+      setReported(false);
+      setOnce({ message, photo });
+      // Ya figura como abierta.
+      setMessages((old) => (old ?? []).map((m) => (m.id === message.id && m.image ? { ...m, image: { ...m.image, opened: true } } : m)));
+    } catch (e) {
+      flash(e instanceof ApiError && e.status === 404 ? 'Esa foto ya se ha abierto' : 'No se ha podido abrir la foto');
+      setMessages((old) => (old ?? []).map((m) => (m.id === message.id && m.image ? { ...m, image: { ...m.image, opened: true } } : m)));
     }
   }
 
@@ -401,7 +444,16 @@ export function FriendChatScreen() {
                       </ThemedText>
                     </View>
                   ) : null}
-                  {message.image ? (
+                  {message.image?.viewOnce ? (
+                    <OnceCard
+                      mine={message.mine}
+                      opened={Boolean(message.image.opened) || Boolean(receipts?.opened?.includes(message.id))}
+                      onOpen={() => {
+                        if (Date.now() - menuOpenedAt.current < 900) return;
+                        void openOnce(message);
+                      }}
+                    />
+                  ) : message.image ? (
                     message.image.expired || !message.image.url ? (
                       <View style={[styles.expired, { backgroundColor: 'rgba(255,255,255,0.5)' }]}>
                         <ThemedText type="small" themeColor="textSecondary">
@@ -469,7 +521,7 @@ export function FriendChatScreen() {
                 Respondiendo a {replyingTo.mine ? 'ti' : friend ? `@${friend.username}` : 'su mensaje'}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {replyingTo.text || (replyingTo.image ? '📷 Foto' : '')}
+                {replyingTo.text || (replyingTo.image ? (replyingTo.image.viewOnce ? '📷 Foto de un solo vistazo' : '📷 Foto') : '')}
               </ThemedText>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Cancelar la respuesta" ref={keepKeyboard} onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyClose}>
@@ -524,12 +576,54 @@ export function FriendChatScreen() {
       {picked ? (
         <Sheet visible onClose={() => (sendingPhoto ? undefined : setPicked(null))}>
           <Image source={{ uri: picked.url }} resizeMode="contain" style={styles.preview} />
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-            {draft.trim() ? `Se envía con el texto: «${draft.trim()}»` : 'Se envía sin texto. Si quieres, escribe uno antes en el cuadro.'}
-          </ThemedText>
+          <View style={styles.onceRow}>
+            <View style={styles.onceText}>
+              <ThemedText type="smallBold">Foto de un solo vistazo</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Se abre una sola vez y luego desaparece del chat. Por seguridad se conserva 30 días por si se reporta.
+              </ThemedText>
+            </View>
+            <Switch
+              accessibilityLabel="Foto de un solo vistazo"
+              value={viewOnce}
+              onValueChange={setViewOnce}
+              trackColor={{ false: theme.backgroundSelected, true: theme.primary }}
+              thumbColor="#FFFFFF"
+              {...({ activeThumbColor: '#FFFFFF' } as object)}
+            />
+          </View>
           <Button title="Enviar foto" onPress={() => void sendPhoto()} loading={sendingPhoto} />
           <Button title="Cancelar" variant="secondary" disabled={sendingPhoto} onPress={() => setPicked(null)} />
         </Sheet>
+      ) : null}
+      {/* La foto de un solo vistazo: se ve una vez; al cerrar desaparece. Se puede reportar mientras se ve. */}
+      {once ? (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setOnce(null)}>
+          <View style={styles.viewer}>
+            <Image source={{ uri: once.photo.url }} resizeMode="contain" style={styles.viewerImage} />
+            <View style={styles.onceBar}>
+              <ThemedText type="small" style={{ color: '#FFFFFF' }}>
+                Solo se puede ver una vez. Al cerrar, desaparece del chat.
+              </ThemedText>
+              <View style={styles.onceButtons}>
+                {reported ? (
+                  <ThemedText type="small" style={{ color: '#FFFFFF' }}>
+                    Reporte enviado. Gracias.
+                  </ThemedText>
+                ) : (
+                  <Button
+                    title="Reportar"
+                    variant="secondary"
+                    onPress={() => {
+                      void reportMessage(once.message, 'inapropiado').then((ok) => ok && setReported(true));
+                    }}
+                  />
+                )}
+                <Button title="Cerrar" onPress={() => setOnce(null)} />
+              </View>
+            </View>
+          </View>
+        </Modal>
       ) : null}
       {/* La foto a pantalla completa: tocar para cerrar. */}
       {viewing ? (
@@ -585,6 +679,12 @@ const styles = StyleSheet.create({
   replyText: { flex: 1 },
   photo: { width: 240, maxWidth: '100%', borderRadius: Spacing.two, marginBottom: Spacing.one },
   expired: { width: 200, height: 90, borderRadius: Spacing.two, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.one },
+  onceRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  onceText: { flex: 1 },
+  onceBar: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: Spacing.three, gap: Spacing.two },
+  onceButtons: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', justifyContent: 'flex-end' },
+  onceCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: Spacing.two, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, marginBottom: Spacing.one },
+  onceCardText: { flexShrink: 1 },
   attach: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   preview: { width: '100%', height: 320, borderRadius: Spacing.two },
   viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },

@@ -5,6 +5,7 @@ import {
   USERNAME_SEARCH_MIN,
   type FriendMessage,
   type FriendReceipts,
+  type OpenedOnce,
   CHAT_IMAGE_DAYS,
   CHAT_IMAGE_MAX_SIDE,
   PHOTO_MAX_BYTES,
@@ -101,7 +102,7 @@ export class FriendsService {
           ...asUser(person),
           photoUrl: photoUrls.get(person.userId) ?? null,
           unread,
-          last: last ? { text: (last.text || (last.imageKey ? "📷 Foto" : "")).slice(0, PREVIEW_CHARS), mine: last.from === userId, createdAt: last.createdAt.toISOString() } : null,
+          last: last ? { text: (last.text || (last.imageKey ? (last.viewOnce ? "📷 Foto de un solo vistazo" : "📷 Foto") : "")).slice(0, PREVIEW_CHARS), mine: last.from === userId, createdAt: last.createdAt.toISOString() } : null,
         });
       }
       else (link.by === userId ? result.outgoing : result.incoming).push(asUser(person));
@@ -270,14 +271,14 @@ export class FriendsService {
   }
 
   /** Manda una foto (con un pie de texto opcional): se limpia de metadatos, se guarda 30 días y llega como un mensaje más. */
-  async sendImage(userId: string, id: string, imageBase64: string, clientId: string, caption?: string, replyTo?: string): Promise<FriendMessage> {
+  async sendImage(userId: string, id: string, imageBase64: string, clientId: string, caption?: string, replyTo?: string, viewOnce = false): Promise<FriendMessage> {
     const raw = Buffer.from(imageBase64, "base64");
     const clean = raw.length <= PHOTO_MAX_BYTES ? sanitizeJpegSized(raw, CHAT_IMAGE_MAX_SIDE) : null;
     if (!clean) throw new BadRequestException("La foto no es válida");
-    return this.send(userId, id, caption ?? "", clientId, replyTo, clean);
+    return this.send(userId, id, caption ?? "", clientId, replyTo, { ...clean, viewOnce });
   }
 
-  async send(userId: string, id: string, text: string, clientId: string, replyTo?: string, image?: { bytes: Buffer; width: number; height: number }): Promise<FriendMessage> {
+  async send(userId: string, id: string, text: string, clientId: string, replyTo?: string, image?: { bytes: Buffer; width: number; height: number; viewOnce?: boolean }): Promise<FriendMessage> {
     const { pair } = await this.friendship(userId, id);
     // Un reintento de algo que sí llegó: se devuelve el que ya está.
     const sent = await this.chat.findOne({ pair, from: userId, clientId });
@@ -297,7 +298,7 @@ export class FriendsService {
         clientId,
         createdAt: new Date(),
         ...(quoted ? { replyTo } : {}),
-        ...(image && imageKey ? { imageKey, imageWidth: image.width, imageHeight: image.height } : {}),
+        ...(image && imageKey ? { imageKey, imageWidth: image.width, imageHeight: image.height, ...(image.viewOnce ? { viewOnce: true } : {}) } : {}),
       });
     } catch (error) {
       // Un envío repetido: la foto subida de más se borra.
@@ -312,6 +313,25 @@ export class FriendsService {
     return (await this.asMessages(userId, [message]))[0];
   }
 
+  /**
+   * Abrir una foto de un solo vistazo: solo la persona que la recibió y solo una vez (la marca es atómica). Devuelve un
+   * enlace de un par de minutos. La foto desaparece del chat, pero NO se borra de inmediato: se conserva con el resto de
+   * las fotos (30 días) para poder revisarla si se reporta (puede ser algo ilegal).
+   */
+  async openOnce(userId: string, id: string, messageId: string): Promise<OpenedOnce> {
+    const { pair } = await this.friendship(userId, id);
+    const message = isValidObjectId(messageId)
+      ? await this.chat.findOneAndUpdate(
+          { _id: messageId, pair, from: { $ne: userId }, viewOnce: true, openedAt: { $exists: false }, deletedFor: { $ne: userId } },
+          { $set: { openedAt: new Date() } },
+          { returnDocument: "after" },
+        )
+      : null;
+    if (!message?.imageKey) throw new NotFoundException("Esa foto ya se ha abierto o no está");
+    const url = await this.storage.url(message.imageKey, true);
+    return { url, width: message.imageWidth ?? 0, height: message.imageHeight ?? 0 };
+  }
+
   /** Los ticks de mis mensajes en este chat. La lectura solo se enseña si los dos tienen las confirmaciones encendidas. */
   async receipts(userId: string, id: string): Promise<FriendReceipts> {
     const { pair } = await this.friendship(userId, id);
@@ -319,7 +339,9 @@ export class FriendsService {
     const [link, mine, theirs] = await Promise.all([this.friendships.findOne({ pair }), this.profiles.findOne({ userId }), this.profiles.findOne({ userId: other })]);
     const iso = (d?: Date) => (d ? new Date(d).toISOString() : null);
     const bothOn = mine?.receipts !== false && theirs?.receipts !== false;
-    return { deliveredAt: iso(link?.deliveredAt?.[other]), readAt: bothOn ? iso(link?.readAt?.[other]) : null };
+    // Mis fotos de un solo vistazo que ya ha abierto (para enseñar «Abierta»); las abiertas más recientes.
+    const opened = await this.chat.find({ pair, from: userId, viewOnce: true, openedAt: { $exists: true } }, { _id: 1 }).sort({ createdAt: -1 }).limit(50);
+    return { deliveredAt: iso(link?.deliveredAt?.[other]), readAt: bothOn ? iso(link?.readAt?.[other]) : null, opened: opened.map((m) => String(m._id)) };
   }
 
   async setReceipts(userId: string, enabled: boolean): Promise<FriendsOverview> {
@@ -361,16 +383,21 @@ export class FriendsService {
     // Las fotos se guardan CHAT_IMAGE_DAYS días: pasado ese tiempo ya no están (se enseña «foto caducada»).
     const limit = Date.now() - CHAT_IMAGE_DAYS * 24 * 3600 * 1000;
     const urls = new Map<string, string>();
-    for (const m of list) if (m.imageKey && m.createdAt.getTime() > limit) urls.set(m.id, await this.storage.url(m.imageKey));
+    // Las de un solo vistazo no llevan enlace: se piden al abrirlas.
+    for (const m of list) if (m.imageKey && !m.viewOnce && m.createdAt.getTime() > limit) urls.set(m.id, await this.storage.url(m.imageKey));
     return list.map((m) => {
       const base: FriendMessage = { id: m.id, mine: m.from === userId, text: m.text, createdAt: m.createdAt.toISOString() };
-      if (m.imageKey) base.image = { url: urls.get(m.id) ?? null, width: m.imageWidth ?? 0, height: m.imageHeight ?? 0, expired: !urls.has(m.id) };
+      if (m.imageKey) {
+        base.image = m.viewOnce
+          ? { url: null, width: m.imageWidth ?? 0, height: m.imageHeight ?? 0, expired: false, viewOnce: true, opened: Boolean(m.openedAt) }
+          : { url: urls.get(m.id) ?? null, width: m.imageWidth ?? 0, height: m.imageHeight ?? 0, expired: !urls.has(m.id) };
+      }
       if (!m.replyTo) return base;
       // Un mensaje que esa persona ha eliminado «para ella» tampoco se cita.
       const original = byId.get(m.replyTo);
       if (original?.deletedFor?.includes(userId)) return { ...base, replyTo: { id: m.replyTo, text: null, mine: false } };
       // Si el original ya no está (solo se guardan los últimos 500), se dice y no se inventa.
-      return { ...base, replyTo: { id: m.replyTo, text: original ? (original.text || (original.imageKey ? "📷 Foto" : "")).slice(0, QUOTE_CHARS) : null, mine: original ? original.from === userId : false } };
+      return { ...base, replyTo: { id: m.replyTo, text: original ? (original.text || (original.imageKey ? (original.viewOnce ? "📷 Foto de un solo vistazo" : "📷 Foto") : "")).slice(0, QUOTE_CHARS) : null, mine: original ? original.from === userId : false } };
     });
   }
 

@@ -53,11 +53,13 @@ export class PhotoStorage {
     await this.client().send(new CopyObjectCommand({ Bucket: this.bucket, CopySource: `${this.bucket}/${from}`, Key: to }));
   }
 
-  async url(key: string): Promise<string> {
+  /** `brief`: un enlace de un par de minutos, para las fotos de un solo vistazo (no el de una hora de las demás). */
+  async url(key: string, brief = false): Promise<string> {
     if (!this.bucket) {
       const bytes = this.memory.get(key);
       return `data:image/jpeg;base64,${bytes ? bytes.toString("base64") : ""}`;
     }
+    if (brief) return getSignedUrl(this.client(), new GetObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: 120 });
     const signingDate = new Date(Math.floor(Date.now() / LINK_WINDOW_MS) * LINK_WINDOW_MS);
     return getSignedUrl(this.client(), new GetObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: LINK_SECONDS, signingDate });
   }

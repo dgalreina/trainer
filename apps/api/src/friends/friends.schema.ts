@@ -114,6 +114,13 @@ export class FriendMessageDoc {
   @Prop({ type: Number })
   imageHeight?: number;
 
+  /** Foto de un solo vistazo: quien la recibe la abre una vez (`openedAt`) y después se borra. */
+  @Prop({ type: Boolean })
+  viewOnce?: boolean;
+
+  @Prop({ type: Date })
+  openedAt?: Date;
+
   /** El identificador del envío que puso la app. */
   @Prop({ type: String, required: true })
   clientId!: string;

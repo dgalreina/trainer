@@ -73,7 +73,7 @@ export function MessageMenu({
               message.mine ? { alignSelf: 'flex-end', backgroundColor: theme.primary } : { alignSelf: 'flex-start', backgroundColor: theme.butter },
             ]}>
             <ThemedText numberOfLines={5} style={message.mine ? { color: theme.onPrimary } : undefined}>
-              {message.text || (message.image ? '📷 Foto' : '')}
+              {message.text || (message.image ? (message.image.viewOnce ? '📷 Foto de un solo vistazo' : '📷 Foto') : '')}
             </ThemedText>
           </View>
 

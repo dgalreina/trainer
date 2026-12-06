@@ -52,6 +52,7 @@ export class FriendReportsService {
       .limit(CONTEXT_MESSAGES);
     // Si el mensaje es una foto, se guarda una copia aparte para poder revisarla (la del chat caduca y se borra si dejan de ser amigos).
     let imageKey: string | undefined;
+    // (también la de un solo vistazo ya abierta: se conserva en el almacenamiento por si hay que revisarla)
     if (message.imageKey) {
       imageKey = `reports/${randomUUID()}.jpg`;
       await this.storage.copy(message.imageKey, imageKey).catch(() => {

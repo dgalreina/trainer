@@ -4,6 +4,7 @@ import {
   type FriendSearchResult,
   type FriendReceipts,
   type FriendTarget,
+  type OpenedOnce,
   type SendFriendImage,
   type SetReceipts,
   type ReportMessage,
@@ -94,7 +95,14 @@ export class FriendsController {
   /** Mandar una foto (con un pie opcional) a un amigo. */
   @Post(":id/images")
   sendImage(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body(new ZodPipe(sendFriendImageSchema)) body: SendFriendImage): Promise<FriendMessage> {
-    return this.friends.sendImage(user.userId, id, body.image, body.clientId, body.caption, body.replyTo);
+    return this.friends.sendImage(user.userId, id, body.image, body.clientId, body.caption, body.replyTo, body.viewOnce);
+  }
+
+  /** Abrir una foto de un solo vistazo (solo quien la recibió, una vez). */
+  @Post(":id/messages/:messageId/open")
+  @HttpCode(200)
+  open(@CurrentUser() user: AuthUser, @Param("id") id: string, @Param("messageId") messageId: string): Promise<OpenedOnce> {
+    return this.friends.openOnce(user.userId, id, messageId);
   }
 
   @Post(":id/messages")
