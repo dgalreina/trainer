@@ -7,10 +7,13 @@ import {
   FriendMessageSchema,
   FriendshipDoc,
   FriendshipSchema,
+  SocialLocationDoc,
+  SocialLocationSchema,
   SocialProfileDoc,
   SocialProfileSchema,
 } from "./friends.schema.js";
 import { FriendsService } from "./friends.service.js";
+import { NearbyService } from "./nearby.service.js";
 
 @Module({
   imports: [
@@ -19,9 +22,10 @@ import { FriendsService } from "./friends.service.js";
       { name: SocialProfileDoc.name, schema: SocialProfileSchema },
       { name: FriendshipDoc.name, schema: FriendshipSchema },
       { name: FriendMessageDoc.name, schema: FriendMessageSchema },
+      { name: SocialLocationDoc.name, schema: SocialLocationSchema },
     ]),
   ],
   controllers: [FriendsController],
-  providers: [FriendsService],
+  providers: [FriendsService, NearbyService],
 })
 export class FriendsModule {}

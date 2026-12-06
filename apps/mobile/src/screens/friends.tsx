@@ -1,6 +1,6 @@
-import { USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser } from '@trainer/shared';
+import { NEARBY_RADIUS_KM, USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser, type NearbyOverview } from '@trainer/shared';
 import { useRouter } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -18,6 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { useFriends } from '@/lib/friends';
+import { getPosition, locationSupported } from '@/lib/location';
 
 type Section = 'chats' | 'amigos' | 'entrenos' | 'rankings';
 
@@ -62,7 +63,7 @@ function MoreButton({ onPress, active }: { onPress: () => void; active: boolean 
 }
 
 /** Una persona: su inicial, su nombre de usuario y lo que se puede hacer con ella. */
-function Person({ user, children, onPress, unread = 0 }: { user: FriendUser; children?: ReactNode; onPress?: () => void; unread?: number }) {
+function Person({ user, children, onPress, unread = 0, subtitle }: { user: FriendUser; children?: ReactNode; onPress?: () => void; unread?: number; subtitle?: string }) {
   const theme = useTheme();
   const who = (
     <>
@@ -71,9 +72,20 @@ function Person({ user, children, onPress, unread = 0 }: { user: FriendUser; chi
           {user.username.charAt(0).toUpperCase()}
         </ThemedText>
       </View>
-      <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
-        @{user.username}
-      </ThemedText>
+      {subtitle ? (
+        <View style={styles.name}>
+          <ThemedText type="smallBold" numberOfLines={1}>
+            @{user.username}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            {subtitle}
+          </ThemedText>
+        </View>
+      ) : (
+        <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
+          @{user.username}
+        </ThemedText>
+      )}
       {unread > 0 ? (
         <View style={[styles.unread, { backgroundColor: theme.primary }]}>
           <ThemedText type="small" style={{ color: theme.onPrimary }}>
@@ -275,6 +287,120 @@ function Search() {
   );
 }
 
+/** «hace 3 h», «ayer»… */
+function ago(iso: string): string {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 10) return 'ahora';
+  if (minutes < 60) return `hace ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `hace ${hours} h`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? 'ayer' : `hace ${days} días`;
+}
+
+/**
+ * Personas cerca: opt-in. Activarlo guarda una zona aproximada (cuadrícula de ~1 km, nunca la posición exacta) y
+ * permite ver a quien también lo haya activado, por tramos de distancia. Se actualiza al abrir esta pantalla: sin la
+ * app abierta no hay forma de saber dónde estás.
+ */
+function Nearby() {
+  const { overview, add, accept } = useFriends();
+  const [data, setData] = useState<NearbyOverview | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const { busy, error, run } = useAction();
+  const refreshed = useRef(false);
+
+  // La lista, al entrar y cada vez que cambia algo con los amigos (para que los botones digan lo que toca).
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get<NearbyOverview>('/friends/nearby')
+      .then(async (next) => {
+        if (cancelled) return;
+        setData(next);
+        // Una vez por visita, si ya estaba activado: se pone al día dónde estás.
+        if (next.enabled && !refreshed.current) {
+          refreshed.current = true;
+          try {
+            const now = await api.put<NearbyOverview>('/friends/nearby/location', await getPosition());
+            if (!cancelled) setData(now);
+          } catch (e) {
+            if (!cancelled) setNote(e instanceof Error ? e.message : null);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [overview]);
+
+  async function turnOn() {
+    setWorking(true);
+    setNote(null);
+    try {
+      setData(await api.put<NearbyOverview>('/friends/nearby/location', await getPosition()));
+      refreshed.current = true;
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'No se ha podido activar');
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function turnOff() {
+    setWorking(true);
+    try {
+      setData(await api.delete<NearbyOverview>('/friends/nearby/location'));
+      setNote(null);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'No se ha podido desactivar');
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  if (!data || !locationSupported) return null;
+  return (
+    <>
+      <Heading text="Personas cerca" />
+      {!data.enabled ? (
+        <Card style={styles.nearby}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Activa tu ubicación para ver a quien esté a menos de {NEARBY_RADIUS_KM} km y que te vean. Solo se comparte una zona aproximada,
+            nunca dónde estás exactamente, y solo ves a quien también lo active.
+          </ThemedText>
+          <Button title="Activar ubicación" onPress={() => void turnOn()} loading={working} />
+        </Card>
+      ) : (
+        <>
+          {data.people.length === 0 ? (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+              Nadie a menos de {NEARBY_RADIUS_KM} km por ahora.
+            </ThemedText>
+          ) : null}
+          {data.people.map((user) => (
+            <Person key={user.id} user={user} subtitle={`menos de ${user.withinKm} km · ${ago(user.lastActive)}`}>
+              {user.relation === 'none' ? (
+                <SmallButton primary label="Añadir" disabled={busy} onPress={() => void run(() => add(user.id))} />
+              ) : user.relation === 'incoming' ? (
+                <SmallButton primary label="Aceptar" disabled={busy} onPress={() => void run(() => accept(user.id))} />
+              ) : (
+                <SmallButton label="Enviada" />
+              )}
+            </Person>
+          ))}
+          <View style={styles.menu}>
+            <SmallButton label="Desactivar ubicación" disabled={working} onPress={() => void turnOff()} />
+          </View>
+        </>
+      )}
+      <ErrorText message={error ?? note} />
+    </>
+  );
+}
+
 function MyFriends() {
   const { overview, accept, remove, block, unblock } = useFriends();
   const [open, setOpen] = useState<string | null>(null);
@@ -323,6 +449,8 @@ function MyFriends() {
           ) : null}
         </View>
       ))}
+
+      <Nearby />
 
       {overview.outgoing.length > 0 ? <Heading text="Esperando respuesta" /> : null}
       {overview.outgoing.map((user) => (
@@ -416,6 +544,7 @@ const styles = StyleSheet.create({
   avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   name: { flexShrink: 1 },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  nearby: { gap: Spacing.two },
   chatText: { flex: 1, gap: 2 },
   chatMeta: { alignItems: 'flex-end', gap: 4 },
   unread: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },

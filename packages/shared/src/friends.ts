@@ -49,6 +49,33 @@ export interface FriendsOverview {
   blocked: FriendUser[];
 }
 
+/** Personas cerca: solo se ve quien ha activado su ubicación, dentro de este radio. */
+export const NEARBY_RADIUS_KM = 5;
+/** La cercanía se enseña por tramos («menos de 2 km»), nunca en metros: con la distancia exacta se puede localizar a alguien. */
+export const NEARBY_BUCKETS_KM = [1, 2, 5] as const;
+/** Quien lleva más de esto sin abrir la app deja de salir (y su posición se borra). */
+export const NEARBY_EXPIRE_DAYS = 7;
+
+export const setLocationSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+export type SetLocation = z.infer<typeof setLocationSchema>;
+
+/** Una persona cerca: su nombre, el tramo de distancia y cuándo abrió la app por última vez. */
+export interface NearbyPerson extends FriendUser {
+  relation: FriendRelation;
+  /** Tramo en km: «menos de N km». */
+  withinKm: number;
+  lastActive: string;
+}
+
+export interface NearbyOverview {
+  /** Si has activado tu ubicación (y por tanto ves a los demás y ellos te ven). */
+  enabled: boolean;
+  people: NearbyPerson[];
+}
+
 export type FriendRelation = "none" | "friend" | "incoming" | "outgoing" | "blocked";
 
 export const MAX_FRIEND_MESSAGE = 1000;

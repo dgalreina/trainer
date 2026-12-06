@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
+import { NEARBY_EXPIRE_DAYS } from "@trainer/shared";
 import type { HydratedDocument } from "mongoose";
 
 /** Quién es cada uno de cara a los demás: solo existe cuando se pone un nombre de usuario. */
@@ -17,6 +18,29 @@ export class SocialProfileDoc {
 
 export type SocialProfileDocument = HydratedDocument<SocialProfileDoc>;
 export const SocialProfileSchema = SchemaFactory.createForClass(SocialProfileDoc);
+
+/**
+ * Dónde estaba cada persona la última vez que abrió la app, SOLO si activó «Personas cerca». Nunca la posición exacta:
+ * se redondea a una cuadrícula de ~1 km antes de guardarla. Caduca sola (índice TTL) y se borra al desactivarlo.
+ */
+@Schema({ collection: "social_locations" })
+export class SocialLocationDoc {
+  @Prop({ type: String, required: true, unique: true })
+  userId!: string;
+
+  /** Punto GeoJSON (`[lon, lat]`) ya redondeado; con índice 2dsphere para buscar por cercanía. */
+  @Prop({ type: Object, required: true })
+  location!: { type: "Point"; coordinates: [number, number] };
+
+  @Prop({ type: Date, required: true })
+  updatedAt!: Date;
+}
+
+export type SocialLocationDocument = HydratedDocument<SocialLocationDoc>;
+export const SocialLocationSchema = SchemaFactory.createForClass(SocialLocationDoc);
+SocialLocationSchema.index({ location: "2dsphere" });
+// Se borra sola pasados NEARBY_EXPIRE_DAYS sin actualizarse.
+SocialLocationSchema.index({ updatedAt: 1 }, { expireAfterSeconds: NEARBY_EXPIRE_DAYS * 24 * 3600 });
 
 export type FriendshipStatus = "pending" | "accepted" | "blocked";
 

@@ -4,9 +4,12 @@ import {
   type FriendSearchResult,
   type FriendTarget,
   type FriendsOverview,
+  type NearbyOverview,
+  type SetLocation,
   type SendFriendMessage,
   type SetUsername,
   friendTargetSchema,
+  setLocationSchema,
   sendFriendMessageSchema,
   setUsernameSchema,
 } from "@trainer/shared";
@@ -14,10 +17,14 @@ import { CurrentUser, type AuthUser } from "../auth/current-user.decorator.js";
 import { ZodPipe } from "../common/zod.pipe.js";
 import { parseQueryDate } from "../common/query-date.js";
 import { FriendsService } from "./friends.service.js";
+import { NearbyService } from "./nearby.service.js";
 
 @Controller("friends")
 export class FriendsController {
-  constructor(private readonly friends: FriendsService) {}
+  constructor(
+    private readonly friends: FriendsService,
+    private readonly nearby: NearbyService,
+  ) {}
 
   @Get()
   overview(@CurrentUser() user: AuthUser): Promise<FriendsOverview> {
@@ -32,6 +39,23 @@ export class FriendsController {
   @Get("search")
   search(@CurrentUser() user: AuthUser, @Query("q") q?: string): Promise<FriendSearchResult[]> {
     return this.friends.search(user.userId, typeof q === "string" ? q : "");
+  }
+
+  /** Personas cerca (solo si has activado tu ubicación). */
+  @Get("nearby")
+  nearbyPeople(@CurrentUser() user: AuthUser): Promise<NearbyOverview> {
+    return this.nearby.overview(user.userId);
+  }
+
+  /** Activa «Personas cerca» o actualiza dónde estás (se redondea antes de guardarse). */
+  @Put("nearby/location")
+  setLocation(@CurrentUser() user: AuthUser, @Body(new ZodPipe(setLocationSchema)) body: SetLocation): Promise<NearbyOverview> {
+    return this.nearby.setLocation(user.userId, body);
+  }
+
+  @Delete("nearby/location")
+  clearLocation(@CurrentUser() user: AuthUser): Promise<NearbyOverview> {
+    return this.nearby.clear(user.userId);
   }
 
   @Post("requests")
