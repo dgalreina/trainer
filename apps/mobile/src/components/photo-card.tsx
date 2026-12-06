@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { PhotoCropper } from '@/components/photo-cropper';
 import { Card } from '@/components/card';
 import { Button, ErrorText } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
-import { pickPhoto, photoSupported } from '@/lib/photo';
+import { cropPhoto, openPhoto, photoSupported, pickFile, type PickedPhoto } from '@/lib/photo';
 
 /**
  * Mi foto de perfil (Mi cuenta). Lo que subes lo revisa el administrador antes de que la vean tus amigos; mientras
@@ -22,6 +23,8 @@ export function PhotoCard({ name }: { name: string }) {
   const [error, setError] = useState<string | null>(null);
   // Recién subida: un aviso claro, para saber que ha llegado.
   const [done, setDone] = useState(false);
+  // La foto elegida mientras se encuadra.
+  const [framing, setFraming] = useState<PickedPhoto | null>(null);
 
   useEffect(() => {
     if (!photoSupported) return;
@@ -37,16 +40,34 @@ export function PhotoCard({ name }: { name: string }) {
 
   if (!photoSupported || !photo) return null;
 
+  /** Elegir la foto: se abre para encuadrarla antes de subirla. */
   async function choose() {
     setError(null);
     try {
-      const image = await pickPhoto();
-      if (!image) return;
+      const file = await pickFile();
+      if (!file) return;
       setBusy(true);
+      setFraming(await openPhoto(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido abrir la foto');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** «Usar esta foto»: se recorta lo encuadrado y se sube. */
+  async function upload(crop: { x: number; y: number; side: number }) {
+    if (!framing) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const image = await cropPhoto(framing, crop.x, crop.y, crop.side);
       setPhoto(await api.put<MyPhoto>('/me/photo', { image }));
       setDone(true);
+      setFraming(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido subir la foto');
+      setFraming(null);
     } finally {
       setBusy(false);
     }
@@ -99,6 +120,7 @@ export function PhotoCard({ name }: { name: string }) {
       ) : null}
       <Button title={has ? 'Cambiar foto' : 'Subir foto'} loading={busy} onPress={() => void choose()} />
       {has ? <Button title="Borrar foto" variant="secondary" disabled={busy} onPress={() => void remove()} /> : null}
+      {framing ? <PhotoCropper photo={framing} busy={busy} onCancel={() => setFraming(null)} onConfirm={(crop) => void upload(crop)} /> : null}
     </Card>
   );
 }

@@ -5,14 +5,23 @@ import { PHOTO_MAX_BYTES } from '@trainer/shared';
 /** Hoy solo en la web (PWA); en la app nativa irá con `expo-image-picker`. */
 export const photoSupported = Platform.OS === 'web' && typeof document !== 'undefined';
 
-const SIZE = 512;
+/** Lado de la foto que se sube. */
+const OUTPUT = 512;
+/** Lado más largo con el que se trabaja al encuadrar: una foto de 12 Mpx no hace falta entera para sacar 512 px. */
+const WORKING = 1600;
 
-/**
- * Deja elegir una foto, la recorta en cuadrado, la reduce a 512 px y la devuelve como JPEG en base64. Al volver a
- * dibujarla se pierden los datos ocultos de la foto original (ubicación, fecha, modelo del móvil). `null` si se cancela.
- */
-export function pickPhoto(): Promise<string | null> {
-  return new Promise((resolve, reject) => {
+/** La foto elegida, ya con la rotación aplicada y reducida: lo que se encuadra y de lo que sale el recorte. */
+export interface PickedPhoto {
+  canvas: HTMLCanvasElement;
+  /** Para enseñarla en pantalla. */
+  url: string;
+  width: number;
+  height: number;
+}
+
+/** Deja elegir una foto. `null` si se cancela. */
+export function pickFile(): Promise<File | null> {
+  return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
@@ -20,38 +29,17 @@ export function pickPhoto(): Promise<string | null> {
     // aviso de «foto elegida» nunca llega: se deja puesto (invisible) hasta terminar.
     input.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
     document.body.appendChild(input);
-    const done = () => input.remove();
     input.onchange = () => {
-      const file = input.files?.[0];
-      done();
-      if (!file) return resolve(null);
-      toJpeg(file).then(resolve, reject);
+      const file = input.files?.[0] ?? null;
+      input.remove();
+      resolve(file);
     };
     input.oncancel = () => {
-      done();
+      input.remove();
       resolve(null);
     };
     input.click();
   });
-}
-
-async function toJpeg(file: File): Promise<string> {
-  // `from-image` respeta la rotación que guarda el móvil: sin ella, las fotos de iPhone salen tumbadas.
-  const bitmap = await decode(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = SIZE;
-  canvas.height = SIZE;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('No se ha podido preparar la foto');
-  context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
-  bitmap.close();
-  // Si pesa demasiado, se baja la calidad hasta que quepa.
-  for (const quality of [0.85, 0.7, 0.55, 0.4]) {
-    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', quality));
-    if (blob && blob.size <= PHOTO_MAX_BYTES) return toBase64(blob);
-  }
-  throw new Error('La foto pesa demasiado');
 }
 
 /** Con la rotación de la foto aplicada; si el navegador no admite esa opción, se carga como imagen normal (que ya la respeta). */
@@ -69,6 +57,42 @@ async function decode(file: File): Promise<ImageBitmap> {
       URL.revokeObjectURL(url);
     }
   }
+}
+
+/** Abre la foto y la deja lista para encuadrarla. */
+export async function openPhoto(file: File): Promise<PickedPhoto> {
+  const bitmap = await decode(file);
+  const scale = Math.min(1, WORKING / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No se ha podido preparar la foto');
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  return { canvas, url: canvas.toDataURL('image/jpeg', 0.9), width, height };
+}
+
+/**
+ * Recorta de la foto el cuadrado que se ha encuadrado (`x`, `y` y `side`, en píxeles de la foto de trabajo), lo reduce
+ * a 512 px y lo devuelve como JPEG en base64. Al volver a dibujarla se pierden los datos ocultos del original
+ * (ubicación, fecha, modelo del móvil).
+ */
+export async function cropPhoto(photo: PickedPhoto, x: number, y: number, side: number): Promise<string> {
+  const out = document.createElement('canvas');
+  out.width = OUTPUT;
+  out.height = OUTPUT;
+  const context = out.getContext('2d');
+  if (!context) throw new Error('No se ha podido preparar la foto');
+  context.drawImage(photo.canvas, x, y, side, side, 0, 0, OUTPUT, OUTPUT);
+  // Si pesa demasiado, se baja la calidad hasta que quepa.
+  for (const quality of [0.85, 0.7, 0.55, 0.4]) {
+    const blob = await new Promise<Blob | null>((done) => out.toBlob(done, 'image/jpeg', quality));
+    if (blob && blob.size <= PHOTO_MAX_BYTES) return toBase64(blob);
+  }
+  throw new Error('La foto pesa demasiado');
 }
 
 function toBase64(blob: Blob): Promise<string> {
