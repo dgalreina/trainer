@@ -1,0 +1,148 @@
+import type { PushContentMode } from '@trainer/shared';
+import { useRouter } from 'expo-router';
+import { StyleSheet, Switch, View } from 'react-native';
+
+import { Card } from '@/components/card';
+import { Button } from '@/components/form';
+import { HoldButton } from '@/components/hold-button';
+import { LocationCard } from '@/components/location-card';
+import { OptionRows } from '@/components/option-rows';
+import { PushCard } from '@/components/push-card';
+import { Screen } from '@/components/screen';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useCoach } from '@/lib/coach';
+import { useFriends } from '@/lib/friends';
+import { useSettings } from '@/lib/settings';
+import { DARK_MODE_ENABLED, useThemePreference } from '@/lib/theme-preference';
+
+/** Un título de grupo de ajustes. */
+function Group({ title }: { title: string }) {
+  return (
+    <ThemedText type="smallBold" themeColor="textSecondary" style={styles.group}>
+      {title}
+    </ThemedText>
+  );
+}
+
+/** Ajustes: lo que se elige o se activa, agrupado. El nombre de usuario y la foto se cambian en «Mi cuenta», donde se ven. */
+export function SettingsScreen() {
+  const router = useRouter();
+  const theme = useTheme();
+  const { overview, setReceipts, setPushContent } = useFriends();
+  const { messages, clearConversation } = useCoach();
+  const { showTips } = useSettings();
+  const { forceLight, setForceLight } = useThemePreference();
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/yo'));
+  const named = Boolean(overview?.username);
+  const content: PushContentMode = overview?.pushContent ?? 'name';
+
+  return (
+    <Screen title="Ajustes" stacked fade onBack={goBack}>
+      <Group title="Avisos" />
+      <PushCard always />
+      {named ? (
+        <Card style={styles.card}>
+          <ThemedText type="smallBold">Qué dicen los avisos de mensajes</ThemedText>
+          <OptionRows<PushContentMode>
+            selected={content}
+            onSelect={(mode) => mode && void setPushContent(mode)}
+            options={[
+              { value: 'full', title: 'Con el texto', hint: '«@ana: nos vemos a las 7»' },
+              { value: 'name', title: 'Solo quién te escribe', hint: '«@ana te ha escrito»' },
+              { value: 'none', title: 'Sin decir nada', hint: '«Tienes un mensaje nuevo»' },
+            ]}
+          />
+          {content === 'full' ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              Con el texto, tus mensajes viajan por los servidores de Apple y de Google hasta tu móvil para poder mostrarse en la pantalla bloqueada. Elige otra opción si prefieres que no.
+            </ThemedText>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <Group title="Privacidad" />
+      {named ? (
+        <Card>
+          <View style={styles.row}>
+            <View style={styles.rowText}>
+              <ThemedText type="smallBold">Confirmaciones de lectura</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {overview?.readReceipts === false
+                  ? 'Apagadas: nadie ve cuándo lees sus mensajes, ni tú los de los demás. El «recibido» se sigue viendo.'
+                  : 'Encendidas: tus amigos ven con un tick blanco cuándo has leído sus mensajes, y tú los suyos.'}
+              </ThemedText>
+            </View>
+            <Switch
+              accessibilityLabel="Confirmaciones de lectura"
+              value={overview?.readReceipts !== false}
+              onValueChange={(on) => void setReceipts(on)}
+              trackColor={{ false: theme.backgroundSelected, true: theme.primary }}
+              thumbColor="#FFFFFF"
+              {...({ activeThumbColor: '#FFFFFF' } as object)}
+            />
+          </View>
+        </Card>
+      ) : null}
+      {named ? <LocationCard /> : null}
+
+      {DARK_MODE_ENABLED ? (
+        <>
+          <Group title="Apariencia" />
+          <Card>
+            <View style={styles.row}>
+              <View style={styles.rowText}>
+                <ThemedText type="smallBold">Usar siempre modo claro</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {forceLight ? 'La app se ve siempre en claro.' : 'Desactivado: la app sigue el modo de tu móvil.'}
+                </ThemedText>
+              </View>
+              <Switch
+                accessibilityLabel="Usar siempre modo claro"
+                value={forceLight}
+                onValueChange={setForceLight}
+                trackColor={{ false: theme.backgroundSelected, true: theme.primary }}
+                thumbColor="#FFFFFF"
+                {...({ activeThumbColor: '#FFFFFF' } as object)}
+              />
+            </View>
+          </Card>
+        </>
+      ) : null}
+
+      <Group title="Entrenador" />
+      {messages.length > 0 ? (
+        <HoldButton
+          tone="danger"
+          title="Borrar conversación con el entrenador"
+          hint="Mantén pulsado para borrar"
+          onConfirm={() => void clearConversation().catch(() => {})}
+        />
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          Aún no has hablado con el entrenador.
+        </ThemedText>
+      )}
+      {messages.length > 0 ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          El entrenador seguirá conociendo tu perfil y tus datos.
+        </ThemedText>
+      ) : null}
+
+      <Group title="Ayuda" />
+      <Button title="Ver las ayudas otra vez" variant="secondary" onPress={() => showTips().catch(() => {})} />
+      <Button title="Repetir la bienvenida" variant="secondary" onPress={() => router.push('/bienvenida')} />
+
+      <Group title="Ejercicios" />
+      <Button title="Catálogo de ejercicios" variant="secondary" onPress={() => router.push('/ejercicios')} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  group: { marginTop: Spacing.three },
+  card: { gap: Spacing.two },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  rowText: { flex: 1, gap: Spacing.half },
+});

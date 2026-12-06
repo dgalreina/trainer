@@ -6,6 +6,7 @@ import {
   type FriendTarget,
   type OpenedOnce,
   type SendFriendImage,
+  type SetPushContent,
   type SetReceipts,
   type ReportMessage,
   type FriendsOverview,
@@ -15,6 +16,7 @@ import {
   type SetUsername,
   friendTargetSchema,
   sendFriendImageSchema,
+  setPushContentSchema,
   setReceiptsSchema,
   reportMessageSchema,
   setLocationSchema,
@@ -72,6 +74,12 @@ export class FriendsController {
   @HttpCode(200)
   request(@CurrentUser() user: AuthUser, @Body(new ZodPipe(friendTargetSchema)) body: FriendTarget): Promise<FriendsOverview> {
     return this.friends.request(user.userId, body.id);
+  }
+
+  /** Qué dicen los avisos de mensajes nuevos: con texto, solo quién o nada. */
+  @Put("push-content")
+  setPushContent(@CurrentUser() user: AuthUser, @Body(new ZodPipe(setPushContentSchema)) body: SetPushContent): Promise<FriendsOverview> {
+    return this.friends.setPushContent(user.userId, body.mode);
   }
 
   /** Activar o apagar las confirmaciones de lectura (los dos ticks de color). */

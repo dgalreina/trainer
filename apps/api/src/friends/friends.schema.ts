@@ -11,6 +11,10 @@ export class SocialProfileDoc {
   @Prop({ type: String, required: true, unique: true })
   username!: string;
 
+  /** Qué dicen sus avisos de mensajes: `full` (con el texto), `name` (quién escribe; por defecto) o `none` (nada). */
+  @Prop({ type: String, enum: ["full", "name", "none"] })
+  pushContent?: "full" | "name" | "none";
+
   /** Confirmaciones de lectura: envía y ve los ticks de lectura. Sin valor = encendido. */
   @Prop({ type: Boolean })
   receipts?: boolean;

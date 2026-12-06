@@ -1,4 +1,4 @@
-import type { FriendsOverview } from '@trainer/shared';
+import type { FriendsOverview, PushContentMode } from '@trainer/shared';
 import { usePathname } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -14,6 +14,8 @@ interface FriendsValue {
   setUsername: (username: string) => Promise<void>;
   /** Las confirmaciones de lectura (los dos ticks de color): enviarlas y verlas. */
   setReceipts: (enabled: boolean) => Promise<void>;
+  /** Qué dicen los avisos de mensajes nuevos: con texto, solo quién, o nada. */
+  setPushContent: (mode: PushContentMode) => Promise<void>;
   /** Pide amistad (o acepta, si ya la había pedido la otra persona). */
   add: (id: string) => Promise<void>;
   accept: (id: string) => Promise<void>;
@@ -101,6 +103,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       reload,
       setUsername: (username) => change(api.put<FriendsOverview>('/friends/username', { username })),
       setReceipts: (enabled) => change(api.put<FriendsOverview>('/friends/receipts', { enabled })),
+      setPushContent: (mode) => change(api.put<FriendsOverview>('/friends/push-content', { mode })),
       add: (id) => change(api.post<FriendsOverview>('/friends/requests', { id })),
       accept: (id) => change(api.post<FriendsOverview>(`/friends/${id}/accept`, {})),
       remove: (id) => change(api.delete<FriendsOverview>(`/friends/${id}`)),

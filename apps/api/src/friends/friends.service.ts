@@ -7,6 +7,9 @@ import {
   type FriendReceipts,
   type OpenedOnce,
   CHAT_IMAGE_DAYS,
+  DEFAULT_PUSH_CONTENT,
+  messagePush,
+  type PushContentMode,
   CHAT_IMAGE_MAX_SIDE,
   PHOTO_MAX_BYTES,
   type FriendRelation,
@@ -86,7 +89,7 @@ export class FriendsService {
     // La foto solo la ven los amigos (y ya aprobada).
     const friendIds = links.filter((l) => l.status === "accepted").map(other);
     const photoUrls = await this.photos.approvedUrls(friendIds);
-    const result: FriendsOverview = { username: mine ? shownName(mine) : null, readReceipts: mine?.receipts !== false, friends: [], incoming: [], outgoing: [], blocked: [], newShared: (await this.sharedTrainings.countNew(userId, friendIds, mine?.trainingsSeenAt)) + (await this.sharedDiets.countNew(friendIds, mine?.trainingsSeenAt)) };
+    const result: FriendsOverview = { username: mine ? shownName(mine) : null, readReceipts: mine?.receipts !== false, pushContent: mine?.pushContent ?? DEFAULT_PUSH_CONTENT, friends: [], incoming: [], outgoing: [], blocked: [], newShared: (await this.sharedTrainings.countNew(userId, friendIds, mine?.trainingsSeenAt)) + (await this.sharedDiets.countNew(friendIds, mine?.trainingsSeenAt)) };
     for (const link of links) {
       const person = byUser.get(other(link));
       if (!person) continue;
@@ -307,7 +310,7 @@ export class FriendsService {
       return (await this.asMessages(userId, [(await this.chat.findOne({ pair, from: userId, clientId }))!]))[0];
     }
     const to = this.otherOf(pair, userId);
-    setTimeout(() => void this.notifyMessage(userId, to, pair, message.createdAt, Boolean(image)).catch(() => undefined), PUSH_DELAY_MS);
+    setTimeout(() => void this.notifyMessage(userId, to, pair, message.createdAt, Boolean(image), text).catch(() => undefined), PUSH_DELAY_MS);
     const [extra] = await this.chat.find({ pair }).sort({ createdAt: -1 }).skip(MAX_STORED_MESSAGES).limit(1);
     if (extra) await this.purgeChat(pair, { createdAt: { $lte: extra.createdAt } });
     return (await this.asMessages(userId, [message]))[0];
@@ -344,6 +347,11 @@ export class FriendsService {
     return { deliveredAt: iso(link?.deliveredAt?.[other]), readAt: bothOn ? iso(link?.readAt?.[other]) : null, opened: opened.map((m) => String(m._id)) };
   }
 
+  async setPushContent(userId: string, mode: PushContentMode): Promise<FriendsOverview> {
+    await this.profiles.updateOne({ userId }, { $set: { pushContent: mode } });
+    return this.overview(userId);
+  }
+
   async setReceipts(userId: string, enabled: boolean): Promise<FriendsOverview> {
     await this.profiles.updateOne({ userId }, { $set: { receipts: enabled } });
     return this.overview(userId);
@@ -358,13 +366,17 @@ export class FriendsService {
   }
 
   /** «@fulano te ha escrito», sin el texto: se ve en la pantalla bloqueada. Solo si a estas alturas sigue sin leer. */
-  private async notifyMessage(from: string, to: string, pair: string, sentAt: Date, photo = false): Promise<void> {
+  private async notifyMessage(from: string, to: string, pair: string, sentAt: Date, photo = false, text = ""): Promise<void> {
     const link = await this.friendships.findOne({ pair, status: "accepted" });
     const seen = link?.readAt?.[to];
     if (!link || (seen && new Date(seen) >= sentAt)) return;
-    const me = await this.profiles.findOne({ userId: from });
+    const [me, recipient] = await Promise.all([this.profiles.findOne({ userId: from }), this.profiles.findOne({ userId: to })]);
     if (!me) return;
-    await this.push.notify(to, { title: "Mensaje nuevo", body: photo ? `@${shownName(me)} te ha enviado una foto` : `@${shownName(me)} te ha escrito`, path: `/chat/${me.id}`, tag: `chat-${me.id}` }, MESSAGE_PUSH_EVERY_MS);
+    // Lo que dice el aviso lo elige quien lo recibe (Ajustes): con texto, solo quién, o nada.
+    const mode: PushContentMode = recipient?.pushContent ?? DEFAULT_PUSH_CONTENT;
+    const { title, body } = messagePush(mode, shownName(me), text, photo);
+    // Sin decir quién: la etiqueta tampoco lleva su id, para que un aviso anónimo no se pueda atribuir.
+    await this.push.notify(to, { title, body, path: `/chat/${me.id}`, tag: mode === "none" ? "chat-any" : `chat-${me.id}` }, MESSAGE_PUSH_EVERY_MS);
   }
 
   private otherOf(pair: string, userId: string): string {

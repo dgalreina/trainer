@@ -49,6 +49,8 @@ export interface FriendsOverview {
   /** Las que ha enviado y no le han contestado. */
   outgoing: FriendUser[];
   blocked: FriendUser[];
+  /** Qué dicen los avisos de mensajes nuevos en tu móvil (ver `PushContentMode`). */
+  pushContent?: "full" | "name" | "none";
   /** Si envías y ves las confirmaciones de lectura (los dos ticks de color). Encendido por defecto. */
   readReceipts?: boolean;
   /** Entrenamientos y dietas que los amigos han compartido desde la última vez que se miró la pestaña (para el punto de aviso). */

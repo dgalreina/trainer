@@ -31,3 +31,29 @@ export interface PushPayload {
   /** Los avisos con la misma etiqueta se sustituyen en vez de acumularse. */
   tag: string;
 }
+
+/**
+ * Qué dicen los avisos de mensajes nuevos (lo elige cada persona en Ajustes):
+ * - `full`: quién escribe y el texto («@ana: nos vemos a las 7»). El texto viaja por los servidores de Apple y de Google.
+ * - `name`: solo quién te ha escrito («@ana te ha escrito»). Es lo normal.
+ * - `none`: nada («Tienes un mensaje nuevo»).
+ */
+export const PUSH_CONTENT_MODES = ["full", "name", "none"] as const;
+export type PushContentMode = (typeof PUSH_CONTENT_MODES)[number];
+export const DEFAULT_PUSH_CONTENT: PushContentMode = "name";
+export const setPushContentSchema = z.object({ mode: z.enum(PUSH_CONTENT_MODES) });
+export type SetPushContent = z.infer<typeof setPushContentSchema>;
+
+/** Cuántas letras del mensaje caben en un aviso con texto. */
+export const PUSH_TEXT_CHARS = 100;
+
+/** El título y el texto del aviso de un mensaje nuevo, según lo que haya elegido quien lo recibe. */
+export function messagePush(mode: PushContentMode, from: string, text: string, hasImage: boolean): { title: string; body: string } {
+  if (mode === "none") return { title: "Mensaje nuevo", body: "Tienes un mensaje nuevo" };
+  if (mode === "full") {
+    const clean = text.trim().replace(/\s+/g, " ");
+    const shown = clean ? (clean.length > PUSH_TEXT_CHARS ? `${clean.slice(0, PUSH_TEXT_CHARS - 1)}…` : clean) : hasImage ? "📷 Foto" : "";
+    return { title: "Mensaje nuevo", body: shown ? `@${from}: ${shown}` : `@${from} te ha escrito` };
+  }
+  return { title: "Mensaje nuevo", body: hasImage ? `@${from} te ha enviado una foto` : `@${from} te ha escrito` };
+}
