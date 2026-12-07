@@ -56,8 +56,8 @@ const COACH_IMAGE_MAX_SIDE = 2000;
 /** Lo adjunto a un mensaje: una foto o un PDF, guardados 30 días en el bucket privado. */
 type Attachment = { kind: "image" | "pdf"; key: string; bytes: Buffer };
 
-/** Cuántos mensajes atrás se le sigue enseñando un PDF a la IA (así puede consultarlo al aclarar dudas). */
-const PDF_WINDOW_MESSAGES = 12;
+/** Cuántos mensajes atrás se le sigue enseñando un adjunto (PDF o foto) a la IA, para que pueda consultarlo al aclarar dudas. */
+const ATTACHMENT_WINDOW_MESSAGES = 12;
 
 /** Un PDF de verdad, de tamaño y páginas razonables (cada página cuesta tokens). */
 function checkPdf(bytes: Buffer): void {
@@ -266,32 +266,36 @@ export class CoachService {
     const trimmed = trimHistory([...past, { role: "user" as const, content: text || "(foto)" }]);
     // Sin campos de más: la API de Claude rechaza los que no conoce.
     const convo: Anthropic.MessageParam[] = trimmed.map(({ role, content }) => ({ role, content }));
-    // Un PDF de un mensaje reciente se le vuelve a enseñar (la IA no recuerda lo que no ve: si aclaras una duda sobre la hoja,
-    // tiene que poder consultarla). El más reciente solo, y solo mientras la conversación siga cerca de él.
-    let pdfAt = -1;
-    for (let i = trimmed.length - 2; i >= Math.max(0, trimmed.length - 1 - PDF_WINDOW_MESSAGES); i--) {
-      if ((trimmed[i] as { pdfKey?: string }).pdfKey) {
-        pdfAt = i;
+    // Un adjunto (PDF o foto) de un mensaje reciente se le vuelve a enseñar: la IA no recuerda lo que no ve, y si aclaras una
+    // duda sobre la hoja o sobre el plato tiene que poder volver a mirarlo. El más reciente solo, y solo mientras la
+    // conversación siga cerca de él; los demás llevan una nota.
+    type Kept = { fileKey?: string; fileKind?: "image" | "pdf" };
+    let fileAt = -1;
+    for (let i = trimmed.length - 2; i >= Math.max(0, trimmed.length - 1 - ATTACHMENT_WINDOW_MESSAGES); i--) {
+      if ((trimmed[i] as Kept).fileKey) {
+        fileAt = i;
         break;
       }
     }
     for (let i = 0; i < trimmed.length - 1; i++) {
-      const key = (trimmed[i] as { pdfKey?: string }).pdfKey;
-      if (!key) continue;
-      const bytes = i === pdfAt ? await this.storage.read(key) : null;
+      const { fileKey, fileKind } = trimmed[i] as Kept;
+      if (!fileKey || !fileKind) continue;
+      const bytes = i === fileAt ? await this.storage.read(fileKey) : null;
       convo[i] = bytes
         ? {
             role: "user",
             content: [
-              { type: "document", source: { type: "base64", media_type: "application/pdf", data: bytes.toString("base64") } },
+              fileKind === "pdf"
+                ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: bytes.toString("base64") } }
+                : { type: "image", source: { type: "base64", media_type: "image/jpeg", data: bytes.toString("base64") } },
               { type: "text", text: trimmed[i].content },
             ],
           }
         : { role: convo[i].role, content: `${trimmed[i].content}
 
-[Adjuntó un PDF hace un rato: ya no se te muestra, solo lo que dijiste de él.]` };
+[Adjuntó ${fileKind === "pdf" ? "un PDF" : "una foto"} hace un rato: ya no se te muestra, solo lo que dijiste de ${fileKind === "pdf" ? "él" : "ella"}.]` };
     }
-    // La foto viaja solo en este mensaje: en los siguientes, el historial dice que había una.
+    // El adjunto de ESTE mensaje viaja aquí; el de mensajes anteriores se vuelve a enseñar más arriba si sigue cerca.
     if (photo) {
       convo[convo.length - 1] = {
         role: "user",

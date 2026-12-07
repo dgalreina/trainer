@@ -35,18 +35,17 @@ export class CoachConversationService {
   }
 
   /** Lo que se le pasa a Claude: los mensajes recientes (luego `trimHistory` los recorta por tokens). */
-  async history(userId: string, limit = COACH_MAX_STORED_MESSAGES): Promise<(CoachMessage & { pdfKey?: string })[]> {
+  async history(userId: string, limit = COACH_MAX_STORED_MESSAGES): Promise<(CoachMessage & { fileKey?: string; fileKind?: "image" | "pdf" })[]> {
     const docs = await this.model.find({ userId }).sort({ createdAt: -1 }).limit(limit);
     return docs.reverse().map((d) => ({
       role: d.role,
       // Las consultas con herramientas no se guardan: sin esta nota, Claude veía cifras sin consulta detrás y se
       // «corregía» diciendo que las había inventado. La nota solo viaja a Claude; el usuario no la ve.
-      ...(d.pdfKey ? { pdfKey: d.pdfKey } : {}),
+      // Si tiene archivo guardado, `CoachService.chat` decide si se le vuelve a enseñar o se le avisa de que ya no lo ve.
+      ...(d.pdfKey ? { fileKey: d.pdfKey, fileKind: "pdf" as const } : d.imageKey ? { fileKey: d.imageKey, fileKind: "image" as const } : {}),
       content: d.pdf && !d.pdfKey ? `${d.content}
 
-[Adjuntó un PDF: ya no se te muestra, solo lo que dijiste de él.]` : d.imageKey ? `${d.content}
-
-[Adjuntó una foto: ya no se te muestra, solo lo que dijiste de ella.]` : d.usedTools ? `${d.content}
+[Adjuntó un PDF: ya no se te muestra, solo lo que dijiste de él.]` : d.usedTools ? `${d.content}
 
 [Nota del sistema: esta respuesta se basó en datos reales consultados con herramientas en ese momento.]` : d.content,
     }));
