@@ -85,3 +85,18 @@ export interface CoachUsage {
   voiceChars: number;
   voiceCapChars: number;
 }
+
+/**
+ * Los tres tramos de uso del mes (por tokens frente al tope del plan): A = menos del 80 % (el chat y los diseños con el modelo
+ * bueno), B = del 80 al 90 % (el chat pasa al modelo sencillo; los diseños siguen con el bueno), C = más del 90 % (todo con el sencillo).
+ * El análisis de cada entreno y los mensajes diarios van siempre con el sencillo.
+ */
+export type AiTier = "a" | "b" | "c";
+export const AI_TIER_B_FROM = 0.8;
+export const AI_TIER_C_FROM = 0.9;
+
+export function aiTier(totalTokens: number, capTokens: number): AiTier {
+  if (capTokens <= 0) return "a";
+  const share = totalTokens / capTokens;
+  return share >= AI_TIER_C_FROM ? "c" : share >= AI_TIER_B_FROM ? "b" : "a";
+}

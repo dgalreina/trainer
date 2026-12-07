@@ -9,10 +9,12 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import type { AiPlan, CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, CoachWelcomeStarted } from "@trainer/shared";
+import { aiTier } from "@trainer/shared";
 import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import type { AuthUser } from "../auth/current-user.decorator.js";
 import { SettingsService } from "../settings/settings.service.js";
-import { anthropic, CHAT_MODEL, DESIGN_MODEL, reasoningFor } from "./anthropic.js";
+import { anthropic, CHAT_MODEL, modelsFor, reasoningFor } from "./anthropic.js";
+import { CoachModelPolicy } from "./model-policy.js";
 import { CoachContextService } from "./coach-context.service.js";
 import { activityFor, JobProgress } from "./coach-job-progress.js";
 import { CoachConversationService } from "./coach-conversation.service.js";
@@ -83,6 +85,7 @@ export class CoachService {
     private readonly tools: CoachToolsService,
     private readonly usage: CoachUsageService,
     private readonly settings: SettingsService,
+    private readonly policy: CoachModelPolicy,
   ) {}
 
   /**
@@ -218,18 +221,24 @@ export class CoachService {
     let proposalId: string | null = null;
     let proposalKind: "training" | "diet" | "meals" = "training";
     let changed = false;
-    // Todo con el modelo barato, salvo diseñar un entrenamiento o una dieta nuevos: ahí se pasa a Sonnet.
-    let model = CHAT_MODEL;
+    // El modelo depende del tramo de uso del mes: con margen (A) el chat va con Sonnet; al pasar el 80 % (B) con Haiku y solo
+    // los diseños con Sonnet; pasado el 90 % (C), todo con Haiku. Cambia entre mensajes, nunca a mitad de uno.
+    const month = await this.monthUsage(user);
+    const models = modelsFor(aiTier(month.totalTokens, month.capTokens));
+    this.policy.set(userId, aiTier(month.totalTokens, month.capTokens));
+    let model = models.chat;
+    // Con Haiku en el chat, si pide diseñar algo nuevo se pasa a Sonnet (solo si el diseño va con otro modelo).
+    const canEscalate = models.chat === CHAT_MODEL && models.design !== CHAT_MODEL;
     // Lo que apunta por su cuenta, para recordárselo en los mensajes siguientes.
     const actions: string[] = [];
     try {
       for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
         // Cada vuelta es una llamada que cuesta: el tope mensual se vuelve a comprobar (la primera ya lo hizo `startChat`).
         if (turn > 0) await this.assertQuota(user);
-        const response = await this.ask(userId, card, convo, turn === MAX_TOOL_TURNS - 1, progress, model);
+        const response = await this.ask(userId, card, convo, turn === MAX_TOOL_TURNS - 1, progress, model, canEscalate && model === CHAT_MODEL);
         if (response === "escalate") {
           // Haiku quería diseñar algo nuevo: se descarta su intento (apenas ha costado) y esta misma vuelta la hace Sonnet.
-          model = DESIGN_MODEL;
+          model = models.design;
           progress.discardTurn();
           turn -= 1;
           continue;
@@ -305,6 +314,7 @@ export class CoachService {
     lastTurn: boolean,
     progress: JobProgress,
     model: string,
+    canEscalate: boolean,
   ): Promise<Anthropic.Message | "escalate"> {
     const params: Anthropic.MessageStreamParams = {
       model,
@@ -325,7 +335,7 @@ export class CoachService {
     };
     let response: Anthropic.Message | "escalate";
     try {
-      response = await this.stream(userId, params, progress, true, model === CHAT_MODEL);
+      response = await this.stream(userId, params, progress, true, canEscalate);
       if (response === "escalate") return response;
     } catch (error) {
       this.logger.error(`Anthropic falló: ${error instanceof Error ? error.message : String(error)}`);

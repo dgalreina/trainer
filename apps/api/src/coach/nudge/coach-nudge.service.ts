@@ -40,6 +40,12 @@ const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)];
 };
+/** El lunes (AAAA-MM-DD) de la semana de un día. */
+const mondayOf = (day: string) => {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+};
 const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 
 /**
@@ -139,7 +145,8 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
           await this.settings.setNudgeAt(userId, null);
           continue;
         }
-        const start = this.usualTime(sessions, day) - LEAD_MINUTES;
+        const usual = this.usualTime(sessions, day);
+        const start = usual === null ? -1 : usual - LEAD_MINUTES;
         await this.settings.setNudgeAt(userId, start < minutes(EARLIEST) ? null : localDate(day, `${String(Math.floor(start / 60)).padStart(2, "0")}:${String(start % 60).padStart(2, "0")}`));
       } catch (error) {
         this.logger.warn(`No se pudo planificar el mensaje de una persona: ${error instanceof Error ? error.message : String(error)}`);
@@ -157,6 +164,20 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
     // Si ya ha entrenado hoy (desde que se planificó), no hay nada que animar.
     if (sessions.some((s) => localParts(new Date(s.date)).day === now.day)) return;
     const target = this.usualTime(sessions, now.day);
+    if (target === null) return;
+
+    // Sin agobiar: si no ha entrenado tras los dos últimos avisos, no se insiste (hasta que vuelva a entrenar por su cuenta).
+    const trained = new Set(sessions.map((s) => localParts(new Date(s.date)).day));
+    const past = (await this.settings.nudgeDays(userId)).filter((d) => d < now.day);
+    const last = past[past.length - 1];
+    if (last && ![...trained].some((d) => d > last)) {
+      let misses = 0;
+      for (const d of [...past].reverse()) {
+        if (trained.has(d)) break;
+        misses++;
+      }
+      if (misses >= 2) return;
+    }
 
     const isAdmin = (await this.adminIds()).has(userId);
     const plan = isAdmin ? "pro" : await this.settings.aiPlan(userId);
@@ -174,9 +195,14 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
       sessions as WorkoutSession[],
       settings.routinesResetAt,
     );
-    const index = training.routines.findIndex((r) => !done.has(r.id));
-    // Si ya hizo todas las de esta semana, no hay «lo que toca»: no se escribe.
-    if (index < 0) return;
+    let index = training.routines.findIndex((r) => !done.has(r.id));
+    if (index < 0) {
+      // Ha hecho todas: descansa hasta que empiece la semana siguiente (de lunes a domingo); entonces toca la primera.
+      const ids = new Set(training.routines.map((r) => r.id));
+      const lastDone = sessions.filter((s) => s.routineId && ids.has(s.routineId)).map((s) => localParts(new Date(s.date)).day).sort().pop();
+      if (!lastDone || mondayOf(lastDone) >= mondayOf(now.day)) return;
+      index = 0;
+    }
 
     // Se reserva el día antes de llamar a la IA: así dos servidores a la vez no mandan dos mensajes.
     if (!(await this.settings.claimNudgeDay(userId, now.day))) return;
@@ -198,13 +224,14 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** La hora (en minutos desde medianoche) a la que suele empezar a entrenar este día de la semana, o en general. */
-  private usualTime(sessions: { date: string }[], day: string): number {
+  private usualTime(sessions: { date: string }[], day: string): number | null {
     const starts = sessions.map((s) => {
       const p = localParts(new Date(s.date));
       return { weekday: weekdayOf(p.day), minutes: minutes(p.time) };
     });
     const sameDay = starts.filter((s) => s.weekday === weekdayOf(day));
-    return median((sameDay.length >= 2 ? sameDay : starts).map((s) => s.minutes));
+    // Solo los días de la semana en que de verdad entrena (al menos 2 veces en el periodo): ni fines de semana ni días raros.
+    return sameDay.length >= 2 ? median(sameDay.map((s) => s.minutes)) : null;
   }
 
   /** Una llamada corta a Haiku. Devuelve null si no sale un texto aprovechable. */

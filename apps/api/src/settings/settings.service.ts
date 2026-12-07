@@ -55,9 +55,15 @@ export class SettingsService {
   async claimNudgeDay(userId: string, day: string): Promise<boolean> {
     const res = await this.model.updateOne(
       { userId, coachNudgeDay: { $ne: day }, coachNudges: { $ne: false } },
-      { $set: { coachNudgeDay: day } },
+      { $set: { coachNudgeDay: day }, $push: { coachNudgeDays: { $each: [day], $slice: -8 } } },
     );
     return res.modifiedCount === 1;
+  }
+
+  /** Los últimos días en que se le escribió (del más antiguo al más reciente). */
+  async nudgeDays(userId: string): Promise<string[]> {
+    const doc = await this.model.findOne({ userId }, { coachNudgeDays: 1 }).lean();
+    return doc?.coachNudgeDays ?? [];
   }
 
   /** Apunta a qué hora le toca hoy el mensaje del entrenador (null = hoy no). */

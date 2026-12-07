@@ -33,6 +33,10 @@ export class SettingsDoc {
   @Prop({ type: String, default: null })
   coachNudgeDay!: string | null;
 
+  // Los últimos días en que se le escribió: si no entrenó tras los dos últimos avisos, se deja de insistir.
+  @Prop({ type: [String], default: [] })
+  coachNudgeDays!: string[];
+
   // Cuándo le toca hoy el mensaje (se calcula una vez al día): así la comprobación de cada 5 minutos es una sola consulta.
   @Prop({ type: Date, default: null })
   coachNudgeAt!: Date | null;

@@ -2,7 +2,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { Injectable, Logger } from "@nestjs/common";
 import { type DietDesign, type Food, type Limitation, limitationSchema } from "@trainer/shared";
 import { z } from "zod";
-import { anthropic, DESIGN_MODEL } from "../anthropic.js";
+import { anthropic, reasoningFor } from "../anthropic.js";
+import { CoachModelPolicy } from "../model-policy.js";
 import { CoachUsageService } from "../coach-usage.service.js";
 import { DIET_TRANSLATOR_PROMPT, foodCatalogPrompt } from "../prompts/translator.js";
 
@@ -52,19 +53,22 @@ const EMIT_TOOL: Anthropic.Tool = {
 export class DietTranslator {
   private readonly logger = new Logger(DietTranslator.name);
 
-  constructor(private readonly usage: CoachUsageService) {}
+  constructor(
+    private readonly usage: CoachUsageService,
+    private readonly policy: CoachModelPolicy,
+  ) {}
 
   async translate(userId: string, design: DietDesign, catalog: Food[]): Promise<TranslatedDiet> {
     const lines = catalog.map((f) => `${f.id} | ${f.name} | ${f.category} | ${f.kcal}`);
     // El traductor solo ve nombres y gramos: las horas y los nombres de las comidas no le hacen falta.
     const brief = design.meals.map((m) => ({ meal: m.name, foods: m.foods }));
+    const model = this.policy.designModel(userId);
     let response: Anthropic.Message;
     try {
       response = await anthropic().messages.create({
-        model: DESIGN_MODEL,
+        model,
         max_tokens: TRANSLATOR_MAX_TOKENS,
-        thinking: { type: "between_tools" },
-        output_config: { effort: "low" },
+        ...reasoningFor(model),
         system: [
           { type: "text", text: DIET_TRANSLATOR_PROMPT },
           { type: "text", text: foodCatalogPrompt(lines), cache_control: { type: "ephemeral" } },
@@ -79,7 +83,7 @@ export class DietTranslator {
 
     await this.usage.record(
       userId,
-      DESIGN_MODEL,
+      model,
       {
         inputTokens: response.usage.input_tokens,
         outputTokens: response.usage.output_tokens,

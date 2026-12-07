@@ -2,7 +2,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { Injectable, Logger } from "@nestjs/common";
 import { type Exercise, type Limitation, type TrainingDesign, limitationSchema } from "@trainer/shared";
 import { z } from "zod";
-import { anthropic, DESIGN_MODEL } from "../anthropic.js";
+import { anthropic, reasoningFor } from "../anthropic.js";
+import { CoachModelPolicy } from "../model-policy.js";
 import { CoachUsageService } from "../coach-usage.service.js";
 import { TRANSLATOR_PROMPT, catalogPrompt } from "../prompts/translator.js";
 
@@ -84,17 +85,20 @@ const EMIT_TOOL: Anthropic.Tool = {
 export class TrainingTranslator {
   private readonly logger = new Logger(TrainingTranslator.name);
 
-  constructor(private readonly usage: CoachUsageService) {}
+  constructor(
+    private readonly usage: CoachUsageService,
+    private readonly policy: CoachModelPolicy,
+  ) {}
 
   async translate(userId: string, design: TrainingDesign, catalog: Exercise[]): Promise<Translated> {
     const lines = catalog.map((e) => `${e.id} | ${e.name} | ${e.category}`);
+    const model = this.policy.designModel(userId);
     let response: Anthropic.Message;
     try {
       response = await anthropic().messages.create({
-        model: DESIGN_MODEL,
+        model,
         max_tokens: TRANSLATOR_MAX_TOKENS,
-        thinking: { type: "between_tools" },
-        output_config: { effort: "low" },
+        ...reasoningFor(model),
         system: [
           { type: "text", text: TRANSLATOR_PROMPT },
           // El catálogo es estable entre llamadas: se puede cachear.
@@ -111,7 +115,7 @@ export class TrainingTranslator {
     // Control de coste: la traducción es otra llamada y cuenta contra el tope mensual del usuario.
     await this.usage.record(
       userId,
-      DESIGN_MODEL,
+      model,
       {
         inputTokens: response.usage.input_tokens,
         outputTokens: response.usage.output_tokens,
