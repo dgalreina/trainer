@@ -53,8 +53,11 @@ const estimateTokens = (text: string) => Math.ceil(text.length / 4);
 /** Lado más largo de una foto adjunta: lo bastante para leer la letra de una hoja de entreno. */
 const COACH_IMAGE_MAX_SIDE = 2000;
 
-/** Lo adjunto a un mensaje: una foto (guardada en el bucket para enseñarla) o un PDF (solo viaja a la IA, no se guarda). */
-type Attachment = { kind: "image"; key: string; bytes: Buffer } | { kind: "pdf"; bytes: Buffer };
+/** Lo adjunto a un mensaje: una foto o un PDF, guardados 30 días en el bucket privado. */
+type Attachment = { kind: "image" | "pdf"; key: string; bytes: Buffer };
+
+/** Cuántos mensajes atrás se le sigue enseñando un PDF a la IA (así puede consultarlo al aclarar dudas). */
+const PDF_WINDOW_MESSAGES = 12;
 
 /** Un PDF de verdad, de tamaño y páginas razonables (cada página cuesta tokens). */
 function checkPdf(bytes: Buffer): void {
@@ -67,8 +70,8 @@ function checkPdf(bytes: Buffer): void {
 }
 
 /** Los mensajes más recientes que caben en el presupuesto. Siempre se conserva el último (el del usuario). */
-export function trimHistory(messages: CoachMessage[], budget = HISTORY_TOKEN_BUDGET): CoachMessage[] {
-  const kept: CoachMessage[] = [];
+export function trimHistory<T extends CoachMessage>(messages: T[], budget = HISTORY_TOKEN_BUDGET): T[] {
+  const kept: T[] = [];
   let tokens = 0;
   for (const message of [...messages].reverse()) {
     tokens += estimateTokens(message.content);
@@ -135,12 +138,13 @@ export class CoachService {
       throw error;
     }
     // La foto se guarda en el bucket privado (30 días) para poder enseñarla en la conversación; a Claude solo viaja en este mensaje.
-    let photo: Attachment | undefined = pdf ? { kind: "pdf", bytes: pdf } : undefined;
-    if (clean) {
-      const stored: Attachment = { kind: "image", key: `coach/${randomUUID()}.jpg`, bytes: clean.bytes };
+    let photo: Attachment | undefined;
+    const file = clean ? { kind: "image" as const, ext: "jpg", bytes: clean.bytes, type: "image/jpeg" } : pdf ? { kind: "pdf" as const, ext: "pdf", bytes: pdf, type: "application/pdf" } : null;
+    if (file) {
+      const stored: Attachment = { kind: file.kind, key: `coach/${randomUUID()}.${file.ext}`, bytes: file.bytes };
       photo = stored;
       try {
-        await this.storage.put(stored.key, stored.bytes);
+        await this.storage.put(stored.key, stored.bytes, file.type);
       } catch (error) {
         await this.jobs.fail(job.id, "No he podido guardar la foto. Inténtalo de nuevo.").catch(() => undefined);
         throw error;
@@ -259,7 +263,34 @@ export class CoachService {
     const cards = await this.proposals.views(userId, done.flatMap((d) => (d.proposalId ? [d.proposalId] : [])));
     const card = baseCard + actionRecord(done, cards);
     // Lo que se manda a Claude. Los pasos con herramientas viven solo aquí, en esta llamada: no se guardan en la conversación.
-    const convo: Anthropic.MessageParam[] = trimHistory([...past, { role: "user", content: text || "(foto)" }]);
+    const trimmed = trimHistory([...past, { role: "user" as const, content: text || "(foto)" }]);
+    // Sin campos de más: la API de Claude rechaza los que no conoce.
+    const convo: Anthropic.MessageParam[] = trimmed.map(({ role, content }) => ({ role, content }));
+    // Un PDF de un mensaje reciente se le vuelve a enseñar (la IA no recuerda lo que no ve: si aclaras una duda sobre la hoja,
+    // tiene que poder consultarla). El más reciente solo, y solo mientras la conversación siga cerca de él.
+    let pdfAt = -1;
+    for (let i = trimmed.length - 2; i >= Math.max(0, trimmed.length - 1 - PDF_WINDOW_MESSAGES); i--) {
+      if ((trimmed[i] as { pdfKey?: string }).pdfKey) {
+        pdfAt = i;
+        break;
+      }
+    }
+    for (let i = 0; i < trimmed.length - 1; i++) {
+      const key = (trimmed[i] as { pdfKey?: string }).pdfKey;
+      if (!key) continue;
+      const bytes = i === pdfAt ? await this.storage.read(key) : null;
+      convo[i] = bytes
+        ? {
+            role: "user",
+            content: [
+              { type: "document", source: { type: "base64", media_type: "application/pdf", data: bytes.toString("base64") } },
+              { type: "text", text: trimmed[i].content },
+            ],
+          }
+        : { role: convo[i].role, content: `${trimmed[i].content}
+
+[Adjuntó un PDF hace un rato: ya no se te muestra, solo lo que dijiste de él.]` };
+    }
     // La foto viaja solo en este mensaje: en los siguientes, el historial dice que había una.
     if (photo) {
       convo[convo.length - 1] = {
@@ -369,7 +400,7 @@ export class CoachService {
       hideText,
       actions,
       photo?.kind === "image" ? photo.key : undefined,
-      photo?.kind === "pdf",
+      photo?.kind === "pdf" ? photo.key : undefined,
     );
     return { reply, proposalId, changed };
   }

@@ -25,14 +25,25 @@ export class PhotoStorage {
     return (this.s3 ??= new S3Client({ region: process.env.AWS_REGION ?? "eu-west-1" }));
   }
 
-  async put(key: string, bytes: Buffer): Promise<void> {
+  async put(key: string, bytes: Buffer, contentType = "image/jpeg"): Promise<void> {
     if (!this.bucket) {
       this.memory.set(key, bytes);
       return;
     }
     await this.client().send(
-      new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes, ContentType: "image/jpeg", CacheControl: "private, max-age=3600" }),
+      new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes, ContentType: contentType, CacheControl: "private, max-age=3600" }),
     );
+  }
+
+  /** Los bytes de un archivo guardado (para volver a mostrárselo a la IA), o null si ya no está. */
+  async read(key: string): Promise<Buffer | null> {
+    if (!this.bucket) return this.memory.get(key) ?? null;
+    try {
+      const out = await this.client().send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+      return out.Body ? Buffer.from(await out.Body.transformToByteArray()) : null;
+    } catch {
+      return null;
+    }
   }
 
   async remove(key: string): Promise<void> {

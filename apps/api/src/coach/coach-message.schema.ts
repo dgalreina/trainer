@@ -32,9 +32,13 @@ export class CoachMessageDoc {
   @Prop({ type: String })
   imageKey?: string;
 
-  /** Con este mensaje mandó un PDF (no se guarda: solo se le enseñó a la IA en ese momento). */
+  /** Con este mensaje mandó un PDF. */
   @Prop({ type: Boolean })
   pdf?: boolean;
+
+  /** Dónde está guardado ese PDF (bucket privado, 30 días), para volver a enseñárselo a la IA en los mensajes siguientes. */
+  @Prop({ type: String })
+  pdfKey?: string;
 
   /** Un aviso de la app que abre la conversación (la presentación): Claude lo lee, el usuario no lo ve. */
   @Prop({ type: Boolean, default: false })

@@ -35,13 +35,14 @@ export class CoachConversationService {
   }
 
   /** Lo que se le pasa a Claude: los mensajes recientes (luego `trimHistory` los recorta por tokens). */
-  async history(userId: string, limit = COACH_MAX_STORED_MESSAGES): Promise<CoachMessage[]> {
+  async history(userId: string, limit = COACH_MAX_STORED_MESSAGES): Promise<(CoachMessage & { pdfKey?: string })[]> {
     const docs = await this.model.find({ userId }).sort({ createdAt: -1 }).limit(limit);
     return docs.reverse().map((d) => ({
       role: d.role,
       // Las consultas con herramientas no se guardan: sin esta nota, Claude veía cifras sin consulta detrás y se
       // «corregía» diciendo que las había inventado. La nota solo viaja a Claude; el usuario no la ve.
-      content: d.pdf ? `${d.content}
+      ...(d.pdfKey ? { pdfKey: d.pdfKey } : {}),
+      content: d.pdf && !d.pdfKey ? `${d.content}
 
 [Adjuntó un PDF: ya no se te muestra, solo lo que dijiste de él.]` : d.imageKey ? `${d.content}
 
@@ -70,11 +71,11 @@ export class CoachConversationService {
     hideUserText = false,
     actions: string[] = [],
     imageKey?: string,
-    pdf = false,
+    pdfKey?: string,
   ): Promise<void> {
     const now = Date.now();
     await this.model.insertMany([
-      { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now), ...(imageKey ? { imageKey } : {}), ...(pdf ? { pdf: true } : {}) },
+      { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now), ...(imageKey ? { imageKey } : {}), ...(pdfKey ? { pdf: true, pdfKey } : {}) },
       { userId, role: "assistant", content: reply, usedTools, proposalId, actions, createdAt: new Date(now + 1) },
     ]);
     await this.prune(userId);
@@ -88,8 +89,8 @@ export class CoachConversationService {
 
   /** Las fotos que mandó en la conversación (para borrarlas del bucket al borrarla). */
   async imageKeys(userId: string): Promise<string[]> {
-    const docs = await this.model.find({ userId, imageKey: { $exists: true } }, { imageKey: 1 }).lean();
-    return docs.flatMap((d) => (d.imageKey ? [d.imageKey] : []));
+    const docs = await this.model.find({ userId, $or: [{ imageKey: { $exists: true } }, { pdfKey: { $exists: true } }] }, { imageKey: 1, pdfKey: 1 }).lean();
+    return docs.flatMap((d) => [...(d.imageKey ? [d.imageKey] : []), ...(d.pdfKey ? [d.pdfKey] : [])]);
   }
 
   /** Borra toda la conversación del usuario. */
