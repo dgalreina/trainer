@@ -581,15 +581,26 @@ export function CoachChat() {
                 {photoError}
               </ThemedText>
             ) : null}
-            {photo ? (
-              <View style={styles.attached}>
-                <Image source={{ uri: photo.url }} resizeMode="cover" style={styles.attachedImage} />
-                <Pressable accessibilityRole="button" accessibilityLabel="Quitar la foto" onPress={() => setPhoto(null)} style={[styles.attachedRemove, { backgroundColor: theme.background }]}>
-                  <ThemedText type="smallBold">✕</ThemedText>
-                </Pressable>
-              </View>
-            ) : null}
             <View style={[styles.inputBox, { backgroundColor: theme.skySoft }]}>
+              {photo ? (
+                <View style={styles.attached}>
+                  <Image source={{ uri: photo.url }} resizeMode="cover" style={styles.attachedImage} />
+                  <Pressable accessibilityRole="button" accessibilityLabel="Quitar la foto" onPress={() => setPhoto(null)} style={[styles.attachedRemove, { backgroundColor: theme.background }]}>
+                    <ThemedText type="smallBold">✕</ThemedText>
+                  </Pressable>
+                </View>
+              ) : null}
+              <View style={styles.inputRow}>
+              {photoSupported ? (
+                <Pressable
+                  accessibilityRole="button"
+                  ref={keepKeyboard}
+                  accessibilityLabel="Adjuntar una foto"
+                  onPress={() => void attachPhoto()}
+                  style={[styles.send, { backgroundColor: theme.background }]}>
+                  <CameraIcon color={theme.aiText} />
+                </Pressable>
+              ) : null}
               <TextInput
                 ref={inputRef}
                 accessibilityLabel="Escribe a tu entrenador"
@@ -606,16 +617,6 @@ export function CoachChat() {
                   { outlineStyle: 'none' } as object,
                 ]}
               />
-              {photoSupported ? (
-                <Pressable
-                  accessibilityRole="button"
-                  ref={keepKeyboard}
-                  accessibilityLabel="Adjuntar una foto"
-                  onPress={() => void attachPhoto()}
-                  style={[styles.send, { backgroundColor: theme.background }]}>
-                  <CameraIcon color={theme.aiText} />
-                </Pressable>
-              ) : null}
               {dictation.supported ? (
                 <Pressable
                   accessibilityRole="button"
@@ -656,6 +657,7 @@ export function CoachChat() {
                 style={[styles.send, { backgroundColor: theme.teal, opacity: !busy && !draft.trim() && !photo ? 0.4 : 1 }]}>
                 {busy ? <StopIcon color={theme.onPrimary} /> : <ArrowUpIcon color={theme.onPrimary} />}
               </Pressable>
+              </View>
             </View>
           </View>
         </Animated.View>
@@ -721,21 +723,18 @@ const styles = StyleSheet.create({
   speakNotice: { flexShrink: 1 },
   suggestions: { gap: Spacing.two, alignItems: 'flex-start' },
   suggestion: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
+  // El cuadro del chat: la foto adjunta (si la hay) arriba, dentro, y debajo la fila de cámara, texto, micrófono y enviar.
   inputBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: Spacing.two,
     marginHorizontal: Spacing.three,
     marginBottom: Spacing.four,
-    paddingLeft: Spacing.three,
-    paddingRight: Spacing.two,
-    paddingVertical: Spacing.two,
+    padding: Spacing.two,
     borderRadius: 26,
   },
-  input: { flex: 1, paddingVertical: 0, fontSize: 16, lineHeight: 22 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
+  input: { flex: 1, paddingVertical: 0, paddingLeft: Spacing.one, fontSize: 16, lineHeight: 22 },
   photo: { width: 200, height: 200, borderRadius: Radius.card - 6, marginBottom: Spacing.one },
-  attached: { alignSelf: 'flex-start', marginBottom: Spacing.one, marginLeft: Spacing.two },
-  attachedImage: { width: 64, height: 64, borderRadius: 12 },
+  attached: { alignSelf: 'flex-start', marginBottom: Spacing.two, marginLeft: Spacing.one },
+  attachedImage: { width: 72, height: 72, borderRadius: 14 },
   attachedRemove: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });
