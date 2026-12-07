@@ -14,14 +14,14 @@ RUN npm ci --ignore-scripts --no-audit --no-fund --workspace packages/shared --w
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN npm run build --workspace packages/shared
-# Mismo empaquetado que la Lambda (tsc + dependencias de producción en lambda-dist), que ya
-# resuelve @trainer/shared y evita esbuild (rompe mongoose).
-RUN npm run build:lambda --workspace apps/api
+# Empaquetado (tsc + dependencias de producción en server-dist): resuelve @trainer/shared y evita
+# esbuild (rompe mongoose).
+RUN npm run build:server --workspace apps/api
 
 FROM node:22-slim
 ENV NODE_ENV=production PORT=3001
 WORKDIR /app
-COPY --from=build /repo/apps/api/lambda-dist ./
+COPY --from=build /repo/apps/api/server-dist ./
 USER node
 EXPOSE 3001
 CMD ["node", "dist/main.js"]

@@ -1,6 +1,7 @@
 .git
 **/node_modules
 **/dist
+**/server-dist
 **/lambda-dist
 **/cdk.out
 **/.env

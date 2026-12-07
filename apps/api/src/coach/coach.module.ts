@@ -78,7 +78,7 @@ import { CoachService } from "./coach.service.js";
     TrainingTranslator,
     VoiceService,
   ],
-  // Sin dependencia de HTTP: la Lambda del chat con streaming reutilizará CoachService.
+  // Sin dependencia de HTTP.
   exports: [CoachService, CoachUsageService, VoiceService],
 })
 export class CoachModule {}

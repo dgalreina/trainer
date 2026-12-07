@@ -47,7 +47,7 @@ export class TrainerStack extends Stack {
 
     // --- API en un servidor siempre encendido (ECS Fargate) --------------------------------------
     // Toda la API normal (CRUD) en un contenedor: sin arranque en frío ni el tope de ejecuciones
-    // simultáneas de Lambda. El agente de IA irá en una Lambda aparte (pendiente, ver CLAUDE.md).
+    // simultáneas de Lambda.
     const image = new DockerImageAsset(this, "ApiImage", {
       directory: path.join(__dirname, "../../.."),
       file: "apps/api/Dockerfile",

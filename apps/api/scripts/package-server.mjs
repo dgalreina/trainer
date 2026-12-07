@@ -1,11 +1,11 @@
-// Prepara lambda-dist/: el JS que emite `nest build` (tsc) más sus dependencias de
+// Prepara server-dist/: el JS que emite `nest build` (tsc) más sus dependencias de
 // producción. No se empaqueta con esbuild: envuelve `mongoose` en una copia con solo
 // getters y `@nestjs/mongoose` acaba fallando con "Cannot set property
 // nextConnectionId ... only a getter".
 import { execSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const out = "lambda-dist";
+const out = "server-dist";
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 
 rmSync(out, { recursive: true, force: true });

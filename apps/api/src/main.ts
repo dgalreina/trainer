@@ -3,7 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 import { configureApp } from "./setup.js";
 
-// Servidor local para desarrollo. En AWS se usa lambda.ts.
+// Arranca el servidor: en local y dentro del contenedor de ECS Fargate.
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configureApp(app);

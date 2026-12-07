@@ -13,7 +13,7 @@ npm run mobile   # Expo en modo web
 ## Carpetas
 
 - `apps/mobile`: Expo (PWA ahora, iOS después)
-- `apps/api`: NestJS (servidor local en `main.ts`, handler de Lambda en `lambda.ts`)
+- `apps/api`: NestJS (servidor en `main.ts`: en local y en el contenedor de AWS)
 - `packages/shared`: tipos compartidos (se compila a `dist`)
 
 Ver `CLAUDE.md` para las decisiones de arquitectura.

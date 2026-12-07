@@ -8,6 +8,7 @@ dist/
 .DS_Store
 .sst/
 .aws-sam/
+server-dist/
 lambda-dist/
 cdk.out/
 cdk-outputs.json

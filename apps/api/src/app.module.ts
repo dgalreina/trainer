@@ -21,10 +21,9 @@ import { MealLogsModule } from "./meal-logs/meal-logs.module.js";
 import { StepsModule } from "./steps/steps.module.js";
 import { WeightsModule } from "./weights/weights.module.js";
 
-// Todos viven en la misma Lambda: un solo arranque en frío para toda la API.
 @Module({
   imports: [
-    // En local carga apps/api/.env; en Lambda las variables ya vienen del entorno.
+    // En local carga apps/api/.env; en el contenedor las variables ya vienen del entorno.
     ConfigModule.forRoot({ isGlobal: true }),
     // La conexión se abre una vez por instancia y se reutiliza entre invocaciones.
     MongooseModule.forRootAsync({

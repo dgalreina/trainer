@@ -31,7 +31,7 @@ function createVerifier() {
 @Injectable()
 export class CognitoAuthGuard implements CanActivate {
   // Perezoso y en la instancia: la caché de claves públicas (JWKS) se
-  // reutiliza entre invocaciones de Lambda.
+  // reutiliza entre peticiones.
   private verifier?: Verifier;
 
   constructor(private readonly reflector: Reflector) {}
