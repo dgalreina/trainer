@@ -30,6 +30,7 @@ import { VoiceUsageDoc, VoiceUsageSchema } from "./voice/voice-usage.schema.js";
 import { VoiceService } from "./voice/voice.service.js";
 import { CoachModelPolicy } from "./model-policy.js";
 import { CoachNudgeService } from "./nudge/coach-nudge.service.js";
+import { PhotosModule } from "../photos/photos.module.js";
 import { PushModule } from "../push/push.module.js";
 import { PushSubscriptionDoc, PushSubscriptionSchema } from "../push/push-subscription.schema.js";
 import { CoachLogService } from "./log/coach-log.service.js";
@@ -49,6 +50,7 @@ import { CoachService } from "./coach.service.js";
       { name: PushSubscriptionDoc.name, schema: PushSubscriptionSchema },
     ]),
     DietsModule,
+    PhotosModule,
     PushModule,
     ExercisesModule,
     FoodsModule,

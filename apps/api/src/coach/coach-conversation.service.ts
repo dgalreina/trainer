@@ -5,7 +5,7 @@ import type { Model } from "mongoose";
 import { CoachMessageDoc, type CoachMessageDocument } from "./coach-message.schema.js";
 
 /** Un mensaje guardado, con el id de la propuesta que lo acompaña (la tarjeta se completa en `CoachService.messages`). */
-export type StoredWithProposal = CoachStoredMessage & { proposalId?: string | null };
+export type StoredWithProposal = CoachStoredMessage & { proposalId?: string | null; imageKey?: string };
 
 const toStored = (doc: CoachMessageDocument): StoredWithProposal => ({
   id: doc.id,
@@ -13,6 +13,7 @@ const toStored = (doc: CoachMessageDocument): StoredWithProposal => ({
   content: doc.content,
   createdAt: doc.createdAt.toISOString(),
   proposalId: doc.proposalId ?? null,
+  ...(doc.imageKey ? { imageKey: doc.imageKey } : {}),
 });
 
 /** La conversación del usuario con el entrenador, guardada en Mongo. */
@@ -39,7 +40,9 @@ export class CoachConversationService {
       role: d.role,
       // Las consultas con herramientas no se guardan: sin esta nota, Claude veía cifras sin consulta detrás y se
       // «corregía» diciendo que las había inventado. La nota solo viaja a Claude; el usuario no la ve.
-      content: d.usedTools ? `${d.content}
+      content: d.imageKey ? `${d.content}
+
+[Adjuntó una foto: ya no se te muestra, solo lo que dijiste de ella.]` : d.usedTools ? `${d.content}
 
 [Nota del sistema: esta respuesta se basó en datos reales consultados con herramientas en ese momento.]` : d.content,
     }));
@@ -63,10 +66,11 @@ export class CoachConversationService {
     proposalId: string | null = null,
     hideUserText = false,
     actions: string[] = [],
+    imageKey?: string,
   ): Promise<void> {
     const now = Date.now();
     await this.model.insertMany([
-      { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now) },
+      { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now), ...(imageKey ? { imageKey } : {}) },
       { userId, role: "assistant", content: reply, usedTools, proposalId, actions, createdAt: new Date(now + 1) },
     ]);
     await this.prune(userId);
@@ -76,6 +80,12 @@ export class CoachConversationService {
   async appendCoachMessage(userId: string, content: string): Promise<void> {
     await this.model.create({ userId, role: "assistant", content, createdAt: new Date() });
     await this.prune(userId);
+  }
+
+  /** Las fotos que mandó en la conversación (para borrarlas del bucket al borrarla). */
+  async imageKeys(userId: string): Promise<string[]> {
+    const docs = await this.model.find({ userId, imageKey: { $exists: true } }, { imageKey: 1 }).lean();
+    return docs.flatMap((d) => (d.imageKey ? [d.imageKey] : []));
   }
 
   /** Borra toda la conversación del usuario. */

@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
   HttpStatus,
@@ -8,10 +9,13 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import type { AiPlan, CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, CoachWelcomeStarted } from "@trainer/shared";
+import { CHAT_IMAGE_MAX_SIDE, type AiPlan, type CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, CoachWelcomeStarted } from "@trainer/shared";
 import { aiTier } from "@trainer/shared";
 import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import type { AuthUser } from "../auth/current-user.decorator.js";
+import { randomUUID } from "node:crypto";
+import { PhotoStorage } from "../photos/photo-storage.js";
+import { sanitizeJpegSized } from "../photos/jpeg.js";
 import { SettingsService } from "../settings/settings.service.js";
 import { anthropic, CHAT_MODEL, modelsFor, reasoningFor } from "./anthropic.js";
 import { CoachModelPolicy } from "./model-policy.js";
@@ -86,6 +90,7 @@ export class CoachService {
     private readonly usage: CoachUsageService,
     private readonly settings: SettingsService,
     private readonly policy: CoachModelPolicy,
+    private readonly storage: PhotoStorage,
   ) {}
 
   /**
@@ -94,8 +99,11 @@ export class CoachService {
    * `jobId` y pregunta por él hasta que está. El servidor es de arranque continuo (Fargate), así que el trabajo sigue
    * aunque la app cierre; la respuesta se guarda igualmente en la conversación.
    */
-  async startChat(user: AuthUser, text: string): Promise<{ jobId: string }> {
+  async startChat(user: AuthUser, text: string, imageBase64?: string): Promise<{ jobId: string }> {
     await this.assertQuota(user);
+    // La foto se revisa antes de gastar nada: tiene que ser un JPEG válido (se le quitan los datos ocultos, como el GPS).
+    const clean = imageBase64 ? sanitizeJpegSized(Buffer.from(imageBase64, "base64"), CHAT_IMAGE_MAX_SIDE) : null;
+    if (imageBase64 && !clean) throw new BadRequestException("La foto no es válida");
     await this.jobs.expireStale(user.userId);
     let job;
     try {
@@ -107,7 +115,18 @@ export class CoachService {
       }
       throw error;
     }
-    void this.runJob(job.id, user, text);
+    // La foto se guarda en el bucket privado (30 días) para poder enseñarla en la conversación; a Claude solo viaja en este mensaje.
+    let photo: { key: string; bytes: Buffer } | undefined;
+    if (clean) {
+      photo = { key: `coach/${randomUUID()}.jpg`, bytes: clean.bytes };
+      try {
+        await this.storage.put(photo.key, photo.bytes);
+      } catch (error) {
+        await this.jobs.fail(job.id, "No he podido guardar la foto. Inténtalo de nuevo.").catch(() => undefined);
+        throw error;
+      }
+    }
+    void this.runJob(job.id, user, text, false, photo);
     return { jobId: job.id };
   }
 
@@ -140,10 +159,10 @@ export class CoachService {
     return { jobId: job.id };
   }
 
-  private async runJob(jobId: string, user: AuthUser, text: string, welcome = false): Promise<void> {
+  private async runJob(jobId: string, user: AuthUser, text: string, welcome = false, photo?: { key: string; bytes: Buffer }): Promise<void> {
     const progress = new JobProgress(({ partial, activity }) => this.jobs.progress(jobId, partial, activity));
     try {
-      const { reply, proposalId, changed } = await this.chat(user, text, progress, welcome);
+      const { reply, proposalId, changed } = await this.chat(user, text, progress, welcome, photo);
       if (welcome) await this.settings.markCoachWelcomed(user.userId);
       await progress.close();
       await this.jobs.complete(jobId, reply, proposalId, changed);
@@ -176,7 +195,10 @@ export class CoachService {
     if (await this.jobs.findRunning(userId)) {
       throw new ConflictException({ code: "coach_busy", message: "Espera a que termine de contestarte para borrar la conversación." });
     }
+    const photos = await this.conversation.imageKeys(userId);
     await this.conversation.clear(userId);
+    // Las fotos de la conversación también se borran del almacenamiento.
+    await Promise.all(photos.map((key) => this.storage.remove(key).catch(() => undefined)));
     await this.proposals.clearAll(userId);
     await this.jobs.clearAll(userId);
   }
@@ -186,7 +208,13 @@ export class CoachService {
     const stored = await this.conversation.list(userId);
     const ids = stored.flatMap((m) => (m.proposalId ? [m.proposalId] : []));
     const views = await this.proposals.views(userId, ids);
-    return stored.map(({ proposalId, ...m }) => ({ ...m, ...(proposalId && views.has(proposalId) ? { proposal: views.get(proposalId) } : {}) }));
+    return Promise.all(
+      stored.map(async ({ proposalId, imageKey, ...m }) => ({
+        ...m,
+        ...(proposalId && views.has(proposalId) ? { proposal: views.get(proposalId) } : {}),
+        ...(imageKey ? { imageUrl: await this.storage.url(imageKey) } : {}),
+      })),
+    );
   }
 
   /**
@@ -199,6 +227,7 @@ export class CoachService {
     text: string,
     progress: JobProgress,
     hideText = false,
+    photo?: { key: string; bytes: Buffer },
   ): Promise<{ reply: string; proposalId: string | null; changed: boolean }> {
     const { userId } = user;
     const [baseCard, past, done] = await Promise.all([
@@ -210,7 +239,17 @@ export class CoachService {
     const cards = await this.proposals.views(userId, done.flatMap((d) => (d.proposalId ? [d.proposalId] : [])));
     const card = baseCard + actionRecord(done, cards);
     // Lo que se manda a Claude. Los pasos con herramientas viven solo aquí, en esta llamada: no se guardan en la conversación.
-    const convo: Anthropic.MessageParam[] = trimHistory([...past, { role: "user", content: text }]);
+    const convo: Anthropic.MessageParam[] = trimHistory([...past, { role: "user", content: text || "(foto)" }]);
+    // La foto viaja solo en este mensaje: en los siguientes, el historial dice que había una.
+    if (photo) {
+      convo[convo.length - 1] = {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: photo.bytes.toString("base64") } },
+          { type: "text", text: text || "Esta es mi comida." },
+        ],
+      };
+    }
 
     // Lo que escribe antes de consultar algo («Voy a mirar tus entrenos») también es parte de la respuesta: el usuario
     // ya lo ha visto escribirse.
@@ -299,7 +338,7 @@ export class CoachService {
     if (!answer) throw new ServiceUnavailableException("No he podido terminar la consulta. Inténtalo de nuevo.");
     const reply = refused ? answer : [...preambles, answer].join("\n\n");
 
-    await this.conversation.appendExchange(userId, text, reply, usedTools, proposalId, hideText, actions);
+    await this.conversation.appendExchange(userId, text || "📷 Foto", reply, usedTools, proposalId, hideText, actions, photo?.key);
     return { reply, proposalId, changed };
   }
 

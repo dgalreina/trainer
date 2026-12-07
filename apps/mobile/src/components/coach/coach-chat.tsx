@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Animated,
   Easing,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -13,7 +14,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { COACH_EDGE, COACH_ICON, useCoachIconBottom, useKeyboardInset } from '@/components/coach/coach-layout';
 import { CoachNudgeText } from '@/components/coach/coach-nudge';
@@ -28,6 +29,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTypedText } from '@/hooks/use-typed-text';
 import { useCoach, type CoachMessage } from '@/lib/coach';
 import { tidyPartial } from '@/lib/rich-text';
+import { chatPhoto, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
 import { speak, speechSupported, stopSpeech, useSpeech } from '@/lib/speech';
 import { useDictation } from '@/lib/use-dictation';
 
@@ -82,6 +84,16 @@ function ArrowUpIcon({ color }: { color: string }) {
 }
 
 /** El cuadrado de «parar» mientras el entrenador responde. */
+/** La cámara: adjuntar una foto (la comida, por ejemplo). */
+function CameraIcon({ color }: { color: string }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+      <Path d="M4 8.5A2.5 2.5 0 016.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0120 8.5v8A2.5 2.5 0 0117.5 19h-11A2.5 2.5 0 014 16.5v-8z" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+      <Circle cx={12} cy={12.5} r={3.2} stroke={color} strokeWidth={2} />
+    </Svg>
+  );
+}
+
 /** El micrófono del dictado. */
 function MicIcon({ color }: { color: string }) {
   return (
@@ -142,7 +154,7 @@ function Bubble({
   onRequestChanges,
   onSpeak,
 }: {
-  message: Pick<CoachMessage, 'role' | 'text' | 'streaming' | 'activity' | 'error'> & {
+  message: Pick<CoachMessage, 'role' | 'text' | 'streaming' | 'activity' | 'error' | 'imageUrl'> & {
     id?: string;
     proposal?: CoachMessage['proposal'];
   };
@@ -170,7 +182,10 @@ function Bubble({
             : { backgroundColor: theme.tealSoft, borderBottomLeftRadius: Spacing.one },
         ]}>
         {mine ? (
-          <ThemedText>{message.text}</ThemedText>
+          <>
+            {message.imageUrl ? <Image source={{ uri: message.imageUrl }} resizeMode="cover" style={styles.photo} /> : null}
+            {message.text && message.text !== '📷 Foto' ? <ThemedText>{message.text}</ThemedText> : null}
+          </>
         ) : (
           <>
             {/* Las respuestas del entrenador llevan Markdown (negritas, listas): se pintan con formato. */}
@@ -227,6 +242,9 @@ export function CoachChat() {
   const iconBottom = useCoachIconBottom();
   const keyboard = useKeyboardInset(open && expanded);
   const [draft, setDraft] = useState('');
+  // La foto adjunta (de la comida, por ejemplo) que irá con el próximo mensaje.
+  const [photo, setPhoto] = useState<ChatPhoto | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   // Alto del texto escrito: el cuadro crece con él hasta INPUT_MAX_HEIGHT y luego hace scroll por dentro.
   const [inputHeight, setInputHeight] = useState(INPUT_MIN_HEIGHT);
   // Al vaciar el cuadro (al enviar), vuelve al tamaño original: en iOS el alto del contenido no siempre se avisa al borrar.
@@ -401,12 +419,23 @@ export function CoachChat() {
   }
 
   function submit() {
-    if (!draft.trim() || busy) return;
+    if ((!draft.trim() && !photo) || busy) return;
     dictation.stop();
     stopSpeech();
     followEnd();
-    send(draft);
+    send(draft, photo ? { image: photo.image, url: photo.url } : undefined);
     setDraft('');
+    setPhoto(null);
+  }
+
+  async function attachPhoto() {
+    setPhotoError(null);
+    try {
+      const file = await pickFile();
+      if (file) setPhoto(await chatPhoto(file));
+    } catch {
+      setPhotoError('No se ha podido preparar la foto.');
+    }
   }
 
   const scale = appear.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] });
@@ -547,6 +576,19 @@ export function CoachChat() {
                 {dictation.error}
               </ThemedText>
             ) : null}
+            {photoError ? (
+              <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center', paddingBottom: Spacing.one }}>
+                {photoError}
+              </ThemedText>
+            ) : null}
+            {photo ? (
+              <View style={styles.attached}>
+                <Image source={{ uri: photo.url }} resizeMode="cover" style={styles.attachedImage} />
+                <Pressable accessibilityRole="button" accessibilityLabel="Quitar la foto" onPress={() => setPhoto(null)} style={[styles.attachedRemove, { backgroundColor: theme.background }]}>
+                  <ThemedText type="smallBold">✕</ThemedText>
+                </Pressable>
+              </View>
+            ) : null}
             <View style={[styles.inputBox, { backgroundColor: theme.skySoft }]}>
               <TextInput
                 ref={inputRef}
@@ -564,6 +606,16 @@ export function CoachChat() {
                   { outlineStyle: 'none' } as object,
                 ]}
               />
+              {photoSupported ? (
+                <Pressable
+                  accessibilityRole="button"
+                  ref={keepKeyboard}
+                  accessibilityLabel="Adjuntar una foto"
+                  onPress={() => void attachPhoto()}
+                  style={[styles.send, { backgroundColor: theme.background }]}>
+                  <CameraIcon color={theme.aiText} />
+                </Pressable>
+              ) : null}
               {dictation.supported ? (
                 <Pressable
                   accessibilityRole="button"
@@ -599,9 +651,9 @@ export function CoachChat() {
                 accessibilityRole="button"
                 ref={keepKeyboard}
                 accessibilityLabel={busy ? 'Parar' : 'Enviar'}
-                disabled={!busy && !draft.trim()}
+                disabled={!busy && !draft.trim() && !photo}
                 onPress={busy ? stop : submit}
-                style={[styles.send, { backgroundColor: theme.teal, opacity: !busy && !draft.trim() ? 0.4 : 1 }]}>
+                style={[styles.send, { backgroundColor: theme.teal, opacity: !busy && !draft.trim() && !photo ? 0.4 : 1 }]}>
                 {busy ? <StopIcon color={theme.onPrimary} /> : <ArrowUpIcon color={theme.onPrimary} />}
               </Pressable>
             </View>
@@ -681,5 +733,9 @@ const styles = StyleSheet.create({
     borderRadius: 26,
   },
   input: { flex: 1, paddingVertical: 0, fontSize: 16, lineHeight: 22 },
+  photo: { width: 200, height: 200, borderRadius: Radius.card - 6, marginBottom: Spacing.one },
+  attached: { alignSelf: 'flex-start', marginBottom: Spacing.one, marginLeft: Spacing.two },
+  attachedImage: { width: 64, height: 64, borderRadius: 12 },
+  attachedRemove: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

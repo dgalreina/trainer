@@ -43,6 +43,8 @@ export interface CoachMessage {
   error?: boolean;
   /** El entrenamiento que el entrenador propone en este mensaje (se enseña como tarjeta). */
   proposal?: CoachProposal;
+  /** La foto que mandó el usuario con este mensaje. */
+  imageUrl?: string;
 }
 
 /** Cada cuánto se pregunta al servidor si ya hay respuesta, y cuánto se espera como máximo (ms). */
@@ -101,7 +103,8 @@ interface CoachValue {
   excited: boolean;
   /** Está pensando: contestando en el chat o revisando un entreno. El icono va mucho más deprisa. */
   thinking: boolean;
-  send: (text: string) => void;
+  /** Manda un mensaje; con `image` (JPEG en base64, ya reducido) lleva una foto, por ejemplo de la comida. */
+  send: (text: string, image?: { image: string; url: string }) => void;
   /** El entrenador se presenta a un usuario nuevo (el servidor solo lo hace la primera vez) y se abre el chat. */
   welcome: () => void;
   /** Cambia la propuesta de un mensaje (por ejemplo, al guardarla o descartarla). */
@@ -194,6 +197,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
                 role: m.role === 'user' ? 'user' : 'coach',
                 text: m.content,
                 proposal: m.proposal,
+                imageUrl: m.imageUrl,
               })),
         );
       })
@@ -208,7 +212,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
           setMessages((current) => {
             const known = new Set(current.map((m) => m.id));
             if (stored.every((m) => known.has(m.id))) return current;
-            return stored.map((m) => ({ id: m.id, role: m.role === 'user' ? 'user' : 'coach', text: m.content, proposal: m.proposal }));
+            return stored.map((m) => ({ id: m.id, role: m.role === 'user' ? 'user' : 'coach', text: m.content, proposal: m.proposal, imageUrl: m.imageUrl }));
           });
         })
         .catch(() => {});
@@ -351,16 +355,16 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   );
 
   const send = useCallback(
-    (raw: string) => {
+    (raw: string, photo?: { image: string; url: string }) => {
       const text = raw.trim();
-      if (!text || abort.current) return;
-      const userMessage: CoachMessage = { id: newId(), role: 'user', text };
+      if ((!text && !photo) || abort.current) return;
+      const userMessage: CoachMessage = { id: newId(), role: 'user', text, ...(photo ? { imageUrl: photo.url } : {}) };
       const reply: CoachMessage = { id: newId(), role: 'coach', text: '', streaming: true };
       setMessages((prev) => [...prev, userMessage, reply]);
       setBusy(true);
       const controller = new AbortController();
       abort.current = controller;
-      void follow(async () => (await api.post<CoachJobStarted>('/coach/chat', { message: text })).jobId, reply.id, controller);
+      void follow(async () => (await api.post<CoachJobStarted>('/coach/chat', { message: text, ...(photo ? { image: photo.image } : {}) })).jobId, reply.id, controller);
     },
     [follow],
   );

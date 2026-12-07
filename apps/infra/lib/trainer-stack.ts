@@ -104,6 +104,8 @@ export class TrainerStack extends Stack {
       lifecycleRules: [
         // Las fotos de los chats entre amigos se borran solas a los 30 días (`CHAT_IMAGE_DAYS` en packages/shared).
         { id: "chat-photos", prefix: "chat/", expiration: Duration.days(30) },
+        // Las fotos que se mandan al entrenador (la comida, por ejemplo): se conservan 30 días para enseñarlas en la conversación.
+        { id: "coach-photos", prefix: "coach/", expiration: Duration.days(30) },
         // Las copias de fotos denunciadas se conservan más, para poder revisarlas.
         { id: "reported-photos", prefix: "reports/", expiration: Duration.days(180) },
       ],

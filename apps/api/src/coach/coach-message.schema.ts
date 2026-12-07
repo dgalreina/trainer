@@ -28,6 +28,10 @@ export class CoachMessageDoc {
   @Prop({ type: [String], default: [] })
   actions?: string[];
 
+  /** La foto que mandó el usuario con este mensaje (clave en el bucket privado; se conserva 30 días). */
+  @Prop({ type: String })
+  imageKey?: string;
+
   /** Un aviso de la app que abre la conversación (la presentación): Claude lo lee, el usuario no lo ve. */
   @Prop({ type: Boolean, default: false })
   hidden?: boolean;
