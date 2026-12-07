@@ -9,7 +9,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { CHAT_IMAGE_MAX_SIDE, type AiPlan, type CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, CoachWelcomeStarted } from "@trainer/shared";
+import { COACH_PDF_MAX_BYTES, COACH_PDF_MAX_PAGES, type AiPlan, type CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, CoachWelcomeStarted } from "@trainer/shared";
 import { aiTier } from "@trainer/shared";
 import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import type { AuthUser } from "../auth/current-user.decorator.js";
@@ -49,6 +49,22 @@ const HISTORY_TOKEN_BUDGET = 6000;
 
 /** Estimación gruesa (~4 caracteres por token en español); basta para recortar el historial. */
 const estimateTokens = (text: string) => Math.ceil(text.length / 4);
+
+/** Lado más largo de una foto adjunta: lo bastante para leer la letra de una hoja de entreno. */
+const COACH_IMAGE_MAX_SIDE = 2000;
+
+/** Lo adjunto a un mensaje: una foto (guardada en el bucket para enseñarla) o un PDF (solo viaja a la IA, no se guarda). */
+type Attachment = { kind: "image"; key: string; bytes: Buffer } | { kind: "pdf"; bytes: Buffer };
+
+/** Un PDF de verdad, de tamaño y páginas razonables (cada página cuesta tokens). */
+function checkPdf(bytes: Buffer): void {
+  if (bytes.length > COACH_PDF_MAX_BYTES || bytes.subarray(0, 5).toString("latin1") !== "%PDF-") {
+    throw new BadRequestException("El PDF no es válido o pesa demasiado (máximo 5 MB)");
+  }
+  // Cuenta las páginas sin abrirlo del todo: cada una es un objeto «/Type /Page» (distinto de «/Pages»).
+  const pages = (bytes.toString("latin1").match(/\/Type\s*\/Page(?![a-zA-Z])/g) ?? []).length;
+  if (pages > COACH_PDF_MAX_PAGES) throw new BadRequestException(`El PDF tiene demasiadas páginas (máximo ${COACH_PDF_MAX_PAGES})`);
+}
 
 /** Los mensajes más recientes que caben en el presupuesto. Siempre se conserva el último (el del usuario). */
 export function trimHistory(messages: CoachMessage[], budget = HISTORY_TOKEN_BUDGET): CoachMessage[] {
@@ -99,11 +115,14 @@ export class CoachService {
    * `jobId` y pregunta por él hasta que está. El servidor es de arranque continuo (Fargate), así que el trabajo sigue
    * aunque la app cierre; la respuesta se guarda igualmente en la conversación.
    */
-  async startChat(user: AuthUser, text: string, imageBase64?: string): Promise<{ jobId: string }> {
+  async startChat(user: AuthUser, text: string, imageBase64?: string, pdfBase64?: string): Promise<{ jobId: string }> {
     await this.assertQuota(user);
-    // La foto se revisa antes de gastar nada: tiene que ser un JPEG válido (se le quitan los datos ocultos, como el GPS).
-    const clean = imageBase64 ? sanitizeJpegSized(Buffer.from(imageBase64, "base64"), CHAT_IMAGE_MAX_SIDE) : null;
+    // Lo adjunto se revisa antes de gastar nada. Una foto tiene que ser un JPEG válido (se le quitan los datos ocultos,
+    // como el GPS); un PDF, un PDF de verdad, de pocas páginas.
+    const clean = imageBase64 ? sanitizeJpegSized(Buffer.from(imageBase64, "base64"), COACH_IMAGE_MAX_SIDE) : null;
     if (imageBase64 && !clean) throw new BadRequestException("La foto no es válida");
+    const pdf = pdfBase64 ? Buffer.from(pdfBase64, "base64") : null;
+    if (pdf) checkPdf(pdf);
     await this.jobs.expireStale(user.userId);
     let job;
     try {
@@ -116,11 +135,12 @@ export class CoachService {
       throw error;
     }
     // La foto se guarda en el bucket privado (30 días) para poder enseñarla en la conversación; a Claude solo viaja en este mensaje.
-    let photo: { key: string; bytes: Buffer } | undefined;
+    let photo: Attachment | undefined = pdf ? { kind: "pdf", bytes: pdf } : undefined;
     if (clean) {
-      photo = { key: `coach/${randomUUID()}.jpg`, bytes: clean.bytes };
+      const stored: Attachment = { kind: "image", key: `coach/${randomUUID()}.jpg`, bytes: clean.bytes };
+      photo = stored;
       try {
-        await this.storage.put(photo.key, photo.bytes);
+        await this.storage.put(stored.key, stored.bytes);
       } catch (error) {
         await this.jobs.fail(job.id, "No he podido guardar la foto. Inténtalo de nuevo.").catch(() => undefined);
         throw error;
@@ -159,7 +179,7 @@ export class CoachService {
     return { jobId: job.id };
   }
 
-  private async runJob(jobId: string, user: AuthUser, text: string, welcome = false, photo?: { key: string; bytes: Buffer }): Promise<void> {
+  private async runJob(jobId: string, user: AuthUser, text: string, welcome = false, photo?: Attachment): Promise<void> {
     const progress = new JobProgress(({ partial, activity }) => this.jobs.progress(jobId, partial, activity));
     try {
       const { reply, proposalId, changed } = await this.chat(user, text, progress, welcome, photo);
@@ -227,7 +247,7 @@ export class CoachService {
     text: string,
     progress: JobProgress,
     hideText = false,
-    photo?: { key: string; bytes: Buffer },
+    photo?: Attachment,
   ): Promise<{ reply: string; proposalId: string | null; changed: boolean }> {
     const { userId } = user;
     const [baseCard, past, done] = await Promise.all([
@@ -245,8 +265,10 @@ export class CoachService {
       convo[convo.length - 1] = {
         role: "user",
         content: [
-          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: photo.bytes.toString("base64") } },
-          { type: "text", text: text || "Esta es mi comida." },
+          photo.kind === "pdf"
+            ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: photo.bytes.toString("base64") } }
+            : { type: "image", source: { type: "base64", media_type: "image/jpeg", data: photo.bytes.toString("base64") } },
+          { type: "text", text: text || (photo.kind === "pdf" ? "Te paso este PDF." : "Te paso esta foto.") },
         ],
       };
     }
@@ -338,7 +360,17 @@ export class CoachService {
     if (!answer) throw new ServiceUnavailableException("No he podido terminar la consulta. Inténtalo de nuevo.");
     const reply = refused ? answer : [...preambles, answer].join("\n\n");
 
-    await this.conversation.appendExchange(userId, text || "📷 Foto", reply, usedTools, proposalId, hideText, actions, photo?.key);
+    await this.conversation.appendExchange(
+      userId,
+      text || (photo?.kind === "pdf" ? "📄 PDF" : "📷 Foto"),
+      reply,
+      usedTools,
+      proposalId,
+      hideText,
+      actions,
+      photo?.kind === "image" ? photo.key : undefined,
+      photo?.kind === "pdf",
+    );
     return { reply, proposalId, changed };
   }
 

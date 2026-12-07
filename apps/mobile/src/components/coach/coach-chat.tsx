@@ -29,7 +29,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTypedText } from '@/hooks/use-typed-text';
 import { useCoach, type CoachMessage } from '@/lib/coach';
 import { tidyPartial } from '@/lib/rich-text';
-import { chatPhoto, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
+import { COACH_IMAGE_MAX_BYTES, COACH_PDF_MAX_BYTES } from '@trainer/shared';
+import { chatPhoto, fileToBase64, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
 import { speak, speechSupported, stopSpeech, useSpeech } from '@/lib/speech';
 import { useDictation } from '@/lib/use-dictation';
 
@@ -154,7 +155,7 @@ function Bubble({
   onRequestChanges,
   onSpeak,
 }: {
-  message: Pick<CoachMessage, 'role' | 'text' | 'streaming' | 'activity' | 'error' | 'imageUrl'> & {
+  message: Pick<CoachMessage, 'role' | 'text' | 'streaming' | 'activity' | 'error' | 'imageUrl' | 'pdf'> & {
     id?: string;
     proposal?: CoachMessage['proposal'];
   };
@@ -184,7 +185,8 @@ function Bubble({
         {mine ? (
           <>
             {message.imageUrl ? <Image source={{ uri: message.imageUrl }} resizeMode="cover" style={styles.photo} /> : null}
-            {message.text && message.text !== '📷 Foto' ? <ThemedText>{message.text}</ThemedText> : null}
+            {message.pdf ? <ThemedText type="smallBold">📄 {message.pdf}</ThemedText> : null}
+            {message.text && message.text !== '📷 Foto' && message.text !== '📄 PDF' ? <ThemedText>{message.text}</ThemedText> : null}
           </>
         ) : (
           <>
@@ -244,6 +246,7 @@ export function CoachChat() {
   const [draft, setDraft] = useState('');
   // La foto adjunta (de la comida, por ejemplo) que irá con el próximo mensaje.
   const [photo, setPhoto] = useState<ChatPhoto | null>(null);
+  const [pdf, setPdf] = useState<{ name: string; data: string } | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   // Alto del texto escrito: el cuadro crece con él hasta INPUT_MAX_HEIGHT y luego hace scroll por dentro.
   const [inputHeight, setInputHeight] = useState(INPUT_MIN_HEIGHT);
@@ -419,20 +422,33 @@ export function CoachChat() {
   }
 
   function submit() {
-    if ((!draft.trim() && !photo) || busy) return;
+    if ((!draft.trim() && !photo && !pdf) || busy) return;
     dictation.stop();
     stopSpeech();
     followEnd();
-    send(draft, photo ? { image: photo.image, url: photo.url } : undefined);
+    send(draft, photo ? { image: photo.image, url: photo.url } : pdf ? { pdf: pdf.data, name: pdf.name } : undefined);
     setDraft('');
     setPhoto(null);
+    setPdf(null);
   }
 
   async function attachPhoto() {
     setPhotoError(null);
     try {
-      const file = await pickFile();
-      if (file) setPhoto(await chatPhoto(file));
+      const file = await pickFile('image/*,application/pdf');
+      if (!file) return;
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+        if (file.size > COACH_PDF_MAX_BYTES) {
+          setPhotoError('El PDF pesa más de 5 MB.');
+          return;
+        }
+        setPhoto(null);
+        setPdf({ name: file.name, data: await fileToBase64(file) });
+      } else {
+        // Más resolución que en el chat de amigos: la letra de una hoja de entreno tiene que poder leerse.
+        setPdf(null);
+        setPhoto(await chatPhoto(file, { maxSide: 2000, maxBytes: COACH_IMAGE_MAX_BYTES }));
+      }
     } catch {
       setPhotoError('No se ha podido preparar la foto.');
     }
@@ -582,6 +598,16 @@ export function CoachChat() {
               </ThemedText>
             ) : null}
             <View style={[styles.inputBox, { backgroundColor: theme.skySoft }]}>
+              {pdf ? (
+                <View style={[styles.pdfChip, { backgroundColor: theme.background }]}>
+                  <ThemedText type="smallBold" numberOfLines={1} style={styles.pdfName}>
+                    📄 {pdf.name}
+                  </ThemedText>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Quitar el PDF" onPress={() => setPdf(null)}>
+                    <ThemedText type="smallBold">✕</ThemedText>
+                  </Pressable>
+                </View>
+              ) : null}
               {photo ? (
                 <View style={styles.attached}>
                   <Image source={{ uri: photo.url }} resizeMode="cover" style={styles.attachedImage} />
@@ -595,7 +621,7 @@ export function CoachChat() {
                 <Pressable
                   accessibilityRole="button"
                   ref={keepKeyboard}
-                  accessibilityLabel="Adjuntar una foto"
+                  accessibilityLabel="Adjuntar una foto o un PDF"
                   onPress={() => void attachPhoto()}
                   style={[styles.send, { backgroundColor: theme.background }]}>
                   <CameraIcon color={theme.aiText} />
@@ -652,9 +678,9 @@ export function CoachChat() {
                 accessibilityRole="button"
                 ref={keepKeyboard}
                 accessibilityLabel={busy ? 'Parar' : 'Enviar'}
-                disabled={!busy && !draft.trim() && !photo}
+                disabled={!busy && !draft.trim() && !photo && !pdf}
                 onPress={busy ? stop : submit}
-                style={[styles.send, { backgroundColor: theme.teal, opacity: !busy && !draft.trim() && !photo ? 0.4 : 1 }]}>
+                style={[styles.send, { backgroundColor: theme.teal, opacity: !busy && !draft.trim() && !photo && !pdf ? 0.4 : 1 }]}>
                 {busy ? <StopIcon color={theme.onPrimary} /> : <ArrowUpIcon color={theme.onPrimary} />}
               </Pressable>
               </View>
@@ -733,6 +759,8 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
   input: { flex: 1, paddingVertical: 0, paddingLeft: Spacing.one, fontSize: 16, lineHeight: 22 },
   photo: { width: 200, height: 200, borderRadius: Radius.card - 6, marginBottom: Spacing.one },
+  pdfChip: { alignSelf: 'flex-start', maxWidth: '90%', flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginBottom: Spacing.two, marginLeft: Spacing.one, paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three, borderRadius: 14 },
+  pdfName: { flexShrink: 1 },
   attached: { alignSelf: 'flex-start', marginBottom: Spacing.two, marginLeft: Spacing.one },
   attachedImage: { width: 72, height: 72, borderRadius: 14 },
   attachedRemove: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },

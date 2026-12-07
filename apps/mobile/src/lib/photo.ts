@@ -20,11 +20,11 @@ export interface PickedPhoto {
 }
 
 /** Deja elegir una foto. `null` si se cancela. */
-export function pickFile(): Promise<File | null> {
+export function pickFile(accept = 'image/*'): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = accept;
     // En Safari de iPhone, un campo que no está en la página puede perderse antes de que se elija la foto y el
     // aviso de «foto elegida» nunca llega: se deja puesto (invisible) hasta terminar.
     input.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
@@ -107,10 +107,12 @@ export interface ChatPhoto {
 /** Lado más largo con el que se empieza; si pesa demasiado, se va reduciendo. */
 const CHAT_SIDE = 1280;
 
-export async function chatPhoto(file: File): Promise<ChatPhoto> {
+export async function chatPhoto(file: File, limits: { maxSide?: number; maxBytes?: number } = {}): Promise<ChatPhoto> {
+  const maxSide = limits.maxSide ?? CHAT_SIDE;
+  const maxBytes = limits.maxBytes ?? PHOTO_MAX_BYTES;
   const bitmap = await decode(file);
   try {
-    for (let side = Math.min(CHAT_SIDE, Math.max(bitmap.width, bitmap.height)); side >= 480; side = Math.round(side * 0.8)) {
+    for (let side = Math.min(maxSide, Math.max(bitmap.width, bitmap.height)); side >= 480; side = Math.round(side * 0.8)) {
       const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
       const width = Math.max(1, Math.round(bitmap.width * scale));
       const height = Math.max(1, Math.round(bitmap.height * scale));
@@ -122,7 +124,7 @@ export async function chatPhoto(file: File): Promise<ChatPhoto> {
       context.drawImage(bitmap, 0, 0, width, height);
       for (const quality of [0.8, 0.7, 0.6, 0.5]) {
         const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', quality));
-        if (blob && blob.size <= PHOTO_MAX_BYTES) {
+        if (blob && blob.size <= maxBytes) {
           const image = await toBase64(blob);
           return { image, width, height, url: `data:image/jpeg;base64,${image}` };
         }
@@ -133,6 +135,9 @@ export async function chatPhoto(file: File): Promise<ChatPhoto> {
   }
   throw new Error('La foto pesa demasiado');
 }
+
+/** Un archivo (un PDF, por ejemplo) como base64. */
+export const fileToBase64 = (file: Blob): Promise<string> => toBase64(file);
 
 function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

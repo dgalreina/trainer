@@ -43,7 +43,7 @@ export class CoachController {
   @Post("chat")
   @HttpCode(202)
   chat(@CurrentUser() user: AuthUser, @Body(new ZodPipe(coachSendSchema)) body: CoachSend): Promise<CoachJobStarted> {
-    return this.coach.startChat(user, body.message, body.image);
+    return this.coach.startChat(user, body.message, body.image, body.pdf);
   }
 
   /** El entrenador se presenta (solo la primera vez). */

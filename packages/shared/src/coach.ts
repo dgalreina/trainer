@@ -16,13 +16,21 @@ export type CoachMessage = z.infer<typeof coachMessageSchema>;
  * Lo que manda la app: solo el mensaje nuevo. La conversación la guarda el servidor (así sigue ahí al reabrir la app o
  * al entrar desde otro dispositivo) y es él quien decide qué parte de ella lee Claude.
  */
+/** Lo que se puede adjuntar al entrenador: una foto (la comida, la hoja de un entreno) o un PDF. */
+export const COACH_IMAGE_MAX_BYTES = 1_200_000;
+export const COACH_PDF_MAX_BYTES = 5_000_000;
+export const COACH_PDF_MAX_PAGES = 10;
+
 export const coachSendSchema = z
   .object({
     message: z.string().trim().max(4000),
-    /** Una foto (de la comida, por ejemplo) en JPEG y base64: el móvil la reduce a ≤ 300 KB antes de mandarla. */
-    image: z.string().min(100).max(Math.ceil((300_000 * 4) / 3) + 16).optional(),
+    /** Una foto en JPEG y base64: el móvil la reduce a ≤ 1,2 MB antes de mandarla. */
+    image: z.string().min(100).max(Math.ceil((COACH_IMAGE_MAX_BYTES * 4) / 3) + 16).optional(),
+    /** Un PDF en base64 (hasta 5 MB y 10 páginas), por ejemplo la hoja de un entrenamiento. */
+    pdf: z.string().min(100).max(Math.ceil((COACH_PDF_MAX_BYTES * 4) / 3) + 16).optional(),
   })
-  .refine((v) => v.message.length > 0 || v.image !== undefined, "Escribe algo o manda una foto");
+  .refine((v) => v.image === undefined || v.pdf === undefined, "Una cosa adjunta por mensaje")
+  .refine((v) => v.message.length > 0 || v.image !== undefined || v.pdf !== undefined, "Escribe algo o adjunta algo");
 export type CoachSend = z.infer<typeof coachSendSchema>;
 
 /** Un mensaje de la conversación guardada. */
@@ -36,6 +44,8 @@ export interface CoachStoredMessage {
   proposal?: CoachProposal;
   /** Enlace (firmado, caduca) a la foto que mandó el usuario, si la hay. Se conserva 30 días. */
   imageUrl?: string;
+  /** Mandó un PDF con este mensaje (no se guarda: solo se le enseñó a la IA en ese momento). */
+  pdf?: boolean;
 }
 
 /** Cuántos mensajes se guardan por usuario; al pasarse, se van borrando los más antiguos. */

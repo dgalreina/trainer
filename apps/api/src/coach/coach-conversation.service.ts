@@ -14,6 +14,7 @@ const toStored = (doc: CoachMessageDocument): StoredWithProposal => ({
   createdAt: doc.createdAt.toISOString(),
   proposalId: doc.proposalId ?? null,
   ...(doc.imageKey ? { imageKey: doc.imageKey } : {}),
+  ...(doc.pdf ? { pdf: true } : {}),
 });
 
 /** La conversación del usuario con el entrenador, guardada en Mongo. */
@@ -40,7 +41,9 @@ export class CoachConversationService {
       role: d.role,
       // Las consultas con herramientas no se guardan: sin esta nota, Claude veía cifras sin consulta detrás y se
       // «corregía» diciendo que las había inventado. La nota solo viaja a Claude; el usuario no la ve.
-      content: d.imageKey ? `${d.content}
+      content: d.pdf ? `${d.content}
+
+[Adjuntó un PDF: ya no se te muestra, solo lo que dijiste de él.]` : d.imageKey ? `${d.content}
 
 [Adjuntó una foto: ya no se te muestra, solo lo que dijiste de ella.]` : d.usedTools ? `${d.content}
 
@@ -67,10 +70,11 @@ export class CoachConversationService {
     hideUserText = false,
     actions: string[] = [],
     imageKey?: string,
+    pdf = false,
   ): Promise<void> {
     const now = Date.now();
     await this.model.insertMany([
-      { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now), ...(imageKey ? { imageKey } : {}) },
+      { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now), ...(imageKey ? { imageKey } : {}), ...(pdf ? { pdf: true } : {}) },
       { userId, role: "assistant", content: reply, usedTools, proposalId, actions, createdAt: new Date(now + 1) },
     ]);
     await this.prune(userId);

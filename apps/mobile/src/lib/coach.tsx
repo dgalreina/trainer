@@ -29,6 +29,9 @@ import { useMe } from '@/lib/me';
 import { notifySessionsChanged } from '@/lib/session-events';
 import { resetSpeech } from '@/lib/speech';
 
+/** Lo que se adjunta a un mensaje: una foto (con su vista previa) o un PDF. */
+export type CoachAttachment = { image: string; url: string } | { pdf: string; name: string };
+
 export interface CoachMessage {
   id: string;
   role: 'user' | 'coach';
@@ -45,6 +48,8 @@ export interface CoachMessage {
   proposal?: CoachProposal;
   /** La foto que mandó el usuario con este mensaje. */
   imageUrl?: string;
+  /** Mandó un PDF (su nombre, o «PDF» si ya no se sabe). */
+  pdf?: string;
 }
 
 /** Cada cuánto se pregunta al servidor si ya hay respuesta, y cuánto se espera como máximo (ms). */
@@ -103,8 +108,8 @@ interface CoachValue {
   excited: boolean;
   /** Está pensando: contestando en el chat o revisando un entreno. El icono va mucho más deprisa. */
   thinking: boolean;
-  /** Manda un mensaje; con `image` (JPEG en base64, ya reducido) lleva una foto, por ejemplo de la comida. */
-  send: (text: string, image?: { image: string; url: string }) => void;
+  /** Manda un mensaje; con un adjunto lleva una foto (JPEG en base64, ya reducido) o un PDF (base64). */
+  send: (text: string, attachment?: CoachAttachment) => void;
   /** El entrenador se presenta a un usuario nuevo (el servidor solo lo hace la primera vez) y se abre el chat. */
   welcome: () => void;
   /** Cambia la propuesta de un mensaje (por ejemplo, al guardarla o descartarla). */
@@ -198,6 +203,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
                 text: m.content,
                 proposal: m.proposal,
                 imageUrl: m.imageUrl,
+                ...(m.pdf ? { pdf: 'PDF' } : {}),
               })),
         );
       })
@@ -212,7 +218,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
           setMessages((current) => {
             const known = new Set(current.map((m) => m.id));
             if (stored.every((m) => known.has(m.id))) return current;
-            return stored.map((m) => ({ id: m.id, role: m.role === 'user' ? 'user' : 'coach', text: m.content, proposal: m.proposal, imageUrl: m.imageUrl }));
+            return stored.map((m) => ({ id: m.id, role: m.role === 'user' ? 'user' : 'coach', text: m.content, proposal: m.proposal, imageUrl: m.imageUrl, ...(m.pdf ? { pdf: 'PDF' } : {}) }));
           });
         })
         .catch(() => {});
@@ -355,16 +361,16 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   );
 
   const send = useCallback(
-    (raw: string, photo?: { image: string; url: string }) => {
+    (raw: string, photo?: CoachAttachment) => {
       const text = raw.trim();
       if ((!text && !photo) || abort.current) return;
-      const userMessage: CoachMessage = { id: newId(), role: 'user', text, ...(photo ? { imageUrl: photo.url } : {}) };
+      const userMessage: CoachMessage = { id: newId(), role: 'user', text, ...(photo && 'url' in photo ? { imageUrl: photo.url } : {}), ...(photo && 'pdf' in photo ? { pdf: photo.name } : {}) };
       const reply: CoachMessage = { id: newId(), role: 'coach', text: '', streaming: true };
       setMessages((prev) => [...prev, userMessage, reply]);
       setBusy(true);
       const controller = new AbortController();
       abort.current = controller;
-      void follow(async () => (await api.post<CoachJobStarted>('/coach/chat', { message: text, ...(photo ? { image: photo.image } : {}) })).jobId, reply.id, controller);
+      void follow(async () => (await api.post<CoachJobStarted>('/coach/chat', { message: text, ...(photo && 'image' in photo ? { image: photo.image } : {}), ...(photo && 'pdf' in photo ? { pdf: photo.pdf } : {}) })).jobId, reply.id, controller);
     },
     [follow],
   );
