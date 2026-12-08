@@ -171,9 +171,7 @@ export function StudySection() {
 
   return (
     <View style={styles.section}>
-      <ThemedText type="small" themeColor="textSecondary">
-        Procura que tus fotos se parezcan entre sí: una iluminación igual o parecida y más o menos el mismo encuadre. Ayuda hacerlas en el mismo sitio y con el mismo tipo de ropa.
-      </ThemedText>
+      <Tips />
       {consentCard ?? (blocked ? <ThemedText type="small">{blocked}</ThemedText> : null)}
       {error && !draft ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
 
@@ -197,7 +195,7 @@ export function StudySection() {
                 <View style={styles.example}>
                   <Image source={woman ? POSES[pose].exampleWoman : POSES[pose].example} resizeMode="contain" style={styles.exampleImage} />
                   <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
-                    Ejemplo. {POSES[pose].hint}
+                    {POSES[pose].hint}
                   </ThemedText>
                 </View>
                 <Strip count={photos.length}>
@@ -271,6 +269,37 @@ export function StudySection() {
             if (await run(api.delete<StudyOverview>(`/me/study/photos/${id}`))) setViewing(null);
           }}
         />
+      ) : null}
+    </View>
+  );
+}
+
+/** Los consejos para hacer las fotos, plegados en una línea: se leen al tocarla. */
+function Tips() {
+  const theme = useTheme();
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <View style={styles.tips}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded(!expanded)}
+        hitSlop={8}
+        style={styles.tipsRow}>
+        <View style={[styles.info, { borderColor: theme.primaryText }]}>
+          <ThemedText type="smallBold" style={[styles.infoLetter, { color: theme.primaryText }]}>
+            i
+          </ThemedText>
+        </View>
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          Consejos para las fotos {expanded ? '▴' : '▾'}
+        </ThemedText>
+      </Pressable>
+      {expanded ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Procura que tus fotos se parezcan entre sí: una iluminación igual o parecida y más o menos el mismo encuadre.
+          Ayuda hacerlas en el mismo sitio y con el mismo tipo de ropa.
+        </ThemedText>
       ) : null}
     </View>
   );
@@ -375,6 +404,10 @@ function Viewer({
 
 const styles = StyleSheet.create({
   section: { gap: Spacing.three },
+  tips: { gap: Spacing.two, paddingHorizontal: Spacing.two },
+  tipsRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  info: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  infoLetter: { fontSize: 12, lineHeight: 14 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   example: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   exampleImage: { width: 72, height: 108 },
