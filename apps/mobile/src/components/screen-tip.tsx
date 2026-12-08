@@ -24,7 +24,7 @@ const TIPS: Record<ScreenTipId, { title: string; text: string }> = {
   hoy: { title: 'Hoy', text: 'Esta es la sección Hoy. Aquí eliges qué rutina de tu entrenamiento vas a hacer hoy.' },
   entreno: { title: 'Tu entreno', text: 'Pulsa Comenzar y ajusta pesos y repeticiones. Al acabar, mantén pulsado Finalizar.' },
   calendario: { title: 'Calendario', text: 'En el calendario ves tus entrenos, comidas, pasos y peso. Toca un hueco para añadir uno (las comidas de tu dieta y los entrenos ya aparecen solos). Puedes moverlos y editarlos. Con todo esto, el calendario calcula las calorías del día y te dice si vas en déficit, mantenimiento o superávit.' },
-  entrenos: { title: 'Entrenos', text: 'Aquí están tus entrenamientos y las plantillas. El punto marca el que sale en Hoy.' },
+  entrenos: { title: 'Entrenos', text: 'Aquí están tus entrenamientos y las plantillas. Marca el que quieras como activo.' },
   dietas: { title: 'Dietas', text: 'Crea tu dieta o usa la que te prepare el entrenador. La actual aparece en tu calendario.' },
   amigos: { title: 'Amigos', text: 'Busca a alguien por su nombre de usuario y escríbele. Si activas tu ubicación, verás quién entrena cerca.' },
   yo: { title: 'Yo', text: 'Tus datos, tu peso y tu cuenta. Cuanto más completes, mejor se ajusta todo.' },
