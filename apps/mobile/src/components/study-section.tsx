@@ -409,9 +409,7 @@ function Viewer({
             {caption(current)} · {Math.min(index, photos.length - 1) + 1} de {photos.length}
           </ThemedText>
           <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} style={styles.close} hitSlop={8}>
-            <ThemedText type="smallBold" style={styles.onDark}>
-              ✕
-            </ThemedText>
+            <ThemedText style={[styles.onDark, styles.closeIcon]}>✕</ThemedText>
           </Pressable>
         </View>
         <View style={[styles.bottomBar, { bottom: insets.bottom + Spacing.three }]}>
@@ -421,7 +419,7 @@ function Viewer({
             </ThemedText>
           ) : null}
           {/* Con `key`: al pasar de foto, una pulsación a medias no borra la siguiente. */}
-          <HoldButton key={current.id} tone="danger" title="Borrar foto" hint="Mantén pulsado para borrarla" loading={busy} onConfirm={() => onDelete(current.id)} />
+          <HoldButton key={current.id} tone="danger" title="Borrar foto" caption="Mantén pulsado" hint="Mantén pulsado para borrarla" loading={busy} onConfirm={() => onDelete(current.id)} />
         </View>
       </View>
     </Modal>
@@ -449,7 +447,8 @@ const styles = StyleSheet.create({
   full: { width: '100%', height: '100%' },
   topBar: { position: 'absolute', left: Spacing.three, right: Spacing.three, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   onDark: { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 4 },
-  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  closeIcon: { fontSize: 28, lineHeight: 32 },
   bottomBar: { position: 'absolute', left: Spacing.four, right: Spacing.four, gap: Spacing.two },
   viewerError: { textAlign: 'center' },
 });

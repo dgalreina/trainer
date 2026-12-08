@@ -117,6 +117,8 @@ export function HoldButton({
     holding.current = false;
     setPressing(false);
     empty();
+    // Con la segunda línea («Mantén pulsado») ya está dicho: el botón no cambia de texto.
+    if (caption) return;
     setShowHint(true);
     hintTimer.current = setTimeout(() => setShowHint(false), HINT_MS);
   }
@@ -153,9 +155,9 @@ export function HoldButton({
         compact && styles.compact,
         Boolean(caption) && styles.captioned,
         danger
-          ? { backgroundColor: theme.dangerSoft, borderColor: 'transparent' }
+          ? { backgroundColor: theme.dangerSoft, borderWidth: 0 }
           : quiet
-            ? { backgroundColor: theme.backgroundSelected, borderColor: 'transparent' }
+            ? { backgroundColor: theme.backgroundSelected, borderWidth: 0 }
             : { backgroundColor: theme.primarySoft, borderColor: theme.primary },
         disabled && { opacity: 0.45 },
       ]}>

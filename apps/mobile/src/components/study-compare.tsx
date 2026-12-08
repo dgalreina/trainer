@@ -146,7 +146,8 @@ export function StudyCompare({
     return diff === 0 ? ' · igual' : ` · ${diff > 0 ? '+' : '−'}${num(Math.abs(diff))} ${unit}`;
   };
 
-  const photoHeight = half * 1.45;
+  // Las dos fotos ocupan todo el ancho, pegadas, y con la proporción de una foto de móvil (3:4): apenas se recortan.
+  const photoHeight = (half * 4) / 3;
   // «Espalda · puños en la cintura» → título «Espalda» y debajo «Puños en la cintura».
   const [heading, detail] = title.split(' · ');
 
@@ -190,8 +191,8 @@ export function StudyCompare({
                         </View>
                         <Image
                           source={{ uri: photo.url }}
-                          resizeMode="contain"
-                          style={[styles.photo, { height: photoHeight, backgroundColor: theme.backgroundElement, borderColor: theme.primarySoft }]}
+                          resizeMode="cover"
+                          style={[styles.photo, { height: photoHeight }]}
                         />
                       </View>
                     ))}
@@ -320,10 +321,10 @@ function smoothPath(points: { x: number; y: number }[]): string {
 const styles = StyleSheet.create({
   bleed: { marginHorizontal: -Spacing.four },
   photos: { flexDirection: 'row' },
-  slot: { alignItems: 'center', paddingHorizontal: 3 },
+  slot: { alignItems: 'center' },
   date: { height: DATE_HEIGHT, justifyContent: 'center' },
   datePill: { borderRadius: Radius.control, paddingHorizontal: Spacing.three, overflow: 'hidden' },
-  photo: { width: '100%', borderRadius: Radius.card, borderWidth: 1.5, overflow: 'hidden' },
+  photo: { width: '100%' },
   block: { height: BLOCK_HEIGHT, paddingTop: TITLE_HEIGHT },
   title: { position: 'absolute', left: 0, right: 0, height: TITLE_HEIGHT, alignItems: 'center', justifyContent: 'flex-end' },
   hint: { textAlign: 'center', paddingTop: Spacing.three, paddingHorizontal: Spacing.three },
