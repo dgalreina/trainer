@@ -54,7 +54,7 @@ export interface DayEnergyInput {
   startLevel?: number;
   /**
    * Gasto diario extra (kcal) por moverte y digerir, que el basal y los entrenos no cuentan: sale de comparar el peso con las
-   * calorías («Mi peso»). Se reparte por igual entre las {@link ACTIVITY_FROM_HOUR}:00 y las {@link ACTIVITY_TO_HOUR}:00.
+   * calorías («Métricas > Peso»). Se reparte por igual entre las {@link ACTIVITY_FROM_HOUR}:00 y las {@link ACTIVITY_TO_HOUR}:00.
    */
   extraBurn?: number;
   /**

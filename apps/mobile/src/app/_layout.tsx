@@ -12,6 +12,7 @@ import { CoachChat } from '@/components/coach/coach-chat';
 import { OnboardingGate } from '@/components/onboarding-gate';
 import { PushBridge } from '@/components/push-bridge';
 import { ScreenTip } from '@/components/screen-tip';
+import { AllSessionsProvider } from '@/lib/all-sessions';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CoachProvider } from '@/lib/coach';
 import { DietsProvider } from '@/lib/diets';
@@ -49,6 +50,9 @@ function RootNavigator() {
         <Stack.Screen name="entrenamiento-amigo/[id]" />
         <Stack.Screen name="dieta-amiga/[id]" />
         <Stack.Screen name="ajustes" />
+        <Stack.Screen name="metricas/peso" />
+        <Stack.Screen name="metricas/ejercicios" />
+        <Stack.Screen name="metricas/ejercicio/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
@@ -118,6 +122,7 @@ function ThemedApp() {
   return (
     <ThemeProvider value={navTheme}>
       <AuthProvider>
+        <AllSessionsProvider>
         <ExercisesProvider>
           <FoodsProvider>
           <TrainingsProvider>
@@ -136,6 +141,7 @@ function ThemedApp() {
           </TrainingsProvider>
           </FoodsProvider>
         </ExercisesProvider>
+        </AllSessionsProvider>
       </AuthProvider>
     </ThemeProvider>
   );

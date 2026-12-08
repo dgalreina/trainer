@@ -104,7 +104,7 @@ export const userSettingsSchema = z.object({
    */
   routinesResetAt: z.iso.datetime({ offset: true }).nullable(),
   /**
-   * Gasto diario extra (kcal) por moverte y digerir, que el basal y los entrenos no cuentan: lo estima «Mi peso» comparando el
+   * Gasto diario extra (kcal) por moverte y digerir, que el basal y los entrenos no cuentan: lo estima «Métricas > Peso» comparando el
    * peso con las calorías y el usuario lo aplica a las gráficas. Null = sin aplicar.
    */
   extraBurnKcal: z.number().int().min(0).max(3000).nullable(),

@@ -13,7 +13,7 @@ const LAST_RUN_KEY = 'trainer.extra-burn.last-run';
 
 /**
  * El recálculo automático del gasto extra (moverte, digerir…): una vez al día, con la app abierta, compara el peso con las calorías de
- * las últimas semanas (como «Mi peso») y, si hay datos suficientes, acerca el gasto aplicado a lo que dice el peso. No pinta nada.
+ * las últimas semanas (como «Métricas > Peso») y, si hay datos suficientes, acerca el gasto aplicado a lo que dice el peso. No pinta nada.
  * Hasta que toca no pide nada: solo se monta el cálculo (12 semanas de datos) el día en que hay que hacerlo.
  */
 export function AutoCalibration() {

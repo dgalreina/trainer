@@ -129,7 +129,7 @@ export class StudyService {
 
   private async requireAdult(userId: string): Promise<void> {
     const eligibility = await this.eligibility(userId);
-    if (eligibility === "no_birthdate") throw new ForbiddenException("Pon tu fecha de nacimiento en Mi ficha");
+    if (eligibility === "no_birthdate") throw new ForbiddenException("Pon tu fecha de nacimiento en Yo > Ficha técnica");
     if (eligibility === "underage") throw new ForbiddenException(`El estudio es solo para mayores de ${STUDY_MIN_AGE} años`);
   }
 

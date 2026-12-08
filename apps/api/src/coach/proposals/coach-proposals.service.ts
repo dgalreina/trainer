@@ -206,7 +206,7 @@ export class CoachProposalsService {
     const nutrition = await this.targets.forUser(userId, design.goal);
     if ("missing" in nutrition) {
       throw new ProposalError(
-        `Faltan datos del usuario para calcular sus topes (${nutrition.missing.join(", ")}). Pídele que los complete en Yo > Mi ficha antes de diseñar la dieta.`,
+        `Faltan datos del usuario para calcular sus topes (${nutrition.missing.join(", ")}). Pídele que los complete en Yo > Ficha técnica antes de diseñar la dieta.`,
       );
     }
 

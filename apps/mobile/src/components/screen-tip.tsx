@@ -27,7 +27,7 @@ const TIPS: Record<ScreenTipId, { title: string; text: string }> = {
   entrenos: { title: 'Entrenos', text: 'Aquí están tus entrenamientos y las plantillas. Marca el que quieras como activo.' },
   dietas: { title: 'Dietas', text: 'Crea tu dieta o usa la que te prepare el entrenador. La actual aparece en tu calendario.' },
   amigos: { title: 'Amigos', text: 'Busca a alguien por su nombre de usuario y escríbele. Si activas tu ubicación, verás quién entrena cerca.' },
-  yo: { title: 'Yo', text: 'Tus datos, tu peso y tu cuenta. Cuanto más completes, mejor se ajusta todo.' },
+  yo: { title: 'Yo', text: 'Tu ficha, tus métricas y tu cuenta. Cuanto más completes, mejor se ajusta todo.' },
 };
 
 const PATHS: Record<string, ScreenTipId> = {

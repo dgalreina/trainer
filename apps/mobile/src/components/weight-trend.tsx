@@ -23,7 +23,7 @@ const signedKg = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}
 const signedKcal = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(Math.round(value)).toLocaleString('es-ES')}`;
 
 /**
- * «Mi peso»: cómo ha cambiado tu peso frente a lo que dicen las calorías, por semanas (un día suelto no se puede comparar:
+ * «Métricas > Peso»: cómo ha cambiado tu peso frente a lo que dicen las calorías, por semanas (un día suelto no se puede comparar:
  * el peso varía 1-2 kg por agua, sal, comida…). Sale de las pesadas, las comidas y los entrenos que ya hay; no se guarda nada.
  */
 export function WeightTrendSection() {
@@ -37,7 +37,7 @@ export function WeightTrendSection() {
       <Card tone="primarySoft">
         <ThemedText type="smallBold">Faltan datos</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Completa «Mi ficha» (sexo, edad, altura y actividad) y registra tu peso para comparar el peso con las calorías.
+          Completa tu ficha (sexo, edad, altura y actividad) y registra tu peso para comparar el peso con las calorías.
         </ThemedText>
       </Card>
     );

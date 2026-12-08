@@ -14,7 +14,7 @@ import type { DayEvent } from '@/lib/week-events';
 export function useEnergyInput() {
   const { profile, latestWeight } = useMe();
   const { settings } = useSettings();
-  // Gasto diario extra por moverte y digerir (lo estima «Mi peso» y se aplica desde ahí).
+  // Gasto diario extra por moverte y digerir (lo estima «Métricas > Peso» y se aplica desde ahí).
   const extraBurn = settings.extraBurnKcal ?? 0;
   const weightKg = latestWeight?.weightKg ?? null;
   const bmr = calculateTargets({ ...profile, weightKg, goal: profile.goal ?? 'mantener', today: todayISO() })?.bmr ?? null;

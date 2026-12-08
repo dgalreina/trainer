@@ -4,14 +4,14 @@ import {
   summarizeProgress,
   type ExercisePoint,
   type ProgressSummary,
-  type WorkoutSession,
 } from '@trainer/shared';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { Card } from '@/components/card';
-import { Chip, ErrorText, Field, LinkButton } from '@/components/form';
+import { Chip, ErrorText, Field } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -34,12 +34,12 @@ const RANGES: { key: Range; label: string; days: number | null }[] = [
 const num = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const dayOf = (iso: string) => formatDay(isoOf(new Date(iso)));
 
-/** «Progreso»: cómo mejoras en cada ejercicio, solo con lo que has hecho de verdad (series guardadas en tus entrenos). */
-export function ExerciseProgressSection() {
+/** Cómo mejoras en cada ejercicio, solo con lo que has hecho de verdad (series guardadas en tus entrenos). */
+export function ExerciseList() {
   const theme = useTheme();
+  const router = useRouter();
   const { byId } = useExercises();
   const { sessions, loading, error } = useAllSessions();
-  const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState('');
 
   const done = useMemo(() => exercisesDone(sessions), [sessions]);
@@ -52,10 +52,6 @@ export function ExerciseProgressSection() {
     const ids = new Set(searchExercises(doneExercises.map((d) => d.exercise), query).map((e) => e.id));
     return doneExercises.filter((d) => ids.has(d.exerciseId));
   }, [doneExercises, query]);
-
-  if (selected) {
-    return <Detail exerciseId={selected} name={byId.get(selected)?.name ?? 'Ejercicio'} sessions={sessions} onBack={() => setSelected(null)} />;
-  }
 
   return (
     <>
@@ -74,7 +70,7 @@ export function ExerciseProgressSection() {
         <ThemedText themeColor="textSecondary">Ningún ejercicio hecho coincide con «{query}».</ThemedText>
       )}
       {shown.map(({ exerciseId, exercise, count, lastDate }) => (
-        <Card key={exerciseId} onPress={() => setSelected(exerciseId)} style={styles.card}>
+        <Card key={exerciseId} onPress={() => router.push({ pathname: '/metricas/ejercicio/[id]', params: { id: exerciseId } })} style={styles.card}>
           <ThemedText type="smallBold">{exercise.name}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {count} {count === 1 ? 'vez' : 'veces'} · última: {dayOf(lastDate)}
@@ -85,19 +81,13 @@ export function ExerciseProgressSection() {
   );
 }
 
-function Detail({
-  exerciseId,
-  name,
-  sessions,
-  onBack,
-}: {
-  exerciseId: string;
-  name: string;
-  sessions: WorkoutSession[];
-  onBack: () => void;
-}) {
+export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
+  const theme = useTheme();
+  const { byId } = useExercises();
+  const { sessions, loading, error } = useAllSessions();
   const [range, setRange] = useState<Range>('3m');
   const [width, setWidth] = useState(0);
+  const name = byId.get(exerciseId)?.name ?? 'Ejercicio';
   const all = useMemo(() => exerciseProgress(sessions, exerciseId), [sessions, exerciseId]);
   const summary = useMemo(() => summarizeProgress(all), [all]);
 
@@ -109,9 +99,11 @@ function Detail({
     return all.filter((p) => new Date(p.date).getTime() >= from);
   }, [all, range]);
 
+  if (loading && sessions.length === 0) return <ActivityIndicator color={theme.primary} accessibilityLabel="Cargando tus entrenos" />;
+
   return (
     <>
-      <LinkButton title="‹ Todos los ejercicios" onPress={onBack} />
+      <ErrorText message={error} />
       <ThemedText type="subtitle">{name}</ThemedText>
       {!summary ? (
         <ThemedText themeColor="textSecondary">Este ejercicio aún no tiene series con datos.</ThemedText>

@@ -38,7 +38,13 @@ interface MeValue {
   weightsVersion: number;
   /** Vuelve a pedir las pesadas (las ha apuntado el entrenador). */
   refreshWeights: () => Promise<void>;
+  /** Las pesadas de las últimas semanas (null hasta que alguien las pide con `useRecentWeights`). */
+  recentWeights: WeightEntry[] | null;
+  wantRecentWeights: () => void;
 }
+
+/** Cuántos días atrás llegan las pesadas recientes. */
+const RECENT_DAYS = 84;
 
 const MeContext = createContext<MeValue | null>(null);
 
@@ -50,6 +56,28 @@ export function MeProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [weightsVersion, setWeightsVersion] = useState(0);
+
+  const [recentWeights, setRecentWeights] = useState<WeightEntry[] | null>(null);
+  const [wantsRecent, setWantsRecent] = useState(false);
+  const wantRecentWeights = useCallback(() => setWantsRecent(true), []);
+
+  useEffect(() => {
+    if (status !== 'signedIn') {
+      setWantsRecent(false);
+      setRecentWeights(null);
+      return;
+    }
+    if (!wantsRecent) return;
+    let current = true;
+    const from = new Date(Date.now() - RECENT_DAYS * 86_400_000).toISOString();
+    api
+      .get<WeightEntry[]>(`/me/weights?from=${encodeURIComponent(from)}`)
+      .then((list) => current && setRecentWeights(list))
+      .catch(() => current && setRecentWeights((before) => before ?? []));
+    return () => {
+      current = false;
+    };
+  }, [status, wantsRecent, weightsVersion]);
 
   const loadLatest = useCallback(
     async () => setLatestWeight((await api.get<WeightEntry | null>('/me/weights/latest')) ?? null),
@@ -82,7 +110,7 @@ export function MeProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(async () => {
     try {
       const next = await api.get<Profile>('/me/profile');
-      // Sin cambios se deja el mismo objeto: así no se pisa lo que haya a medio escribir en Mi ficha.
+      // Sin cambios se deja el mismo objeto: así no se pisa lo que haya a medio escribir en Ficha técnica.
       setProfile((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
     } catch {
       // Se queda con el que había.
@@ -124,11 +152,18 @@ export function MeProvider({ children }: { children: ReactNode }) {
   }, [loadLatest]);
 
   const value = useMemo<MeValue>(
-    () => ({ profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion, refreshWeights }),
-    [profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion, refreshWeights],
+    () => ({ profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion, refreshWeights, recentWeights, wantRecentWeights }),
+    [profile, loading, error, saveProfile, refreshProfile, latestWeight, addWeight, removeWeight, updateWeight, weightsVersion, refreshWeights, recentWeights, wantRecentWeights],
   );
 
   return <MeContext.Provider value={value}>{children}</MeContext.Provider>;
+}
+
+/** Las pesadas de las últimas semanas, pidiéndolas la primera vez que se usan. */
+export function useRecentWeights(): WeightEntry[] | null {
+  const { recentWeights, wantRecentWeights } = useMe();
+  useEffect(() => wantRecentWeights(), [wantRecentWeights]);
+  return recentWeights;
 }
 
 export function useMe(): MeValue {

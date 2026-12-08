@@ -150,7 +150,7 @@ export function StudySection() {
 
   const blocked =
     data.eligibility === 'no_birthdate'
-      ? 'Para usar el estudio, pon antes tu fecha de nacimiento en Mi ficha.'
+      ? 'Para usar el estudio, pon antes tu fecha de nacimiento en Yo > Ficha técnica.'
       : data.eligibility === 'underage'
         ? `El estudio es solo para mayores de ${STUDY_MIN_AGE} años.`
         : null;

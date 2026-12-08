@@ -206,7 +206,7 @@ export class CoachToolsService {
     };
   }
 
-  /** Lo que cuenta sobre cómo entrena se queda en su perfil (él lo ve y lo corrige en Yo > Mi ficha). */
+  /** Lo que cuenta sobre cómo entrena se queda en su perfil (él lo ve y lo corrige en Yo > Ficha técnica). */
   private async saveTrainingSetup(userId: string, { addNote, ...setup }: z.infer<typeof trainingSetupInput>) {
     let notes: string | undefined;
     let notesFull = false;
@@ -217,7 +217,7 @@ export class CoachToolsService {
       else notes = joined;
     }
     await this.profile.update(userId, { ...setup, ...(notes === undefined ? {} : { notes }) });
-    return { ok: true, ...(notesFull ? { notes: "La nota no cabe: pídele que resuma sus notas en Yo > Mi ficha." } : {}) };
+    return { ok: true, ...(notesFull ? { notes: "La nota no cabe: pídele que resuma sus notas en Yo > Ficha técnica." } : {}) };
   }
 
   private async searchCatalog(userId: string, { query }: { query: string }) {
@@ -299,7 +299,7 @@ export class CoachToolsService {
     if ("missing" in result) {
       return {
         missing: result.missing,
-        message: "Faltan estos datos del usuario. No diseñes la dieta todavía: pídeselos (los rellena en Yo > Mi ficha, y el peso en Yo > Mi peso).",
+        message: "Faltan estos datos del usuario. No diseñes la dieta todavía: pídeselos (los rellena en Yo > Ficha técnica; el peso se anota tocando un hueco del calendario).",
       };
     }
     const { targets, limits } = result;
