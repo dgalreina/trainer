@@ -1,4 +1,4 @@
-import { KCAL_PER_KG, type Calibration, type TrendWeek, type WeightPoint } from '@trainer/shared';
+import { type Calibration, type TrendWeek, type WeightPoint } from '@trainer/shared';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
@@ -37,7 +37,7 @@ export function WeightTrendSection() {
       <Card tone="primarySoft">
         <ThemedText type="smallBold">Faltan datos</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Completa tu ficha (sexo, edad, altura y actividad) y registra tu peso para comparar el peso con las calorías.
+          Completa tu ficha y registra tu peso.
         </ThemedText>
       </Card>
     );
@@ -47,10 +47,8 @@ export function WeightTrendSection() {
   const weighed = trend?.points ?? [];
   return (
     <View style={styles.root}>
-      <ThemedText themeColor="textSecondary">
-        Compara cómo ha cambiado tu peso con lo que dicen tus calorías (unas {KCAL_PER_KG.toLocaleString('es-ES')} kcal de superávit ≈ 1 kg).
-        Un día suelto no se puede comparar: el peso varía 1 o 2 kg por agua, sal o comida; por eso se mira por semanas, con el peso medio de
-        cada una.
+      <ThemedText type="small" themeColor="textSecondary">
+        Tu peso frente a tus calorías, semana a semana.
       </ThemedText>
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
 
@@ -58,7 +56,7 @@ export function WeightTrendSection() {
         <Card tone="primarySoft">
           <ThemedText type="smallBold">Aún no hay suficiente</ThemedText>
           <ThemedText themeColor="textSecondary">
-            Hacen falta pesadas en al menos dos semanas distintas (mejor por la mañana y en condiciones parecidas) y comidas registradas esos días.
+            Faltan pesadas de dos semanas distintas y comidas registradas.
           </ThemedText>
         </Card>
       ) : (
@@ -218,24 +216,21 @@ function CalibrationCard({ calibration, applied }: { calibration: Calibration; a
     }
   }
   return (
-    <Card tone="primarySoft">
+    <View style={[styles.block, { borderTopColor: theme.backgroundElement }]}>
       <ThemedText type="smallBold">Tu gasto real estimado</ThemedText>
       <ThemedText type="subtitle">{calibration.realBurn.toLocaleString('es-ES')} kcal/día</ThemedText>
       <ThemedText themeColor="textSecondary">
-        La app calcula {calibration.modeledBurn.toLocaleString('es-ES')} (metabolismo basal + entrenos).{' '}
+        La app calcula {calibration.modeledBurn.toLocaleString('es-ES')}.{' '}
         {Math.abs(diff) < 100
-          ? 'Coincide con lo que dice tu peso.'
-          : diff > 0
-            ? `Tu peso dice que gastas unas ${Math.abs(diff).toLocaleString('es-ES')} kcal más al día (moverte, digerir…): por eso el superávit que marcan las gráficas sale más alto que el real.`
-            : `Tu peso dice que gastas unas ${Math.abs(diff).toLocaleString('es-ES')} kcal menos al día de lo que calcula la app.`}
+          ? 'Coincide con tu peso.'
+          : `Tu peso dice que gastas unas ${Math.abs(diff).toLocaleString('es-ES')} kcal ${diff > 0 ? 'más' : 'menos'} al día.`}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        Con {calibration.weeks} semanas de pesadas ({calibration.days} días), comiendo de media {calibration.avgIntake.toLocaleString('es-ES')} kcal. Fiabilidad {calibration.confidence}
-        {calibration.confidence === 'baja' ? ': con más semanas será más fiable.' : '.'}
+        {calibration.weeks} semanas de datos · fiabilidad {calibration.confidence}
       </ThemedText>
       {applied > 0 ? (
         <ThemedText type="small" themeColor="primaryText">
-          {auto ? 'Aplicado automáticamente' : 'Aplicado en las gráficas'}: +{applied.toLocaleString('es-ES')} kcal/día de actividad (en verde).
+          En las gráficas (en verde): +{applied.toLocaleString('es-ES')} kcal/día de actividad.
         </ThemedText>
       ) : null}
       <View style={styles.autoRow}>
@@ -245,11 +240,6 @@ function CalibrationCard({ calibration, applied }: { calibration: Calibration; a
           onPress={() => setExtraBurnAuto(!auto).catch(() => {})}
         />
       </View>
-      <ThemedText type="small" themeColor="textSecondary">
-        {auto
-          ? 'Se recalcula solo una vez al día, al abrir la app: la primera vez con unas tres semanas de pesadas con comidas registradas, y después solo con cinco, cambiando como máximo unas 150 kcal cada vez.'
-          : 'El ajuste automático está apagado: solo cambia si tú lo pides.'}
-      </ThemedText>
       {error ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
       {!auto && Math.abs(diff) >= 100 && target !== applied ? (
         <Button
@@ -264,28 +254,29 @@ function CalibrationCard({ calibration, applied }: { calibration: Calibration; a
           onPress={() => clearExtraBurn().catch(() => {})}
         />
       ) : null}
-    </Card>
+    </View>
   );
 }
 
 /** Una línea por semana con peso, la más reciente primero. */
 function WeeksList({ weeks }: { weeks: TrendWeek[] }) {
+  const theme = useTheme();
   const rows = weeks.filter((w) => w.avgKg !== null).reverse();
   return (
-    <View style={styles.list}>
+    <View style={[styles.block, { borderTopColor: theme.backgroundElement }]}>
       <ThemedText type="smallBold">Semana a semana</ThemedText>
       {rows.map((week) => (
-        <Card key={week.monday} style={styles.weekCard}>
+        <View key={week.monday} style={styles.week}>
           <View style={styles.weekRow}>
             <ThemedText type="smallBold">Semana del {formatDay(week.monday)}</ThemedText>
             <ThemedText type="smallBold">{kg(week.avgKg as number)} kg</ThemedText>
           </View>
           {week.deltaKg !== null ? (
             <ThemedText type="small" themeColor="textSecondary">
-              {signedKg(week.deltaKg)} kg respecto a la semana anterior
+              {signedKg(week.deltaKg)} kg
               {week.predictedDeltaKg !== null
                 ? ` · las kcal (${signedKcal(week.balanceKcal ?? 0)}) predicen ${signedKg(week.predictedDeltaKg)} kg`
-                : ' · faltan comidas registradas para comparar'}
+                : ' · faltan comidas'}
             </ThemedText>
           ) : (
             <ThemedText type="small" themeColor="textSecondary">
@@ -293,9 +284,9 @@ function WeeksList({ weeks }: { weeks: TrendWeek[] }) {
             </ThemedText>
           )}
           <ThemedText type="small" themeColor="textSecondary">
-            {week.weighIns} {week.weighIns === 1 ? 'pesada' : 'pesadas'} · {week.countedDays} de 7 días con comidas registradas
+            {week.weighIns} {week.weighIns === 1 ? 'pesada' : 'pesadas'} · {week.countedDays}/7 días con comidas
           </ThemedText>
-        </Card>
+        </View>
       ))}
     </View>
   );
@@ -308,8 +299,8 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 2 },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
-  list: { gap: Spacing.two },
-  weekCard: { gap: Spacing.half },
+  block: { gap: Spacing.two, borderTopWidth: 1, paddingTop: Spacing.three },
+  week: { gap: Spacing.half, paddingBottom: Spacing.two },
   autoRow: { flexDirection: 'row' },
   weekRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
 });

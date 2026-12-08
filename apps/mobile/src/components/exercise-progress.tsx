@@ -5,12 +5,10 @@ import {
   type ExercisePoint,
   type ProgressSummary,
 } from '@trainer/shared';
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
-import { Card } from '@/components/card';
 import { Chip, ErrorText, Field } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -33,11 +31,14 @@ const RANGES: { key: Range; label: string; days: number | null }[] = [
 
 const num = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const dayOf = (iso: string) => formatDay(isoOf(new Date(iso)));
+/** Cuántos entrenos entran en la minigráfica de cada fila. */
+const SPARK_POINTS = 8;
 
 /** Cómo mejoras en cada ejercicio, solo con lo que has hecho de verdad (series guardadas en tus entrenos). */
 export function ExerciseList() {
   const theme = useTheme();
-  const router = useRouter();
+  // Solo uno abierto a la vez: así la lista no se alarga sin fin.
+  const [openId, setOpenId] = useState<string | null>(null);
   const { byId } = useExercises();
   const { sessions, loading, error } = useAllSessions();
   const [query, setQuery] = useState('');
@@ -55,9 +56,6 @@ export function ExerciseList() {
 
   return (
     <>
-      <ThemedText type="small" themeColor="textSecondary">
-        Elige un ejercicio para ver cómo has ido mejorando. Solo salen los que has hecho en entrenos guardados.
-      </ThemedText>
       {doneExercises.length > 6 && (
         <Field placeholder="Buscar ejercicio…" value={query} onChangeText={setQuery} accessibilityLabel="Buscar ejercicio" />
       )}
@@ -69,25 +67,61 @@ export function ExerciseList() {
       {!loading && doneExercises.length > 0 && shown.length === 0 && (
         <ThemedText themeColor="textSecondary">Ningún ejercicio hecho coincide con «{query}».</ThemedText>
       )}
-      {shown.map(({ exerciseId, exercise, count, lastDate }) => (
-        <Card key={exerciseId} onPress={() => router.push({ pathname: '/metricas/ejercicio/[id]', params: { id: exerciseId } })} style={styles.card}>
-          <ThemedText type="smallBold">{exercise.name}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {count} {count === 1 ? 'vez' : 'veces'} · última: {dayOf(lastDate)}
-          </ThemedText>
-        </Card>
-      ))}
+      <View>
+        {shown.map(({ exerciseId, exercise }) => {
+          const open = openId === exerciseId;
+          const points = exerciseProgress(sessions, exerciseId);
+          const metric = summarizeProgress(points)?.metric ?? 'kg';
+          const values = points.slice(-SPARK_POINTS).map((p) => (metric === 'kg' ? p.bestKg : p.bestReps));
+          return (
+            <View key={exerciseId} style={[styles.item, { borderTopColor: theme.backgroundElement }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                onPress={() => setOpenId(open ? null : exerciseId)}
+                style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+                <ThemedText type={open ? 'smallBold' : 'small'} numberOfLines={2} style={styles.name}>
+                  {exercise.name}
+                </ThemedText>
+                {values.length > 0 ? (
+                  <ThemedText type="smallBold">
+                    {num(values[values.length - 1])} {metric === 'kg' ? 'kg' : 'reps'}
+                  </ThemedText>
+                ) : null}
+                <View style={styles.spark}>{values.length > 1 ? <Spark values={values} width={72} height={30} /> : null}</View>
+              </Pressable>
+              {open ? <ExerciseDetail exerciseId={exerciseId} /> : null}
+            </View>
+          );
+        })}
+      </View>
     </>
   );
 }
 
-export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
+/** Minigráfica de área, sin ejes: solo la forma de cómo ha ido. */
+function Spark({ values, width, height }: { values: number[]; width: number; height: number }) {
   const theme = useTheme();
-  const { byId } = useExercises();
-  const { sessions, loading, error } = useAllSessions();
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const pad = 4;
+  const x = (i: number) => pad + (i / (values.length - 1)) * (width - 2 * pad);
+  // Sin cambios, una línea a media altura (no pegada abajo).
+  const y = (v: number) => (hi === lo ? height / 2 : pad + (1 - (v - lo) / (hi - lo)) * (height - 2 * pad - 4));
+  const line = values.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i)},${y(v)}`).join(' ');
+  return (
+    <Svg width={width} height={height}>
+      <Path d={`${line} L${x(values.length - 1)},${height} L${x(0)},${height} Z`} fill={theme.amber} fillOpacity={0.25} />
+      <Path d={line} stroke={theme.amber} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx={x(values.length - 1)} cy={y(values[values.length - 1])} r={3} fill={theme.amber} />
+    </Svg>
+  );
+}
+
+function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
+  const { sessions } = useAllSessions();
   const [range, setRange] = useState<Range>('3m');
   const [width, setWidth] = useState(0);
-  const name = byId.get(exerciseId)?.name ?? 'Ejercicio';
   const all = useMemo(() => exerciseProgress(sessions, exerciseId), [sessions, exerciseId]);
   const summary = useMemo(() => summarizeProgress(all), [all]);
 
@@ -99,12 +133,8 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
     return all.filter((p) => new Date(p.date).getTime() >= from);
   }, [all, range]);
 
-  if (loading && sessions.length === 0) return <ActivityIndicator color={theme.primary} accessibilityLabel="Cargando tus entrenos" />;
-
   return (
-    <>
-      <ErrorText message={error} />
-      <ThemedText type="subtitle">{name}</ThemedText>
+    <View style={styles.detail}>
       {!summary ? (
         <ThemedText themeColor="textSecondary">Este ejercicio aún no tiene series con datos.</ThemedText>
       ) : (
@@ -118,10 +148,10 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
             {width > 0 && points.length > 0 ? <ProgressChart points={points} metric={summary.metric} width={width} /> : null}
           </View>
           <Legend metric={summary.metric} />
-          <Cards summary={summary} count={all.length} />
+          <Facts summary={summary} count={all.length} />
         </>
       )}
-    </>
+    </View>
   );
 }
 
@@ -198,49 +228,42 @@ function ProgressChart({ points, metric, width }: { points: ExercisePoint[]; met
   );
 }
 
-function Cards({ summary, count }: { summary: ProgressSummary; count: number }) {
+/** La mejor marca y cómo se ha llegado hasta aquí, en líneas sueltas. */
+function Facts({ summary, count }: { summary: ProgressSummary; count: number }) {
   const { metric, best, first, last, monthChangePct } = summary;
   const value = (p: ExercisePoint) => (metric === 'kg' ? `${num(p.bestKg)} kg` : `${p.bestReps} reps`);
   const detail = (p: ExercisePoint) => (metric === 'kg' && p.bestReps > 0 ? `${num(p.bestKg)} kg × ${p.bestReps}` : value(p));
   return (
-    <View style={styles.cards}>
-      <Card tone="primarySoft" style={styles.card}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Mejor marca
-        </ThemedText>
-        <ThemedText type="subtitle">{detail(best)}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {dayOf(best.date)}
-        </ThemedText>
-      </Card>
-      <Card style={styles.card}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Primera vez → última ({count} {count === 1 ? 'entreno' : 'entrenos'})
-        </ThemedText>
-        <ThemedText type="smallBold">
-          {value(first)} → {value(last)}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {dayOf(first.date)} → {dayOf(last.date)}
-        </ThemedText>
-      </Card>
-      <Card style={styles.card}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Último mes
-        </ThemedText>
-        <ThemedText type="smallBold">
-          {monthChangePct === null
-            ? 'Aún no hay un entreno de hace un mes con el que comparar'
-            : `${monthChangePct > 0 ? '+' : monthChangePct < 0 ? '−' : ''}${num(Math.abs(monthChangePct))} %`}
-        </ThemedText>
-      </Card>
+    <View style={styles.facts}>
+      <Fact label={`Mejor marca · ${dayOf(best.date)}`} value={detail(best)} />
+      <Fact label={`Primera → última (${count} ${count === 1 ? 'entreno' : 'entrenos'})`} value={`${value(first)} → ${value(last)}`} />
+      {monthChangePct !== null ? (
+        <Fact label="Último mes" value={`${monthChangePct > 0 ? '+' : monthChangePct < 0 ? '−' : ''}${num(Math.abs(monthChangePct))} %`} />
+      ) : null}
+    </View>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.name}>
+        {label}
+      </ThemedText>
+      <ThemedText type="smallBold">{value}</ThemedText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.one },
-  cards: { gap: Spacing.two },
+  item: { borderTopWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 48 },
+  name: { flex: 1 },
+  spark: { width: 72 },
+  pressed: { opacity: 0.6 },
+  detail: { gap: Spacing.two, paddingTop: Spacing.one, paddingBottom: Spacing.three },
+  facts: { gap: Spacing.one },
+  fact: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two },
   chips: { flexDirection: 'row', gap: Spacing.two },
   legend: { flexDirection: 'row', gap: Spacing.three, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
