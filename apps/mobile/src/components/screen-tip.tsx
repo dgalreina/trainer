@@ -13,14 +13,17 @@ import { useTrainings } from '@/lib/trainings';
 
 /** «Hoy» sin entrenamiento, para quien tiene entrenador. */
 const EMPTY_TODAY_WITH_COACH =
-  'Todavía no tienes entrenamiento. Pídeselo a tu entrenador con el icono de abajo, usa una plantilla o crea el tuyo.';
+  'Esta es la sección Hoy. Aquí eliges qué rutina vas a hacer hoy, pero aún no tienes entrenamiento. Crea uno en **Entrenos** o pídeselo a tu entrenador con el icono de abajo.';
 
 /** Muy cortas a propósito: si pesan, no se leen. */
 const TIPS: Record<ScreenTipId, { title: string; text: string }> = {
-  hoy_vacio: { title: 'Hoy', text: 'Todavía no tienes entrenamiento. Usa una plantilla o crea el tuyo.' },
-  hoy: { title: 'Hoy', text: 'Aquí tienes las rutinas de tu entrenamiento. Toca la que quieras hacer hoy.' },
+  hoy_vacio: {
+    title: 'Hoy',
+    text: 'Esta es la sección Hoy. Aquí eliges qué rutina vas a hacer hoy, pero aún no tienes entrenamiento. Crea uno en **Entrenos** o usa una plantilla.',
+  },
+  hoy: { title: 'Hoy', text: 'Esta es la sección Hoy. Aquí eliges qué rutina de tu entrenamiento vas a hacer hoy.' },
   entreno: { title: 'Tu entreno', text: 'Pulsa Comenzar y ajusta pesos y repeticiones. Al acabar, mantén pulsado Finalizar.' },
-  calendario: { title: 'Calendario', text: 'Toca un hueco para apuntar comida, peso o entreno. Mantén pulsado un círculo para moverlo.' },
+  calendario: { title: 'Calendario', text: 'En el calendario ves tus entrenos, comidas, pasos y peso. Toca un hueco para añadir uno (las comidas de tu dieta y los entrenos ya aparecen solos). Puedes moverlos y editarlos. Con todo esto, el calendario calcula las calorías del día y te dice si vas en déficit, mantenimiento o superávit.' },
   entrenos: { title: 'Entrenos', text: 'Aquí están tus entrenamientos y las plantillas. El punto marca el que sale en Hoy.' },
   dietas: { title: 'Dietas', text: 'Crea tu dieta o usa la que te prepare el entrenador. La actual aparece en tu calendario.' },
   amigos: { title: 'Amigos', text: 'Busca a alguien por su nombre de usuario y escríbele. Si activas tu ubicación, verás quién entrena cerca.' },
@@ -70,7 +73,17 @@ export function ScreenTip() {
           </ThemedText>
         </View>
         <View style={styles.body}>
-          <ThemedText>{tip.text}</ThemedText>
+          <ThemedText>
+            {tip.text.split('**').map((part, i) =>
+              i % 2 === 1 ? (
+                <ThemedText key={i} style={{ fontWeight: 700 }}>
+                  {part}
+                </ThemedText>
+              ) : (
+                part
+              ),
+            )}
+          </ThemedText>
           <View style={styles.row}>
             <ActionButton label="Entendido" onPress={() => dismissTip(id)} />
           </View>
