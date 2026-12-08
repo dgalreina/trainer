@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Post } from "@nestjs/common";
-import { type StudyOverview, type UploadStudyPhoto, uploadStudyPhotoSchema } from "@trainer/shared";
+import { Body, Controller, Delete, Get, Param, Patch, Post } from "@nestjs/common";
+import { type StudyOverview, type UpdateStudyPhoto, type UploadStudyPhoto, updateStudyPhotoSchema, uploadStudyPhotoSchema } from "@trainer/shared";
 import { CurrentUser, type AuthUser } from "../auth/current-user.decorator.js";
 import { ZodPipe } from "../common/zod.pipe.js";
 import { StudyService } from "./study.service.js";
@@ -22,6 +22,15 @@ export class StudyController {
   @Post("photos")
   upload(@CurrentUser() user: AuthUser, @Body(new ZodPipe(uploadStudyPhotoSchema)) body: UploadStudyPhoto): Promise<StudyOverview> {
     return this.study.upload(user.userId, body);
+  }
+
+  @Patch("photos/:id")
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body(new ZodPipe(updateStudyPhotoSchema)) body: UpdateStudyPhoto,
+  ): Promise<StudyOverview> {
+    return this.study.update(user.userId, id, body);
   }
 
   @Delete("photos/:id")

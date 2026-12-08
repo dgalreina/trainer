@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { STUDY_POSES, type StudyPose } from "@trainer/shared";
+import { STUDY_POSES, type StudyCrop, type StudyPose } from "@trainer/shared";
 import type { HydratedDocument } from "mongoose";
 
 /** Una foto del «Estudio». La imagen vive en el bucket privado; aquí solo dónde está y de cuándo es. */
@@ -24,6 +24,10 @@ export class StudyPhotoDoc {
 
   @Prop({ type: Number, required: true })
   height!: number;
+
+  /** El encuadre elegido (validado por el contrato antes de llegar aquí). */
+  @Prop({ type: Object })
+  crop?: StudyCrop;
 }
 
 export type StudyPhotoDocument = HydratedDocument<StudyPhotoDoc>;

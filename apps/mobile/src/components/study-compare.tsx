@@ -1,9 +1,10 @@
-import { exerciseProgress, type StudyPhoto, type StudyPose, type WeightEntry } from '@trainer/shared';
+import { exerciseProgress, STUDY_FRAME_RATIO, type StudyPhoto, type StudyPose, type WeightEntry } from '@trainer/shared';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
 import { Screen } from '@/components/screen';
+import { FramedPhoto } from '@/components/study-frame';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -110,7 +111,7 @@ export function StudyCompare({
     });
   }, [pose, byId, sessions]);
 
-  const series: Series[] = [
+  const all: Series[] = [
     {
       title: 'Peso',
       unit: 'kg',
@@ -137,6 +138,9 @@ export function StudyCompare({
     }),
   ];
 
+  // Sin ningún dato (nunca se ha pesado, por ejemplo) no se deja el hueco.
+  const series = all.filter((item) => item.data.length > 0 || item.atPhotos.some((value) => value !== null));
+
   /** Cuánto ha cambiado entre las dos fotos que se ven. */
   const change = ({ atPhotos, unit }: Series) => {
     const a = atPhotos[index];
@@ -146,8 +150,8 @@ export function StudyCompare({
     return diff === 0 ? ' · igual' : ` · ${diff > 0 ? '+' : '−'}${num(Math.abs(diff))} ${unit}`;
   };
 
-  // Las dos fotos ocupan todo el ancho, pegadas, y con la proporción de una foto de móvil (3:4): apenas se recortan.
-  const photoHeight = (half * 4) / 3;
+  // Las dos fotos ocupan todo el ancho, pegadas, y enseñan el encuadre de cada una.
+  const photoHeight = half / STUDY_FRAME_RATIO;
   // «Espalda · puños en la cintura» → título «Espalda» y debajo «Puños en la cintura».
   const [heading, detail] = title.split(' · ');
 
@@ -189,11 +193,7 @@ export function StudyCompare({
                             {formatDay(photo.day)}
                           </ThemedText>
                         </View>
-                        <Image
-                          source={{ uri: photo.url }}
-                          resizeMode="cover"
-                          style={[styles.photo, { height: photoHeight }]}
-                        />
+                        <FramedPhoto photo={photo} crop={photo.crop} width={half} />
                       </View>
                     ))}
                   </View>
@@ -324,7 +324,6 @@ const styles = StyleSheet.create({
   slot: { alignItems: 'center' },
   date: { height: DATE_HEIGHT, justifyContent: 'center' },
   datePill: { borderRadius: Radius.control, paddingHorizontal: Spacing.three, overflow: 'hidden' },
-  photo: { width: '100%' },
   block: { height: BLOCK_HEIGHT, paddingTop: TITLE_HEIGHT },
   title: { position: 'absolute', left: 0, right: 0, height: TITLE_HEIGHT, alignItems: 'center', justifyContent: 'flex-end' },
   hint: { textAlign: 'center', paddingTop: Spacing.three, paddingHorizontal: Spacing.three },

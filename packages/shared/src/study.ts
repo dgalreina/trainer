@@ -13,12 +13,33 @@ export const STUDY_MAX_PHOTOS = 600;
 /** Lado más largo que admite el servidor (px). */
 export const STUDY_MAX_SIDE = 1600;
 
+/** Proporción del encuadre (ancho / alto): alta y estrecha, para que se vea la persona. */
+export const STUDY_FRAME_RATIO = 9 / 16;
+
+/**
+ * Qué se ve dentro del marco, en partes de la foto (0 = su borde izquierdo o superior, 1 = el contrario). El marco puede
+ * salirse de la foto (fotos que no muestran las piernas, por ejemplo): esa parte queda en blanco.
+ */
+export const studyCropSchema = z
+  .object({
+    x: z.number().min(-10).max(1),
+    y: z.number().min(-10).max(1),
+    width: z.number().min(0.05).max(10),
+    height: z.number().min(0.05).max(10),
+  })
+  .refine((c) => c.x + c.width > 0 && c.y + c.height > 0 && c.x < 1 && c.y < 1, { message: "El encuadre no enseña la foto" });
+export type StudyCrop = z.infer<typeof studyCropSchema>;
+
+export const updateStudyPhotoSchema = z.object({ crop: studyCropSchema });
+export type UpdateStudyPhoto = z.infer<typeof updateStudyPhotoSchema>;
+
 export const uploadStudyPhotoSchema = z.object({
   pose: z.enum(STUDY_POSES),
   /** El día de la foto, "AAAA-MM-DD" (puede ser una foto antigua). */
   day: z.iso.date(),
   /** JPEG en base64, ya reducido y sin metadatos. */
   image: z.string().min(1).max(420_000),
+  crop: studyCropSchema.optional(),
 });
 export type UploadStudyPhoto = z.infer<typeof uploadStudyPhotoSchema>;
 
@@ -30,6 +51,8 @@ export interface StudyPhoto {
   url: string;
   width: number;
   height: number;
+  /** Null mientras no se haya encuadrado: se enseña el centro. */
+  crop: StudyCrop | null;
   /** La pesada más cercana a ese día (una semana como mucho), si la hay. */
   weightKg: number | null;
 }

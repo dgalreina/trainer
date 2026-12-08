@@ -10,6 +10,7 @@ import {
   type StudyEligibility,
   type StudyOverview,
   type StudyPhoto,
+  type UpdateStudyPhoto,
   type UploadStudyPhoto,
 } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
@@ -79,7 +80,7 @@ export class StudyService {
 
     const key = `study/${randomUUID()}.jpg`;
     // Primero la ficha: así nunca queda en el bucket una imagen que «Borrar todas» no pueda encontrar.
-    const doc = await this.photos.create({ userId, pose: input.pose, day: input.day, key, width: clean.width, height: clean.height });
+    const doc = await this.photos.create({ userId, pose: input.pose, day: input.day, key, width: clean.width, height: clean.height, crop: input.crop });
     try {
       // Sin caché: al borrarla no debe quedar copia en el navegador.
       await this.storage.put(key, clean.bytes, "image/jpeg", "private, no-store");
@@ -92,6 +93,12 @@ export class StudyService {
       await this.storage.remove(key);
       await this.photos.deleteOne({ _id: doc._id });
     }
+    return this.overview(userId);
+  }
+
+  async update(userId: string, id: string, changes: UpdateStudyPhoto): Promise<StudyOverview> {
+    const found = isValidObjectId(id) ? await this.photos.updateOne({ _id: id, userId }, { $set: { crop: changes.crop } }) : null;
+    if (!found?.matchedCount) throw new NotFoundException("Foto no encontrada");
     return this.overview(userId);
   }
 
@@ -127,6 +134,6 @@ export class StudyService {
   }
 
   private async toPhoto(doc: StudyPhotoDocument, weightKg: number | null): Promise<StudyPhoto> {
-    return { id: doc.id, pose: doc.pose, day: doc.day, url: await this.storage.url(doc.key), width: doc.width, height: doc.height, weightKg };
+    return { id: doc.id, pose: doc.pose, day: doc.day, url: await this.storage.url(doc.key), width: doc.width, height: doc.height, crop: doc.crop ?? null, weightKg };
   }
 }

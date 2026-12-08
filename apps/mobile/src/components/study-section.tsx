@@ -1,6 +1,9 @@
 import {
+  STUDY_FRAME_RATIO,
+  STUDY_MAX_SIDE,
   STUDY_MIN_AGE,
   STUDY_POSES,
+  type StudyCrop,
   type StudyOverview,
   type StudyPhoto,
   type StudyPose,
@@ -16,6 +19,7 @@ import { Button } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
 import { Sheet } from '@/components/sheet';
 import { StudyCompare } from '@/components/study-compare';
+import { FramedPhoto, FrameEditor } from '@/components/study-frame';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -48,8 +52,11 @@ const POSES: Record<StudyPose, { label: string; hint: string; example: number; e
   },
 };
 
-const THUMB_WIDTH = 108;
-const THUMB_HEIGHT = 144;
+const THUMB_WIDTH = 99;
+const THUMB_HEIGHT = THUMB_WIDTH / STUDY_FRAME_RATIO;
+
+/** Ancho de la vista previa al guardar (px). */
+const PREVIEW_WIDTH = 180;
 
 const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : 'No se ha podido. Inténtalo otra vez.');
 
@@ -67,11 +74,14 @@ export function StudySection() {
   const noNudes = woman
     ? 'Nada de desnudos: como mínimo, top y braguita o bikini.'
     : 'Nada de desnudos: como mínimo, calzoncillo o bañador corto.';
+  const shapeOf = (pose: StudyPose) => (woman ? `${pose}_mujer` : pose);
   const [data, setData] = useState<StudyOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<StudyPose | null>(STUDY_POSES[0]);
-  const [draft, setDraft] = useState<{ pose: StudyPose; photo: ChatPhoto; day: string } | null>(null);
+  const [draft, setDraft] = useState<{ pose: StudyPose; photo: ChatPhoto; day: string; crop: StudyCrop | null; framing: boolean } | null>(null);
+  /** La foto ya guardada que se está volviendo a encuadrar. */
+  const [reframing, setReframing] = useState<string | null>(null);
   const [viewing, setViewing] = useState<{ pose: StudyPose; id: string } | null>(null);
 
   const [comparing, setComparing] = useState<StudyPose | null>(null);
@@ -114,7 +124,8 @@ export function StudySection() {
     if (!file) return;
     setError(null);
     try {
-      setDraft({ pose, photo: await chatPhoto(file), day: todayISO() });
+      // Algo más grande que en un chat: al encuadrar se amplía una parte.
+      setDraft({ pose, photo: await chatPhoto(file, { maxSide: STUDY_MAX_SIDE }), day: todayISO(), crop: null, framing: true });
     } catch {
       setError('No se ha podido abrir la foto.');
     }
@@ -122,7 +133,7 @@ export function StudySection() {
 
   async function save() {
     if (!draft) return;
-    const body: UploadStudyPhoto = { pose: draft.pose, day: draft.day, image: draft.photo.image };
+    const body: UploadStudyPhoto = { pose: draft.pose, day: draft.day, image: draft.photo.image, crop: draft.crop ?? undefined };
     if (await run(api.post<StudyOverview>('/me/study/photos', body))) setDraft(null);
   }
 
@@ -171,6 +182,7 @@ export function StudySection() {
 
   const canAdd = !blocked && data.consented && photoSupported;
   const viewed = viewing ? data.photos.filter((p) => p.pose === viewing.pose) : [];
+  const reframed = data.photos.find((p) => p.id === reframing);
 
   return (
     <View style={styles.section}>
@@ -209,7 +221,9 @@ export function StudySection() {
                       accessibilityLabel={`Ver la foto del ${caption(photo)}`}
                       onPress={() => setViewing({ pose, id: photo.id })}
                       style={styles.item}>
-                      <Image source={{ uri: photo.url }} resizeMode="cover" style={[styles.thumb, { backgroundColor: theme.background }]} />
+                      <View style={[styles.thumbClip, { backgroundColor: theme.background }]}>
+                        <FramedPhoto photo={photo} crop={photo.crop} width={THUMB_WIDTH} />
+                      </View>
                       <ThemedText type="small">{formatDay(photo.day)}</ThemedText>
                       {photo.weightKg !== null ? (
                         <ThemedText type="small" themeColor="textSecondary">
@@ -268,11 +282,26 @@ export function StudySection() {
       />
 
       {/* Mientras se sube no se puede cerrar: la foto se guardaría igual. */}
-      <Sheet visible={draft !== null} onClose={() => (busy ? undefined : setDraft(null))}>
+      {/* Primero se encuadra y después se pone la fecha. */}
+      {draft?.framing ? (
+        <FrameEditor
+          photo={draft.photo}
+          shape={shapeOf(draft.pose)}
+          crop={draft.crop}
+          // La primera vez, cancelar descarta la foto; al reajustar, vuelve a la fecha.
+          onCancel={() => setDraft(draft.crop ? { ...draft, framing: false } : null)}
+          onConfirm={(crop) => setDraft({ ...draft, crop, framing: false })}
+        />
+      ) : null}
+
+      <Sheet visible={draft !== null && !draft.framing} onClose={() => (busy ? undefined : setDraft(null))}>
         {draft ? (
           <>
             <ThemedText type="smallBold">Foto de {POSES[draft.pose].label.toLowerCase()}</ThemedText>
-            <Image source={{ uri: draft.photo.url }} resizeMode="contain" style={styles.preview} />
+            <View style={styles.preview}>
+              <FramedPhoto photo={draft.photo} crop={draft.crop} width={PREVIEW_WIDTH} />
+            </View>
+            <Button title="Cambiar encuadre" variant="secondary" disabled={busy} onPress={() => setDraft({ ...draft, framing: true })} />
             <DateField label="Fecha de la foto" value={draft.day} onChange={(day) => setDraft({ ...draft, day })} />
             {error ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
             <Button title="Guardar" loading={busy} disabled={!isValidISODate(draft.day) || draft.day > todayISO()} onPress={() => void save()} />
@@ -293,6 +322,24 @@ export function StudySection() {
           }}
           onDelete={async (id) => {
             if (await run(api.delete<StudyOverview>(`/me/study/photos/${id}`))) setViewing(null);
+          }}
+          onFrame={setReframing}
+        />
+      ) : null}
+
+      {reframed ? (
+        <FrameEditor
+          photo={reframed}
+          shape={shapeOf(reframed.pose)}
+          crop={reframed.crop}
+          busy={busy}
+          error={error}
+          onCancel={() => {
+            setReframing(null);
+            setError(null);
+          }}
+          onConfirm={async (crop) => {
+            if (await run(api.patch<StudyOverview>(`/me/study/photos/${reframed.id}`, { crop }))) setReframing(null);
           }}
         />
       ) : null}
@@ -365,6 +412,7 @@ function Viewer({
   error,
   onClose,
   onDelete,
+  onFrame,
 }: {
   photos: StudyPhoto[];
   startId: string;
@@ -372,6 +420,7 @@ function Viewer({
   error: string | null;
   onClose: () => void;
   onDelete: (id: string) => void;
+  onFrame: (id: string) => void;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -418,6 +467,7 @@ function Viewer({
               {error}
             </ThemedText>
           ) : null}
+          <Button title="Encuadrar" variant="secondary" disabled={busy} onPress={() => onFrame(current.id)} />
           {/* Con `key`: al pasar de foto, una pulsación a medias no borra la siguiente. */}
           <HoldButton key={current.id} tone="danger" title="Borrar foto" caption="Mantén pulsado" hint="Mantén pulsado para borrarla" loading={busy} onConfirm={() => onDelete(current.id)} />
         </View>
@@ -442,7 +492,8 @@ const styles = StyleSheet.create({
   item: { alignItems: 'center', width: THUMB_WIDTH },
   thumb: { width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: Radius.control },
   add: { borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  preview: { width: '100%', height: 320 },
+  preview: { alignSelf: 'center' },
+  thumbClip: { width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: Radius.control, overflow: 'hidden' },
   viewer: { flex: 1, backgroundColor: '#000000' },
   full: { width: '100%', height: '100%' },
   topBar: { position: 'absolute', left: Spacing.three, right: Spacing.three, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
