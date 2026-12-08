@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
+  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -30,7 +31,10 @@ const HINT_MS = 1800;
  */
 export function HoldButton({
   title,
+  caption,
   hint,
+  warning,
+  duration = HOLD_MS,
   onConfirm,
   loading,
   tone = 'primary',
@@ -38,6 +42,15 @@ export function HoldButton({
   disabled,
 }: {
   title: string;
+  /** Una segunda línea más pequeña bajo el título («Mantén pulsado»). */
+  caption?: string;
+  /**
+   * Para lo irreversible: mientras se mantiene pulsado sale este aviso encima (el dedo taparía lo de dentro) y el botón
+   * dice «Suelta para cancelar».
+   */
+  warning?: string;
+  /** Cuánto hay que mantener pulsado (ms): más para lo que no tiene vuelta atrás. */
+  duration?: number;
   /** Lo que dice el botón al soltar antes de tiempo: «Mantén pulsado para finalizar». */
   hint: string;
   onConfirm: () => void;
@@ -54,6 +67,7 @@ export function HoldButton({
   const quiet = tone === 'quiet';
   const progress = useRef(new Animated.Value(0)).current;
   const [showHint, setShowHint] = useState(false);
+  const [pressing, setPressing] = useState(false);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Hay una pulsación en marcha (ni completada ni cancelada).
   const holding = useRef(false);
@@ -82,12 +96,14 @@ export function HoldButton({
     if (loading || disabled) return;
     clearHint();
     holding.current = true;
+    setPressing(true);
     start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
     progress.setValue(0);
-    Animated.timing(progress, { toValue: 1, duration: HOLD_MS, easing: Easing.linear, useNativeDriver: false }).start(
+    Animated.timing(progress, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: false }).start(
       ({ finished }) => {
         if (!finished || !holding.current) return;
         holding.current = false;
+        setPressing(false);
         // Solo vibra en Android: Safari no lo permite (en la app nativa irá con expo-haptics).
         buzz(30);
         progress.setValue(0);
@@ -99,6 +115,7 @@ export function HoldButton({
   function release() {
     if (!holding.current) return;
     holding.current = false;
+    setPressing(false);
     empty();
     setShowHint(true);
     hintTimer.current = setTimeout(() => setShowHint(false), HINT_MS);
@@ -116,10 +133,11 @@ export function HoldButton({
   function cancel() {
     if (!holding.current) return;
     holding.current = false;
+    setPressing(false);
     empty();
   }
 
-  return (
+  const button = (
     <Pressable
       accessibilityRole="button"
       accessibilityHint="Mantén pulsado"
@@ -133,6 +151,7 @@ export function HoldButton({
       style={[
         styles.button,
         compact && styles.compact,
+        Boolean(caption) && styles.captioned,
         danger
           ? { backgroundColor: theme.dangerSoft, borderColor: 'transparent' }
           : quiet
@@ -151,19 +170,48 @@ export function HoldButton({
           },
         ]}
       />
-      <View pointerEvents="none">
+      <View pointerEvents="none" style={styles.label}>
         {loading ? (
           <ActivityIndicator color={danger ? theme.danger : theme.onPrimary} />
         ) : (
           // Cifras de ancho fijo: el tiempo de «Finalizar · 12:34» no hace bailar el texto cada segundo.
           <ThemedText type="smallBold" numberOfLines={1} style={{ color: danger ? theme.danger : quiet ? theme.text : theme.onPrimary, fontVariant: ['tabular-nums'] }}>
-            {showHint ? hint : title}
+            {showHint ? hint : pressing && warning ? 'Suelta para cancelar' : title}
           </ThemedText>
         )}
+        {caption && !loading && !showHint && !(pressing && warning) ? (
+          <ThemedText type="small" style={[styles.caption, { color: danger ? theme.danger : quiet ? theme.text : theme.onPrimary }]}>
+            {caption}
+          </ThemedText>
+        ) : null}
       </View>
     </Pressable>
   );
+
+  if (!warning) return button;
+  return (
+    <View>
+      {pressing ? (
+        <View pointerEvents="none" style={styles.warningSlot}>
+          <View style={[styles.balloon, balloonShadow]}>
+            <View style={[styles.warning, { backgroundColor: theme.background }]}>
+              <ThemedText type="small" style={styles.centered}>
+                {warning}
+              </ThemedText>
+            </View>
+            {/* La puntita del globo, hacia el botón. */}
+            <View style={[styles.tail, { backgroundColor: theme.background }]} />
+          </View>
+        </View>
+      ) : null}
+      {button}
+    </View>
+  );
 }
+
+const balloonShadow = (
+  Platform.OS === 'web' ? { filter: 'drop-shadow(0 4px 14px rgba(60, 30, 40, 0.18))' } : { boxShadow: '0 4px 14px rgba(60, 30, 40, 0.18)' }
+) as object;
 
 const styles = StyleSheet.create({
   button: {
@@ -177,4 +225,13 @@ const styles = StyleSheet.create({
   },
   compact: { flex: 1, minHeight: 44, paddingVertical: Spacing.two, paddingHorizontal: Spacing.two },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0 },
+  label: { alignItems: 'center' },
+  caption: { fontSize: 11, lineHeight: 14, opacity: 0.75 },
+  captioned: { height: 48, paddingVertical: 0 },
+  // Por encima del botón y separado de él, para que se lea con el dedo puesto.
+  warningSlot: { position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: Spacing.two, alignItems: 'center', zIndex: 5 },
+  balloon: { maxWidth: 280, alignItems: 'center' },
+  warning: { borderRadius: 18, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two + 2 },
+  centered: { textAlign: 'center' },
+  tail: { width: 14, height: 14, marginTop: -7, borderBottomRightRadius: 3, transform: [{ rotate: '45deg' }] },
 });

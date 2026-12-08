@@ -1,12 +1,11 @@
 import { exerciseProgress, type StudyPhoto, type StudyPose, type WeightEntry } from '@trainer/shared';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
+import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAllSessions } from '@/lib/all-sessions';
 import { api } from '@/lib/api';
@@ -39,7 +38,7 @@ const AFTER_DAYS = 3;
 const TITLE_HEIGHT = 24;
 const CHART_HEIGHT = 74;
 const BLOCK_HEIGHT = TITLE_HEIGHT + CHART_HEIGHT;
-const DATE_HEIGHT = 22;
+const DATE_HEIGHT = 30;
 
 const num = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const timeOf = (day: string) => parseISO(day).getTime();
@@ -72,9 +71,8 @@ export function StudyCompare({
   onClose: () => void;
 }) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
-  const width = Math.min(windowWidth, 560);
+  const width = Math.min(windowWidth, MaxContentWidth);
   const half = width / 2;
   const { byId } = useExercises();
   const { sessions, loading } = useAllSessions();
@@ -149,23 +147,19 @@ export function StudyCompare({
   };
 
   const photoHeight = half * 1.45;
+  // «Espalda · puños en la cintura» → título «Espalda» y debajo «Puños en la cintura».
+  const [heading, detail] = title.split(' · ');
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
-      <ThemedView style={[styles.root, { paddingTop: insets.top + Spacing.two }]}>
-        <View style={[styles.column, { width }]}>
-          <View style={styles.header}>
-            <ThemedText type="smallBold">{title}</ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar"
-              onPress={onClose}
-              hitSlop={8}
-              style={[styles.close, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText type="smallBold">✕</ThemedText>
-            </Pressable>
-          </View>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.four }}>
+      <Screen
+        stacked
+        fade
+        onBack={onClose}
+        title={heading}
+        subtitle={detail ? detail.charAt(0).toUpperCase() + detail.slice(1) : undefined}>
+        {/* A todo lo ancho: sin el margen lateral de la pantalla. */}
+        <View style={styles.bleed}>
             {/* Fotos y gráficas van en la misma tira: así se mueven juntas. */}
             <View>
               <ScrollView
@@ -189,13 +183,15 @@ export function StudyCompare({
                   <View style={styles.photos}>
                     {photos.map((photo) => (
                       <View key={photo.id} style={[styles.slot, { width: half }, { scrollSnapAlign: 'start' } as object]}>
-                        <ThemedText type="small" themeColor="textSecondary" style={styles.date}>
-                          {formatDay(photo.day)}
-                        </ThemedText>
+                        <View style={styles.date}>
+                          <ThemedText type="smallBold" style={[styles.datePill, { backgroundColor: theme.background }]}>
+                            {formatDay(photo.day)}
+                          </ThemedText>
+                        </View>
                         <Image
                           source={{ uri: photo.url }}
                           resizeMode="contain"
-                          style={[styles.photo, { height: photoHeight, backgroundColor: theme.backgroundElement }]}
+                          style={[styles.photo, { height: photoHeight, backgroundColor: theme.backgroundElement, borderColor: theme.primarySoft }]}
                         />
                       </View>
                     ))}
@@ -224,9 +220,8 @@ export function StudyCompare({
                 tu fuerza.
               </ThemedText>
             ) : null}
-          </ScrollView>
         </View>
-      </ThemedView>
+      </Screen>
     </Modal>
   );
 }
@@ -323,14 +318,12 @@ function smoothPath(points: { x: number; y: number }[]): string {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center' },
-  column: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
-  close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  bleed: { marginHorizontal: -Spacing.four },
   photos: { flexDirection: 'row' },
   slot: { alignItems: 'center', paddingHorizontal: 3 },
-  date: { height: DATE_HEIGHT },
-  photo: { width: '100%', borderRadius: Radius.control },
+  date: { height: DATE_HEIGHT, justifyContent: 'center' },
+  datePill: { borderRadius: Radius.control, paddingHorizontal: Spacing.three, overflow: 'hidden' },
+  photo: { width: '100%', borderRadius: Radius.card, borderWidth: 1.5, overflow: 'hidden' },
   block: { height: BLOCK_HEIGHT, paddingTop: TITLE_HEIGHT },
   title: { position: 'absolute', left: 0, right: 0, height: TITLE_HEIGHT, alignItems: 'center', justifyContent: 'flex-end' },
   hint: { textAlign: 'center', paddingTop: Spacing.three, paddingHorizontal: Spacing.three },

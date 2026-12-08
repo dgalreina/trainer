@@ -258,7 +258,11 @@ export function StudySection() {
       <HoldButton
         tone="danger"
         title="Borrar todas mis fotos"
+        caption="Mantén pulsado"
         hint="Mantén pulsado para borrarlas"
+        // Se borran de verdad y no hay vuelta atrás: la barra va muy lenta y avisa mientras tanto.
+        warning="Se borrarán todas tus fotos y no se puede deshacer."
+        duration={5000}
         loading={busy && !draft && !viewing}
         onConfirm={() => void run(api.delete<StudyOverview>('/me/study'))}
       />
