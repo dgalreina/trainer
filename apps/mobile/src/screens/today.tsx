@@ -1,6 +1,6 @@
 import { dayLabel, doneRoutineIds, type Routine, type WorkoutSession } from '@trainer/shared';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, usePathname, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -26,6 +26,8 @@ import { getItem } from '@/lib/storage';
 import { useTrainings } from '@/lib/trainings';
 import { draftKey, parseDraft } from '@/lib/workout-draft';
 
+/** Un entreno empezado hace más que esto se da por olvidado: no se entra solo en él. */
+const RESUME_WITHIN_MS = 6 * 3_600_000;
 /** Lo que se espera como mucho a tener todos los datos (ms). */
 const MAX_WAIT_MS = 6000;
 
@@ -66,6 +68,43 @@ export function TodayScreen() {
       };
     }, [activeTraining]),
   );
+  // Al llegar a «Hoy» (al abrir la app o desde otra pestaña) con un entreno en marcha, se entra directamente en él. Al
+  // volver atrás desde el propio entreno no: si no, no se podría salir.
+  const pathname = usePathname();
+  const previous = useRef<string | null>(null);
+  const [arrived, setArrived] = useState(0);
+  const wanted = useRef(false);
+  useEffect(() => {
+    const from = previous.current;
+    previous.current = pathname;
+    if (pathname !== '/') {
+      wanted.current = false;
+    } else if (from !== '/' && !from?.startsWith('/entreno/')) {
+      wanted.current = true;
+      setArrived((n) => n + 1);
+    }
+  }, [pathname]);
+  useEffect(() => {
+    if (!wanted.current || !loaded || !activeTraining) return;
+    let cancelled = false;
+    (async () => {
+      let latest: { routineId: string; startedAt: number } | null = null;
+      for (const routine of activeTraining.routines) {
+        const draft = parseDraft(await getItem(draftKey(activeTraining.id, routine.id)));
+        const startedAt = draft?.startedAt ?? null;
+        if (startedAt !== null && Date.now() - startedAt < RESUME_WITHIN_MS && (!latest || startedAt > latest.startedAt)) {
+          latest = { routineId: routine.id, startedAt };
+        }
+      }
+      if (cancelled || !wanted.current) return;
+      wanted.current = false;
+      if (latest) router.push({ pathname: '/entreno/[id]/[rid]', params: { id: activeTraining.id, rid: latest.routineId } });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [arrived, loaded, activeTraining, router]);
+
   const [createError, setCreateError] = useState<string | null>(null);
   const { byId, error: exercisesError } = useExercises();
 

@@ -41,8 +41,6 @@ import {
 
 /** Segundos que se muestra «Descanso terminado» antes de limpiar el aviso. */
 const REST_DONE_VISIBLE_MS = 4000;
-/** Cuánto se ajusta el descanso con los botones −15 / +15. */
-const REST_STEP_MS = 15_000;
 
 /** Tick gris de un ejercicio terminado (el mismo gesto que las rutinas hechas de «Hoy»). */
 function FinishedTick() {
@@ -258,7 +256,7 @@ export function WorkoutScreen() {
               ...e,
               sets: e.sets.map((s, j) =>
                 // Al cambiar el peso ya no es el prestado de otra rutina: se quita el «antes: × N».
-                j === setIndex ? { ...s, [field]: text, ...(field === 'weightKg' ? { fromReps: undefined } : {}) } : s,
+                j === setIndex ? { ...s, [field]: text, typed: { ...s.typed, [field]: true }, ...(field === 'weightKg' ? { fromReps: undefined } : {}) } : s,
               ),
             },
       ),
@@ -439,18 +437,6 @@ export function WorkoutScreen() {
               {restRemaining > 0 ? formatClock(restRemaining) : '¡A por la siguiente!'}
             </ThemedText>
           </View>
-          {restRemaining > 0 && (
-            <>
-              <LinkButton
-                title="−15 s"
-                onPress={() => patch((d) => ({ ...d, restEndsAt: (d.restEndsAt ?? Date.now()) - REST_STEP_MS }))}
-              />
-              <LinkButton
-                title="+15 s"
-                onPress={() => patch((d) => ({ ...d, restEndsAt: (d.restEndsAt ?? Date.now()) + REST_STEP_MS }))}
-              />
-            </>
-          )}
           {restRemaining > 0 ? (
             <LinkButton title="Saltar" onPress={() => patch((d) => ({ ...d, restEndsAt: null }))} />
           ) : (
@@ -550,8 +536,10 @@ export function WorkoutScreen() {
             </View>
 
             {entry.sets.map((set, setIndex) => {
-              const delta = numberDelta(set.weightKg, last?.[setIndex]?.weightKg);
-              const repsDelta = numberDelta(set.reps, last?.[setIndex]?.reps || undefined);
+              // Las diferencias con la última vez solo salen en lo que ya es de hoy: lo escrito o la serie marcada como hecha.
+              // Lo que viene puesto de la rutina es el plan, no algo que se haya hecho.
+              const delta = set.done || set.typed?.weightKg ? numberDelta(set.weightKg, last?.[setIndex]?.weightKg) : null;
+              const repsDelta = set.done || set.typed?.reps ? numberDelta(set.reps, last?.[setIndex]?.reps || undefined) : null;
               return (
               <View key={setIndex} style={styles.setRow}>
                 <Pressable

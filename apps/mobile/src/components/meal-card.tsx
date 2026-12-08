@@ -200,7 +200,7 @@ export function MealCard({
 }
 
 /** Cambia la cantidad de un alimento ya añadido a la comida: gramos o una de sus porciones. */
-function ItemEditor({
+export function ItemEditor({
   food,
   grams,
   onSave,

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Chip, ErrorText, Field, LinkButton } from '@/components/form';
-import { FoodPicker } from '@/components/meal-card';
+import { FoodPicker, ItemEditor } from '@/components/meal-card';
 import { Sheet } from '@/components/sheet';
 import { ThemedText } from '@/components/themed-text';
 import { TimeField } from '@/components/time-field';
@@ -58,6 +58,8 @@ export function MealEditor({
   const [time, setTime] = useState(initial.time);
   const [items, setItems] = useState<MealItem[]>(initial.items);
   const [picking, setPicking] = useState(false);
+  // El alimento cuya cantidad se está cambiando (índice en `items`); se abre tocándolo.
+  const [editing, setEditing] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +70,7 @@ export function MealEditor({
     setTime(initial.time);
     setItems(initial.items);
     setPicking(false);
+    setEditing(null);
     setError(null);
     // Solo al abrirse: las ediciones en curso no se pisan.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,9 +154,32 @@ export function MealEditor({
       {items.map((item, index) => {
         const food = byId.get(item.foodId);
         const macros = food ? foodMacros(food, item.grams) : null;
+        if (editing === index && food) {
+          return (
+            <ItemEditor
+              key={`${item.foodId}-${index}`}
+              food={food}
+              grams={item.grams}
+              onCancel={() => setEditing(null)}
+              onSave={async (grams) => {
+                setItems((prev) => prev.map((it, i) => (i === index ? { ...it, grams } : it)));
+                setEditing(null);
+              }}
+            />
+          );
+        }
         return (
           <View key={`${item.foodId}-${index}`} style={styles.itemRow}>
-            <View style={styles.itemText}>
+            {/* Un toque abre el cambio de cantidad, como en la dieta. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Toca para cambiar la cantidad"
+              onPress={() => {
+                if (!food) return;
+                setPicking(false);
+                setEditing(index);
+              }}
+              style={styles.itemText}>
               <ThemedText>
                 {item.grams} g · {food?.name ?? 'Alimento'}
               </ThemedText>
@@ -162,11 +188,14 @@ export function MealEditor({
                   {macros.kcal} kcal · P {macros.protein} · H {macros.carbs} · G {macros.fat}
                 </ThemedText>
               )}
-            </View>
+            </Pressable>
             <Pressable
               accessibilityLabel={`Quitar ${food?.name ?? 'alimento'}`}
               hitSlop={10}
-              onPress={() => setItems((prev) => prev.filter((_, i) => i !== index))}>
+              onPress={() => {
+                setEditing(null);
+                setItems((prev) => prev.filter((_, i) => i !== index));
+              }}>
               <ThemedText type="small" style={{ color: theme.textSecondary }}>✕</ThemedText>
             </Pressable>
           </View>
@@ -183,7 +212,13 @@ export function MealEditor({
           }}
         />
       ) : (
-        <LinkButton title="+ Añadir alimento" onPress={() => setPicking(true)} />
+        <LinkButton
+          title="+ Añadir alimento"
+          onPress={() => {
+            setEditing(null);
+            setPicking(true);
+          }}
+        />
       )}
 
       {items.length > 0 && (

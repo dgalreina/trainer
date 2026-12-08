@@ -16,6 +16,8 @@ export interface DraftSet {
   weightKg: string;
   /** Marcada como hecha: solo estas se guardan (salvo que no haya ninguna marcada). */
   done: boolean;
+  /** Lo que se ha escrito a mano en este entreno (lo demás viene ya puesto de la rutina o de la última vez). */
+  typed?: { reps?: boolean; weightKg?: boolean };
   /** El peso viene de otra rutina y se hizo con estas repeticiones, distintas a las de ahora. Se quita al cambiar el peso. */
   fromReps?: number;
 }
