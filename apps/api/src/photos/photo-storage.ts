@@ -25,13 +25,13 @@ export class PhotoStorage {
     return (this.s3 ??= new S3Client({ region: process.env.AWS_REGION ?? "eu-west-1" }));
   }
 
-  async put(key: string, bytes: Buffer, contentType = "image/jpeg"): Promise<void> {
+  async put(key: string, bytes: Buffer, contentType = "image/jpeg", cacheControl = "private, max-age=3600"): Promise<void> {
     if (!this.bucket) {
       this.memory.set(key, bytes);
       return;
     }
     await this.client().send(
-      new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes, ContentType: contentType, CacheControl: "private, max-age=3600" }),
+      new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes, ContentType: contentType, CacheControl: cacheControl }),
     );
   }
 

@@ -1,0 +1,390 @@
+import {
+  STUDY_MIN_AGE,
+  STUDY_POSES,
+  type StudyOverview,
+  type StudyPhoto,
+  type StudyPose,
+  type UploadStudyPhoto,
+} from '@trainer/shared';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Card } from '@/components/card';
+import { DateField } from '@/components/date-field';
+import { Button } from '@/components/form';
+import { HoldButton } from '@/components/hold-button';
+import { Sheet } from '@/components/sheet';
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { ApiError, api } from '@/lib/api';
+import { formatDay, isValidISODate, todayISO } from '@/lib/dates';
+import { useMe } from '@/lib/me';
+import { chatPhoto, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
+
+const POSES: Record<StudyPose, { label: string; hint: string; example: number; exampleWoman: number }> = {
+  espalda_manos: {
+    label: 'Espalda · manos delante',
+    hint: 'De espaldas, con las manos en la cintura por delante y la cabeza un poco agachada.',
+    example: require('@/assets/study/espalda_manos.webp'), exampleWoman: require('@/assets/study/espalda_manos_mujer.webp'),
+  },
+  espalda_jarra: {
+    label: 'Espalda · puños en la cintura',
+    hint: 'De espaldas, con los puños en la cintura y los codos abiertos.',
+    example: require('@/assets/study/espalda_jarra.webp'), exampleWoman: require('@/assets/study/espalda_jarra_mujer.webp'),
+  },
+  frente: { label: 'Frente', hint: 'De frente, sacando los dos bíceps.', example: require('@/assets/study/frente.webp'), exampleWoman: require('@/assets/study/frente_mujer.webp') },
+  izquierdo: {
+    label: 'Lado izquierdo',
+    hint: 'Con tu lado izquierdo hacia la cámara, el brazo abajo y el puño cerrado.',
+    example: require('@/assets/study/izquierdo.webp'), exampleWoman: require('@/assets/study/izquierdo_mujer.webp'),
+  },
+  derecho: {
+    label: 'Lado derecho',
+    hint: 'Con tu lado derecho hacia la cámara, el brazo abajo y el puño cerrado.',
+    example: require('@/assets/study/derecho.webp'), exampleWoman: require('@/assets/study/derecho_mujer.webp'),
+  },
+};
+
+const THUMB_WIDTH = 108;
+const THUMB_HEIGHT = 144;
+
+const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : 'No se ha podido. Inténtalo otra vez.');
+
+const caption = (photo: StudyPhoto) =>
+  photo.weightKg === null ? formatDay(photo.day) : `${formatDay(photo.day)} · ${photo.weightKg.toLocaleString('es-ES')} kg`;
+
+/**
+ * «Estudio»: las fotos del cuerpo, una tira por postura, de la más antigua a la más reciente. Solo las ve su dueño y
+ * antes de la primera hay que aceptar que se guarden.
+ */
+export function StudySection() {
+  const theme = useTheme();
+  // Los dibujos de ejemplo son de mujer si así lo dice su ficha; si no, de hombre.
+  const woman = useMe().profile.sex === 'mujer';
+  const [data, setData] = useState<StudyOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<StudyPose | null>(STUDY_POSES[0]);
+  const [draft, setDraft] = useState<{ pose: StudyPose; photo: ChatPhoto; day: string } | null>(null);
+  const [viewing, setViewing] = useState<{ pose: StudyPose; id: string } | null>(null);
+
+  const load = useCallback(() => {
+    setError(null);
+    api
+      .get<StudyOverview>('/me/study')
+      .then(setData)
+      .catch((e) => setError(messageOf(e)));
+  }, []);
+  useEffect(load, [load]);
+  // Los enlaces de las fotos caducan: al volver a la app se piden de nuevo.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [load]);
+
+  /** Una petición que devuelve cómo queda todo. */
+  async function run(request: Promise<StudyOverview>): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    try {
+      setData(await request);
+      return true;
+    } catch (e) {
+      setError(messageOf(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function choose(pose: StudyPose) {
+    const file = await pickFile();
+    if (!file) return;
+    setError(null);
+    try {
+      setDraft({ pose, photo: await chatPhoto(file), day: todayISO() });
+    } catch {
+      setError('No se ha podido abrir la foto.');
+    }
+  }
+
+  async function save() {
+    if (!draft) return;
+    const body: UploadStudyPhoto = { pose: draft.pose, day: draft.day, image: draft.photo.image };
+    if (await run(api.post<StudyOverview>('/me/study/photos', body))) setDraft(null);
+  }
+
+  if (!data) {
+    return error ? (
+      <Card>
+        <ThemedText>{error}</ThemedText>
+        <Button title="Reintentar" onPress={load} />
+      </Card>
+    ) : (
+      <ActivityIndicator color={theme.primary} />
+    );
+  }
+
+  const blocked =
+    data.eligibility === 'no_birthdate'
+      ? 'Para usar el estudio, pon antes tu fecha de nacimiento en Mi ficha.'
+      : data.eligibility === 'underage'
+        ? `El estudio es solo para mayores de ${STUDY_MIN_AGE} años.`
+        : null;
+
+  // Sin consentimiento se ofrece aceptarlo siempre, aunque hayan quedado fotos de un borrado a medias.
+  const consentCard = !data.consented ? (
+      <Card>
+        <ThemedText type="smallBold">Tus fotos, solo para ti</ThemedText>
+        <ThemedText type="small">
+          Aquí puedes guardar fotos de tu cuerpo para ver cómo cambia con el tiempo.
+        </ThemedText>
+        <ThemedText type="small">
+          • Se guardan cifradas en un almacenamiento privado, en la Unión Europea.{'\n'}• Solo las ves tú: ni tus amigos ni
+          el administrador.{'\n'}• Puedes borrarlas cuando quieras, una a una o todas.{'\n'}• La inteligencia artificial no
+          las mira.
+        </ThemedText>
+        {blocked ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {blocked}
+          </ThemedText>
+        ) : (
+          <Button title="Acepto que se guarden mis fotos" loading={busy} onPress={() => void run(api.post('/me/study/consent', {}))} />
+        )}
+        {error ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
+      </Card>
+  ) : null;
+  if (consentCard && data.photos.length === 0) return consentCard;
+
+  const canAdd = !blocked && data.consented && photoSupported;
+  const viewed = viewing ? data.photos.filter((p) => p.pose === viewing.pose) : [];
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="small" themeColor="textSecondary">
+        Encuadra como quieras: lo importante es que todas tus fotos se parezcan (mismo sitio, luz, distancia y tipo de ropa).
+      </ThemedText>
+      {consentCard ?? (blocked ? <ThemedText type="small">{blocked}</ThemedText> : null)}
+      {error && !draft ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
+
+      {STUDY_POSES.map((pose) => {
+        const photos = data.photos.filter((p) => p.pose === pose);
+        const expanded = open === pose;
+        return (
+          <Card key={pose}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              onPress={() => setOpen(expanded ? null : pose)}
+              style={styles.header}>
+              <ThemedText type="smallBold">{POSES[pose].label}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {photos.length === 1 ? '1 foto' : `${photos.length} fotos`} {expanded ? '▴' : '▾'}
+              </ThemedText>
+            </Pressable>
+            {expanded ? (
+              <>
+                <View style={styles.example}>
+                  <Image source={woman ? POSES[pose].exampleWoman : POSES[pose].example} resizeMode="contain" style={styles.exampleImage} />
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
+                    Ejemplo. {POSES[pose].hint}
+                  </ThemedText>
+                </View>
+                <Strip count={photos.length}>
+                  {photos.map((photo) => (
+                    <Pressable
+                      key={photo.id}
+                      accessibilityRole="imagebutton"
+                      accessibilityLabel={`Ver la foto del ${caption(photo)}`}
+                      onPress={() => setViewing({ pose, id: photo.id })}
+                      style={styles.item}>
+                      <Image source={{ uri: photo.url }} resizeMode="cover" style={[styles.thumb, { backgroundColor: theme.background }]} />
+                      <ThemedText type="small">{formatDay(photo.day)}</ThemedText>
+                      {photo.weightKg !== null ? (
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {photo.weightKg.toLocaleString('es-ES')} kg
+                        </ThemedText>
+                      ) : null}
+                    </Pressable>
+                  ))}
+                  {canAdd ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Añadir una foto de ${POSES[pose].label.toLowerCase()}`}
+                      onPress={() => void choose(pose)}
+                      style={[styles.thumb, styles.add, { borderColor: theme.primary }]}>
+                      <ThemedText type="subtitle" style={{ color: theme.primaryText }}>
+                        +
+                      </ThemedText>
+                    </Pressable>
+                  ) : null}
+                </Strip>
+              </>
+            ) : null}
+          </Card>
+        );
+      })}
+
+      <HoldButton
+        tone="danger"
+        title="Borrar todas mis fotos"
+        hint="Mantén pulsado para borrarlas"
+        loading={busy && !draft && !viewing}
+        onConfirm={() => void run(api.delete<StudyOverview>('/me/study'))}
+      />
+
+      {/* Mientras se sube no se puede cerrar: la foto se guardaría igual. */}
+      <Sheet visible={draft !== null} onClose={() => (busy ? undefined : setDraft(null))}>
+        {draft ? (
+          <>
+            <ThemedText type="smallBold">Foto de {POSES[draft.pose].label.toLowerCase()}</ThemedText>
+            <Image source={{ uri: draft.photo.url }} resizeMode="contain" style={styles.preview} />
+            <DateField label="Fecha de la foto" value={draft.day} onChange={(day) => setDraft({ ...draft, day })} />
+            {error ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
+            <Button title="Guardar" loading={busy} disabled={!isValidISODate(draft.day) || draft.day > todayISO()} onPress={() => void save()} />
+            <Button title="Cancelar" variant="secondary" disabled={busy} onPress={() => setDraft(null)} />
+          </>
+        ) : null}
+      </Sheet>
+
+      {viewing && viewed.length > 0 ? (
+        <Viewer
+          photos={viewed}
+          startId={viewing.id}
+          busy={busy}
+          error={error}
+          onClose={() => {
+            setViewing(null);
+            setError(null);
+          }}
+          onDelete={async (id) => {
+            if (await run(api.delete<StudyOverview>(`/me/study/photos/${id}`))) setViewing(null);
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * La tira de miniaturas, que se desplaza de lado y empieza por la más reciente. Se queda el gesto horizontal: si no,
+ * al arrastrarla cambiaría de pestaña (ver `tabs-pager.tsx`).
+ */
+function Strip({ count, children }: { count: number; children: React.ReactNode }) {
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const shown = useRef(-1);
+  return (
+    <View onMoveShouldSetResponder={() => true} onResponderTerminationRequest={() => false}>
+      <ScrollView
+        ref={ref}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.strip}
+        onContentSizeChange={() => {
+          // Solo al abrir o al cambiar el número de fotos: no mientras se está mirando hacia atrás.
+          if (shown.current === count) return;
+          shown.current = count;
+          ref.current?.scrollToEnd({ animated: false });
+        }}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** Las fotos de una postura a pantalla completa; se pasa de una a otra con el dedo. */
+function Viewer({
+  photos,
+  startId,
+  busy,
+  error,
+  onClose,
+  onDelete,
+}: {
+  photos: StudyPhoto[];
+  startId: string;
+  busy: boolean;
+  error: string | null;
+  onClose: () => void;
+  onDelete: (id: string) => void;
+}) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const start = Math.max(0, photos.findIndex((p) => p.id === startId));
+  const [index, setIndex] = useState(start);
+  const placed = useRef(false);
+  const current = photos[Math.min(index, photos.length - 1)];
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.viewer}>
+        <ScrollView
+          ref={ref}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onContentSizeChange={() => {
+            if (placed.current) return;
+            placed.current = true;
+            ref.current?.scrollTo({ x: start * width, animated: false });
+          }}
+          onScroll={(e) => {
+            if (placed.current) setIndex(Math.round(e.nativeEvent.contentOffset.x / width));
+          }}>
+          {photos.map((photo) => (
+            <View key={photo.id} style={{ width, height }}>
+              <Image source={{ uri: photo.url }} resizeMode="contain" style={styles.full} />
+            </View>
+          ))}
+        </ScrollView>
+        <View style={[styles.topBar, { top: insets.top + Spacing.two }]}>
+          <ThemedText type="smallBold" style={styles.onDark}>
+            {caption(current)} · {Math.min(index, photos.length - 1) + 1} de {photos.length}
+          </ThemedText>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} style={styles.close} hitSlop={8}>
+            <ThemedText type="smallBold" style={styles.onDark}>
+              ✕
+            </ThemedText>
+          </Pressable>
+        </View>
+        <View style={[styles.bottomBar, { bottom: insets.bottom + Spacing.three }]}>
+          {error ? (
+            <ThemedText type="small" style={[styles.onDark, styles.viewerError]}>
+              {error}
+            </ThemedText>
+          ) : null}
+          {/* Con `key`: al pasar de foto, una pulsación a medias no borra la siguiente. */}
+          <HoldButton key={current.id} tone="danger" title="Borrar foto" hint="Mantén pulsado para borrarla" loading={busy} onConfirm={() => onDelete(current.id)} />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: Spacing.three },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  example: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  exampleImage: { width: 72, height: 108 },
+  hint: { flex: 1 },
+  strip: { gap: Spacing.two, alignItems: 'flex-start' },
+  item: { alignItems: 'center', width: THUMB_WIDTH },
+  thumb: { width: THUMB_WIDTH, height: THUMB_HEIGHT, borderRadius: Radius.control },
+  add: { borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  preview: { width: '100%', height: 320 },
+  viewer: { flex: 1, backgroundColor: '#000000' },
+  full: { width: '100%', height: '100%' },
+  topBar: { position: 'absolute', left: Spacing.three, right: Spacing.three, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  onDark: { color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.8)', textShadowRadius: 4 },
+  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  bottomBar: { position: 'absolute', left: Spacing.four, right: Spacing.four, gap: Spacing.two },
+  viewerError: { textAlign: 'center' },
+});

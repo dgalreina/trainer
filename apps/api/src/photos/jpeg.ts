@@ -36,10 +36,12 @@ export function sanitizeJpegSized(bytes: Buffer, maxSide: number): CleanJpeg | n
     }
     if (marker === 0xd9) return null; // fin antes de la imagen
     if (marker === 0xda) {
-      // Empieza la imagen: el resto se copia tal cual y debe acabar en EOI.
-      if (!size || bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) return null;
+      // Empieza la imagen: se copia hasta su final (EOI). Lo que venga pegado detrás no se guarda.
+      if (!size) return null;
       if (size.width < MIN_SIDE || size.height < MIN_SIDE || size.width > maxSide || size.height > maxSide) return null;
-      parts.push(bytes.subarray(i));
+      const image = imageData(bytes, i);
+      if (!image) return null;
+      parts.push(...image);
       return { bytes: Buffer.concat(parts), width: size.width, height: size.height };
     }
     if (i + 4 > bytes.length) return null;
@@ -50,9 +52,38 @@ export function sanitizeJpegSized(bytes: Buffer, maxSide: number): CleanJpeg | n
       if (length < 8) return null;
       size = { height: segment.readUInt16BE(5), width: segment.readUInt16BE(7) };
     }
-    const metadata = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
-    if (!metadata) parts.push(segment);
+    if (!isMetadata(marker)) parts.push(segment);
     i += 2 + length;
+  }
+  return null;
+}
+
+const isMetadata = (marker: number) => (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+
+/** Desde el primer SOS hasta el EOI, sin metadatos intercalados. `null` si la imagen no termina. */
+function imageData(bytes: Buffer, from: number): Buffer[] | null {
+  const parts: Buffer[] = [];
+  let start = from; // desde dónde falta por copiar
+  let i = from;
+  while (i + 1 < bytes.length) {
+    const marker = bytes[i + 1];
+    // Dentro de los datos comprimidos, FF 00, los reinicios y el relleno no son segmentos.
+    if (bytes[i] !== 0xff || marker === 0x00 || marker === 0xff || (marker >= 0xd0 && marker <= 0xd7)) {
+      i += 1;
+      continue;
+    }
+    if (marker === 0xd9) {
+      parts.push(bytes.subarray(start, i + 2));
+      return parts;
+    }
+    if (i + 4 > bytes.length) return null;
+    const end = i + 2 + bytes.readUInt16BE(i + 2);
+    if (end < i + 4 || end > bytes.length) return null;
+    if (isMetadata(marker)) {
+      parts.push(bytes.subarray(start, i));
+      start = end;
+    }
+    i = end;
   }
   return null;
 }

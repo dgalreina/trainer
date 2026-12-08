@@ -19,6 +19,7 @@ import { TrainingsModule } from "./trainings/trainings.module.js";
 import { TrainingTemplatesModule } from "./training-templates/training-templates.module.js";
 import { MealLogsModule } from "./meal-logs/meal-logs.module.js";
 import { StepsModule } from "./steps/steps.module.js";
+import { StudyModule } from "./study/study.module.js";
 import { WeightsModule } from "./weights/weights.module.js";
 
 @Module({
@@ -48,6 +49,7 @@ import { WeightsModule } from "./weights/weights.module.js";
     ProfileModule,
     PushModule,
     StepsModule,
+    StudyModule,
     WeightsModule,
   ],
   controllers: [HealthController],
