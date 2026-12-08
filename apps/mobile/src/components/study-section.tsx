@@ -15,6 +15,7 @@ import { DateField } from '@/components/date-field';
 import { Button } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
 import { Sheet } from '@/components/sheet';
+import { StudyCompare } from '@/components/study-compare';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -72,6 +73,8 @@ export function StudySection() {
   const [open, setOpen] = useState<StudyPose | null>(STUDY_POSES[0]);
   const [draft, setDraft] = useState<{ pose: StudyPose; photo: ChatPhoto; day: string } | null>(null);
   const [viewing, setViewing] = useState<{ pose: StudyPose; id: string } | null>(null);
+
+  const [comparing, setComparing] = useState<StudyPose | null>(null);
 
   const load = useCallback(() => {
     setError(null);
@@ -227,11 +230,30 @@ export function StudySection() {
                     </Pressable>
                   ) : null}
                 </Strip>
+                {photos.length > 1 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setComparing(pose)}
+                    style={({ pressed }) => [styles.compare, { backgroundColor: theme.amber }, pressed && styles.pressed]}>
+                    <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
+                      Comparación
+                    </ThemedText>
+                  </Pressable>
+                ) : null}
               </>
             ) : null}
           </Card>
         );
       })}
+
+      {comparing ? (
+        <StudyCompare
+          pose={comparing}
+          title={POSES[comparing].label}
+          photos={data.photos.filter((p) => p.pose === comparing)}
+          onClose={() => setComparing(null)}
+        />
+      ) : null}
 
       <HoldButton
         tone="danger"
@@ -404,6 +426,8 @@ function Viewer({
 
 const styles = StyleSheet.create({
   section: { gap: Spacing.three },
+  compare: { minHeight: 48, borderRadius: Radius.control, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.75 },
   tips: { gap: Spacing.two, paddingHorizontal: Spacing.two },
   tipsRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   info: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
