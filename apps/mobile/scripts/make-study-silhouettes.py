@@ -1,7 +1,7 @@
 """Genera las siluetas punteadas del encuadre de «Estudio» a partir de los dibujos de ejemplo (`assets/study/*.webp`).
 
 De cada dibujo se toma la figura (lo no transparente), se ensancha un poco (la silueta es holgada: es una referencia, no
-una talla), se saca su contorno y se escribe como trazado SVG en `src/lib/study-silhouettes.ts`, en un marco de 90×160.
+una talla), se saca su contorno y se escribe como trazado SVG en `src/lib/study-silhouettes.ts`, en un marco de 72×160 (la proporción `STUDY_FRAME_RATIO`).
 Volver a pasarlo si cambian los dibujos. Necesita ffmpeg.
 """
 
@@ -16,8 +16,8 @@ WIDTH, HEIGHT = 360, 540
 PAD = 30
 # Cuánto se ensancha la figura (px del dibujo): más a los lados que arriba y abajo.
 GROW_X, GROW_Y = 11, 6
-# Dónde quedan la cabeza y los pies dentro del marco de 90×160, y el ancho máximo.
-TOP, BOTTOM, MAX_WIDTH = 7.0, 154.0, 86.0
+# Dónde quedan la cabeza y los pies dentro del marco de 72×160, y el ancho máximo (los codos, casi en los bordes).
+TOP, BOTTOM, MAX_WIDTH = 7.0, 154.0, 70.0
 # Huecos (entre brazo y cuerpo, entre piernas) más pequeños que esto no se dibujan (px²).
 MIN_HOLE = 500
 
@@ -120,7 +120,7 @@ def silhouette(path: pathlib.Path) -> str:
     xs, ys = [p[0] for p in outer], [p[1] for p in outer]
     scale = min((BOTTOM - TOP) / (max(ys) - min(ys)), MAX_WIDTH / (max(xs) - min(xs)))
     center = (min(xs) + max(xs)) / 2
-    place = lambda p: (45 + (p[0] - center) * scale, TOP + (p[1] - min(ys)) * scale)
+    place = lambda p: (36 + (p[0] - center) * scale, TOP + (p[1] - min(ys)) * scale)
     paths = []
     for loop in [outer] + [hole for hole in loops[1:] if area(hole) >= MIN_HOLE]:
         points = smoothed(loop)
@@ -134,7 +134,7 @@ def main() -> None:
     lines = [
         "// Generado por `scripts/make-study-silhouettes.py` a partir de los dibujos de `assets/study`. No editar a mano.",
         "",
-        "/** Trazado SVG de cada silueta, en un marco de 90×160. */",
+        "/** Trazado SVG de cada silueta, en un marco de 72×160. */",
         "export const STUDY_SILHOUETTES: Record<string, string> = {",
     ]
     for image in sorted(IMAGES.glob("*.webp")):

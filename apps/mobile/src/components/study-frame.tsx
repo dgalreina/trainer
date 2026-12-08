@@ -40,10 +40,19 @@ export function defaultCrop(width: number, height: number): StudyCrop {
   return { x: 0, y: (1 - part) / 2, width: 1, height: part };
 }
 
+/**
+ * Un encuadre guardado, llevado a la proporción actual del marco: se conservan su altura y su centro y cambian solo los
+ * lados. Así los que se hicieron con otra proporción no se deforman.
+ */
+function fitted(crop: StudyCrop, photo: Picture): StudyCrop {
+  const width = (crop.height * photo.height * STUDY_FRAME_RATIO) / photo.width;
+  return { ...crop, x: crop.x + (crop.width - width) / 2, width };
+}
+
 /** El trozo elegido de una foto, llenando un hueco de la proporción del marco. */
 export function FramedPhoto({ photo, crop, width }: { photo: Picture; crop: StudyCrop | null; width: number }) {
   const height = width / STUDY_FRAME_RATIO;
-  const part = crop ?? defaultCrop(photo.width, photo.height);
+  const part = crop ? fitted(crop, photo) : defaultCrop(photo.width, photo.height);
   const imageWidth = width / part.width;
   const imageHeight = height / part.height;
   return (
@@ -106,7 +115,7 @@ export function FrameEditor({
     };
   };
   const [position, setPosition] = useState<Position>(() => {
-    const part = crop ?? defaultCrop(photo.width, photo.height);
+    const part = crop ? fitted(crop, photo) : defaultCrop(photo.width, photo.height);
     const scale = width / (part.width * photo.width);
     return place(scale, -part.x * photo.width * scale, -part.y * photo.height * scale);
   });
@@ -229,7 +238,7 @@ export function FrameEditor({
 function Silhouette({ shape, width, height }: { shape: string; width: number; height: number }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width={width} height={height} viewBox="0 0 90 160">
+      <Svg width={width} height={height} viewBox="0 0 72 160">
         {[
           { color: 'rgba(0,0,0,0.35)', size: 0.9 },
           { color: '#FFFFFF', size: 0.45 },

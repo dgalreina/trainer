@@ -13,8 +13,8 @@ export const STUDY_MAX_PHOTOS = 600;
 /** Lado más largo que admite el servidor (px). */
 export const STUDY_MAX_SIDE = 1600;
 
-/** Proporción del encuadre (ancho / alto): alta y estrecha, para que se vea la persona. */
-export const STUDY_FRAME_RATIO = 9 / 16;
+/** Proporción del encuadre (ancho / alto): alta y estrecha, apurando hasta los codos para que la persona se vea grande. */
+export const STUDY_FRAME_RATIO = 9 / 20;
 
 /**
  * Qué se ve dentro del marco, en partes de la foto (0 = su borde izquierdo o superior, 1 = el contrario). El marco puede

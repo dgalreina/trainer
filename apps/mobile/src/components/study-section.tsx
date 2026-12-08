@@ -52,11 +52,11 @@ const POSES: Record<StudyPose, { label: string; hint: string; example: number; e
   },
 };
 
-const THUMB_WIDTH = 99;
+const THUMB_WIDTH = 88;
 const THUMB_HEIGHT = THUMB_WIDTH / STUDY_FRAME_RATIO;
 
 /** Ancho de la vista previa al guardar (px). */
-const PREVIEW_WIDTH = 180;
+const PREVIEW_WIDTH = 144;
 
 const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : 'No se ha podido. Inténtalo otra vez.');
 
