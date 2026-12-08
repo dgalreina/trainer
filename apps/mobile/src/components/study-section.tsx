@@ -26,23 +26,23 @@ import { chatPhoto, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo
 const POSES: Record<StudyPose, { label: string; hint: string; example: number; exampleWoman: number }> = {
   espalda_manos: {
     label: 'Espalda · manos delante',
-    hint: 'De espaldas, con las manos en la cintura por delante y la cabeza un poco agachada.',
+    hint: 'De espaldas, con las manos en la cintura por delante, abriendo bien los dorsales.',
     example: require('@/assets/study/espalda_manos.webp'), exampleWoman: require('@/assets/study/espalda_manos_mujer.webp'),
   },
   espalda_jarra: {
     label: 'Espalda · puños en la cintura',
-    hint: 'De espaldas, con los puños en la cintura y los codos abiertos.',
+    hint: 'De espaldas, con los puños en la cintura y los codos abiertos, abriendo bien los dorsales.',
     example: require('@/assets/study/espalda_jarra.webp'), exampleWoman: require('@/assets/study/espalda_jarra_mujer.webp'),
   },
   frente: { label: 'Frente', hint: 'De frente, sacando los dos bíceps.', example: require('@/assets/study/frente.webp'), exampleWoman: require('@/assets/study/frente_mujer.webp') },
   izquierdo: {
     label: 'Lado izquierdo',
-    hint: 'Con tu lado izquierdo hacia la cámara, el brazo abajo y el puño cerrado.',
+    hint: 'Con tu lado izquierdo hacia la cámara y el brazo abajo.',
     example: require('@/assets/study/izquierdo.webp'), exampleWoman: require('@/assets/study/izquierdo_mujer.webp'),
   },
   derecho: {
     label: 'Lado derecho',
-    hint: 'Con tu lado derecho hacia la cámara, el brazo abajo y el puño cerrado.',
+    hint: 'Con tu lado derecho hacia la cámara y el brazo abajo.',
     example: require('@/assets/study/derecho.webp'), exampleWoman: require('@/assets/study/derecho_mujer.webp'),
   },
 };
@@ -63,6 +63,9 @@ export function StudySection() {
   const theme = useTheme();
   // Los dibujos de ejemplo son de mujer si así lo dice su ficha; si no, de hombre.
   const woman = useMe().profile.sex === 'mujer';
+  const noNudes = woman
+    ? 'Nada de desnudos: como mínimo, top y braguita o bikini.'
+    : 'Nada de desnudos: como mínimo, calzoncillo o bañador corto.';
   const [data, setData] = useState<StudyOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -150,6 +153,7 @@ export function StudySection() {
           el administrador.{'\n'}• Puedes borrarlas cuando quieras, una a una o todas.{'\n'}• La inteligencia artificial no
           las mira.
         </ThemedText>
+        <ThemedText type="smallBold">{noNudes}</ThemedText>
         {blocked ? (
           <ThemedText type="small" themeColor="textSecondary">
             {blocked}
@@ -168,7 +172,7 @@ export function StudySection() {
   return (
     <View style={styles.section}>
       <ThemedText type="small" themeColor="textSecondary">
-        Encuadra como quieras: lo importante es que todas tus fotos se parezcan (mismo sitio, luz, distancia y tipo de ropa).
+        Procura que tus fotos se parezcan entre sí: una iluminación igual o parecida y más o menos el mismo encuadre. Ayuda hacerlas en el mismo sitio y con el mismo tipo de ropa.
       </ThemedText>
       {consentCard ?? (blocked ? <ThemedText type="small">{blocked}</ThemedText> : null)}
       {error && !draft ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
