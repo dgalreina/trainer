@@ -23,6 +23,8 @@ interface FriendsValue {
   remove: (id: string) => Promise<void>;
   block: (id: string) => Promise<void>;
   unblock: (id: string) => Promise<void>;
+  /** Silenciar (o no) los avisos de una conversación. */
+  setMuted: (id: string, muted: boolean) => Promise<void>;
 }
 
 /** Cada cuánto se vuelve a mirar si hay algo nuevo (ms). */
@@ -109,6 +111,7 @@ export function FriendsProvider({ children }: { children: ReactNode }) {
       remove: (id) => change(api.delete<FriendsOverview>(`/friends/${id}`)),
       block: (id) => change(api.post<FriendsOverview>(`/friends/${id}/block`, {})),
       unblock: (id) => change(api.delete<FriendsOverview>(`/friends/${id}/block`)),
+      setMuted: (id, muted) => change(api.put<FriendsOverview>(`/friends/${id}/mute`, { muted })),
     };
   }, [overview, error, reload]);
 

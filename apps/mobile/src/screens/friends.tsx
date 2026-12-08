@@ -27,6 +27,9 @@ type Section = 'chats' | 'amigos' | 'compartido' | 'rankings';
 /** Lo que se espera desde la última tecla antes de buscar. */
 const SEARCH_WAIT_MS = 350;
 
+/** Su nombre para enseñar: con arroba el de usuario, tal cual el de la cuenta oficial. */
+const nameOf = (user: FriendUser) => (user.official ? user.username : `@${user.username}`);
+
 function SmallButton({ label, onPress, primary, danger, disabled }: { label: string; onPress?: () => void; primary?: boolean; danger?: boolean; disabled?: boolean }) {
   const theme = useTheme();
   return (
@@ -69,11 +72,11 @@ function Person({ user, children, onPress, unread = 0, subtitle }: { user: Frien
   const theme = useTheme();
   const who = (
     <>
-      <Avatar name={user.username} photoUrl={user.photoUrl} />
+      <Avatar name={user.username} photoUrl={user.photoUrl} official={user.official} />
       {subtitle ? (
         <View style={styles.name}>
           <ThemedText type="smallBold" numberOfLines={1}>
-            @{user.username}
+            {nameOf(user)}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
             {subtitle}
@@ -81,7 +84,7 @@ function Person({ user, children, onPress, unread = 0, subtitle }: { user: Frien
         </View>
       ) : (
         <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
-          @{user.username}
+          {nameOf(user)}
         </ThemedText>
       )}
       {unread > 0 ? (
@@ -157,9 +160,10 @@ function Chats() {
   const router = useRouter();
   const theme = useTheme();
   if (!overview) return null;
+  // La del equipo sale siempre, aunque aún no se haya escrito nada.
   const talks = overview.friends
-    .filter((f) => f.last)
-    .sort((a, b) => b.last!.createdAt.localeCompare(a.last!.createdAt));
+    .filter((f) => f.last || f.official)
+    .sort((a, b) => (b.last?.createdAt ?? '').localeCompare(a.last?.createdAt ?? ''));
   if (talks.length === 0) {
     return (
       <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
@@ -176,19 +180,18 @@ function Chats() {
           accessibilityLabel={`Chat con ${user.username}`}
           onPress={() => router.push({ pathname: '/chat/[id]', params: { id: user.id } })}>
           <Card style={styles.person}>
-            <Avatar name={user.username} photoUrl={user.photoUrl} />
+            <Avatar name={user.username} photoUrl={user.photoUrl} official={user.official} />
             <View style={styles.chatText}>
               <ThemedText type="smallBold" numberOfLines={1}>
-                @{user.username}
+                {nameOf(user)}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={user.unread > 0 ? { color: theme.text } : undefined}>
-                {user.last!.mine ? 'Tú: ' : ''}
-                {user.last!.text}
+                {user.last ? `${user.last.mine ? 'Tú: ' : ''}${user.last.text}` : 'Escríbenos si tienes dudas o algo falla.'}
               </ThemedText>
             </View>
             <View style={styles.chatMeta}>
               <ThemedText type="small" themeColor="textSecondary">
-                {shortTime(user.last!.createdAt)}
+                {user.last ? shortTime(user.last.createdAt) : ''}
               </ThemedText>
               {user.unread > 0 ? (
                 <View style={[styles.unread, { backgroundColor: theme.primary }]}>
@@ -679,7 +682,7 @@ function MyFriends() {
       ))}
 
       <Heading text="Tus amigos" />
-      {overview.friends.length === 0 ? (
+      {overview.friends.every((f) => f.official) ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
           Todavía ninguno. Búscalo arriba por su nombre de usuario, o dile que busque el tuyo: @{overview.username}.
         </ThemedText>
@@ -688,7 +691,8 @@ function MyFriends() {
         <View key={user.id} style={styles.friend}>
           {/* Tocar al amigo abre el chat. */}
           <Person user={user} unread={user.unread} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: user.id } })}>
-            <MoreButton active={open === user.id} onPress={() => setOpen(open === user.id ? null : user.id)} />
+            {/* La del equipo no se elimina ni se bloquea. */}
+            {user.official ? null : <MoreButton active={open === user.id} onPress={() => setOpen(open === user.id ? null : user.id)} />}
           </Person>
           {open === user.id ? (
             <View style={styles.menu}>

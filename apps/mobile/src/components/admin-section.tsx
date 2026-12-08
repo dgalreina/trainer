@@ -5,16 +5,20 @@ import {
   type AdminUser,
   type AiPlan,
   type AppSuggestion,
+  type FriendsOverview,
   type PendingPhoto,
   REPORT_REASON_LABEL,
   type SuggestionStatus,
 } from '@trainer/shared';
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Avatar } from '@/components/avatar';
 import { Card } from '@/components/card';
 import { Chip, Field } from '@/components/form';
+import { HoldButton } from '@/components/hold-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -370,6 +374,10 @@ function UsersPanel() {
 }
 
 const styles = StyleSheet.create({
+  broadcast: { minHeight: 80, textAlignVertical: 'top' },
+  talk: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  talkText: { flex: 1 },
+  talkUnread: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   headerText: { flex: 1, gap: Spacing.half },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
@@ -485,8 +493,98 @@ function ReportsPanel({ reports, reload }: { reports: AdminReport[] | null; relo
   );
 }
 
+/** La bandeja de «Élite Trainer Admin»: escribir a todos y contestar a quien escribe. */
+function InboxPanel({ inbox, reload }: { inbox: FriendsOverview | null; reload: () => Promise<void> }) {
+  const theme = useTheme();
+  const router = useRouter();
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  // Reintentar el mismo texto usa el mismo identificador: a quien ya le llegó no le llega dos veces.
+  const attempt = useRef<{ text: string; clientId: string } | null>(null);
+
+  async function broadcast() {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    setNotice(null);
+    try {
+      if (attempt.current?.text !== text.trim()) {
+        attempt.current = { text: text.trim(), clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` };
+      }
+      const { sent } = await api.post<{ sent: number }>('/admin/inbox/broadcast', attempt.current);
+      attempt.current = null;
+      setText('');
+      setNotice(sent === 1 ? 'Enviándose a 1 persona.' : `Enviándose a ${sent} personas.`);
+      await reload();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'No se ha podido enviar');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (!inbox) return <ThemedText themeColor="textSecondary">Cargando…</ThemedText>;
+  // Primero las que tienen algo sin leer y las más recientes; las vacías, al final.
+  const talks = [...inbox.friends].sort(
+    (a, b) => b.unread - a.unread || (b.last?.createdAt ?? '').localeCompare(a.last?.createdAt ?? '') || a.username.localeCompare(b.username),
+  );
+  return (
+    <>
+      <Card>
+        <ThemedText type="smallBold">Escribir a todos</ThemedText>
+        <Field placeholder="Mensaje para todos…" value={text} onChangeText={setText} multiline maxLength={1000} style={styles.broadcast} />
+        {/* Mantener pulsado: un mensaje a todos no se puede retirar. */}
+        <HoldButton
+          title="Mantén pulsado para enviar"
+          hint="Mantén pulsado"
+          disabled={!text.trim()}
+          loading={sending}
+          onConfirm={() => void broadcast()}
+        />
+        {notice ? <ThemedText type="small">{notice}</ThemedText> : null}
+      </Card>
+      {talks.length === 0 ? <ThemedText themeColor="textSecondary">Todavía no hay nadie con nombre de usuario.</ThemedText> : null}
+      {talks.map((person) => (
+        <Pressable
+          key={person.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Escribir a ${person.username}`}
+          onPress={() => router.push({ pathname: '/chat/[id]', params: { id: person.id, inbox: '1' } })}>
+          <Card style={styles.talk}>
+            <Avatar name={person.username} />
+            <View style={styles.talkText}>
+              <ThemedText type="smallBold" numberOfLines={1}>
+                @{person.username}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                {person.last ? `${person.last.mine ? 'Tú: ' : ''}${person.last.text}` : 'Sin mensajes'}
+              </ThemedText>
+            </View>
+            {person.unread > 0 ? (
+              <View style={[styles.talkUnread, { backgroundColor: theme.primary }]}>
+                <ThemedText type="small" style={{ color: theme.onPrimary }}>
+                  {person.unread}
+                </ThemedText>
+              </View>
+            ) : null}
+          </Card>
+        </Pressable>
+      ))}
+    </>
+  );
+}
+
 export function AdminSection() {
-  const [view, setView] = useState<'usuarios' | 'sugerencias' | 'fotos' | 'denuncias'>('usuarios');
+  const [view, setView] = useState<'usuarios' | 'mensajes' | 'sugerencias' | 'fotos' | 'denuncias'>('usuarios');
+  const [inbox, setInbox] = useState<FriendsOverview | null>(null);
+  const loadInbox = useCallback(async () => {
+    try {
+      setInbox(await api.get<FriendsOverview>('/admin/inbox'));
+    } catch {
+      // Se vuelve a intentar en la siguiente vuelta.
+    }
+  }, []);
+  const unread = inbox?.friends.reduce((total, f) => total + f.unread, 0) ?? 0;
   const [reports, setReports] = useState<AdminReport[] | null>(null);
   const loadReports = useCallback(async () => {
     try {
@@ -508,24 +606,29 @@ export function AdminSection() {
   useEffect(() => {
     void loadPhotos();
     void loadReports();
+    void loadInbox();
     const timer = setInterval(() => {
       if (typeof document === 'undefined' || !document.hidden) {
         void loadPhotos();
         void loadReports();
+        void loadInbox();
       }
     }, 30_000);
     return () => clearInterval(timer);
-  }, [loadPhotos, loadReports]);
+  }, [loadPhotos, loadReports, loadInbox]);
   return (
     <>
       <View style={styles.tabs}>
         <Chip compact label="Usuarios" active={view === 'usuarios'} onPress={() => setView('usuarios')} />
+        <Chip compact label={`Mensajes${unread ? ` ${unread}` : ''}`} active={view === 'mensajes'} onPress={() => setView('mensajes')} />
         <Chip compact label="Sugerencias" active={view === 'sugerencias'} onPress={() => setView('sugerencias')} />
         <Chip compact label={`Fotos${photos ? ` ${photos.length}` : ''}`} active={view === 'fotos'} onPress={() => setView('fotos')} />
         <Chip compact label={`Reportes${reports ? ` ${reports.length}` : ''}`} active={view === 'denuncias'} onPress={() => setView('denuncias')} />
       </View>
       {view === 'usuarios' ? (
         <UsersPanel />
+      ) : view === 'mensajes' ? (
+        <InboxPanel inbox={inbox} reload={loadInbox} />
       ) : view === 'sugerencias' ? (
         <SuggestionsPanel />
       ) : view === 'fotos' ? (

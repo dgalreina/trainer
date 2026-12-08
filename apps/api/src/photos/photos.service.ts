@@ -82,6 +82,15 @@ export class PhotosService {
     return ids;
   }
 
+  /** Las cuentas de los administradores (vacío si no se puede saber). */
+  async administrators(): Promise<string[]> {
+    try {
+      return await this.adminIds();
+    } catch {
+      return [];
+    }
+  }
+
   /** Un aviso a los administradores (sin decir de quién: se ve en Admin). Nunca falla hacia quien lo llama. */
   async notifyAdmins(title: string, body: string, tag: string, everyMs = ADMIN_PUSH_EVERY_MS): Promise<void> {
     try {

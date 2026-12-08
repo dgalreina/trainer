@@ -7,6 +7,8 @@ import {
   type OpenedOnce,
   type SendFriendImage,
   type SetPushContent,
+  type SetMuted,
+  setMutedSchema,
   type SetReceipts,
   type ReportMessage,
   type FriendsOverview,
@@ -39,13 +41,16 @@ export class FriendsController {
   ) {}
 
   @Get()
-  overview(@CurrentUser() user: AuthUser): Promise<FriendsOverview> {
+  async overview(@CurrentUser() user: AuthUser): Promise<FriendsOverview> {
+    // Todos (menos el propio administrador) tienen la conversación del equipo.
+    if (!user.isAdmin) await this.friends.ensureOfficial(user.userId);
     return this.friends.overview(user.userId);
   }
 
   @Put("username")
-  setUsername(@CurrentUser() user: AuthUser, @Body(new ZodPipe(setUsernameSchema)) body: SetUsername): Promise<FriendsOverview> {
-    return this.friends.setUsername(user.userId, body.username);
+  async setUsername(@CurrentUser() user: AuthUser, @Body(new ZodPipe(setUsernameSchema)) body: SetUsername): Promise<FriendsOverview> {
+    await this.friends.setUsername(user.userId, body.username);
+    return this.overview(user);
   }
 
   @Get("search")
@@ -146,6 +151,12 @@ export class FriendsController {
     @Body(new ZodPipe(reportMessageSchema)) body: ReportMessage,
   ): Promise<void> {
     await this.reports.report(user.userId, id, messageId, body.reason);
+  }
+
+  /** Silenciar los avisos de una conversación. */
+  @Put(":id/mute")
+  mute(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body(new ZodPipe(setMutedSchema)) body: SetMuted): Promise<FriendsOverview> {
+    return this.friends.setMuted(user.userId, id, body.muted);
   }
 
   @Post(":id/accept")

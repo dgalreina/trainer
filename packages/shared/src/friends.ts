@@ -25,7 +25,20 @@ export interface FriendUser {
   username: string;
   /** Su foto de perfil, ya aprobada: solo la ven sus amigos (en búsquedas y «cerca» no viene). Enlace que caduca. */
   photoUrl?: string | null;
+  /** La cuenta oficial de la app: amiga de todos, no se puede eliminar ni bloquear (sí silenciar). */
+  official?: boolean;
 }
+
+/** Silenciar (o volver a oír) los avisos de una conversación. */
+export const setMutedSchema = z.object({ muted: z.boolean() });
+export type SetMuted = z.infer<typeof setMutedSchema>;
+
+/** Un mensaje de la cuenta oficial a todos. */
+export const broadcastMessageSchema = z.object({
+  text: z.string().trim().min(1).max(1000),
+  clientId: z.string().min(8).max(40),
+});
+export type BroadcastMessage = z.infer<typeof broadcastMessageSchema>;
 
 /** Lo último que se dijeron: un trozo del texto, de quién fue y cuándo. */
 export interface FriendLastMessage {
@@ -38,6 +51,8 @@ export interface FriendLastMessage {
 export interface FriendEntry extends FriendUser {
   unread: number;
   last: FriendLastMessage | null;
+  /** Sus avisos están silenciados. */
+  muted?: boolean;
 }
 
 export interface FriendsOverview {

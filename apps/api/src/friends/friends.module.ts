@@ -10,6 +10,7 @@ import { SessionDoc, SessionSchema } from "../sessions/session.schema.js";
 import { TrainingDoc, TrainingSchema } from "../trainings/training.schema.js";
 import { TrainingsModule } from "../trainings/trainings.module.js";
 import { PushModule } from "../push/push.module.js";
+import { AdminInboxController } from "./admin-inbox.controller.js";
 import { FriendsController } from "./friends.controller.js";
 import {
   FriendMessageDoc,
@@ -53,7 +54,7 @@ import { SharedTrainingsService } from "./shared-trainings.service.js";
       { name: FoodDoc.name, schema: FoodSchema },
     ]),
   ],
-  controllers: [FriendsController, SharedTrainingsController, SharedDietsController, RankingsController],
+  controllers: [AdminInboxController, FriendsController, SharedTrainingsController, SharedDietsController, RankingsController],
   providers: [FriendsService, NearbyService, FriendReportsService, SharedTrainingsService, SharedDietsService, RankingsService],
   exports: [FriendReportsService],
 })

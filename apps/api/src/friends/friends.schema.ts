@@ -81,6 +81,10 @@ export class FriendshipDoc {
   @Prop({ type: [String], default: [] })
   blockedBy!: string[];
 
+  /** Quién ha silenciado los avisos de esta conversación. */
+  @Prop({ type: [String], default: [] })
+  mutedBy?: string[];
+
   /** Hasta cuándo ha recibido cada uno los mensajes (su app contactó con el servidor): el segundo tick gris. */
   @Prop({ type: Object, default: {} })
   deliveredAt?: Record<string, Date>;

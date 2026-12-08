@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import {
   USERNAME_MAX,
@@ -34,6 +34,13 @@ import {
   type SocialProfileDocument,
 } from "./friends.schema.js";
 
+/** La cuenta oficial («Élite Trainer Admin»): no es una persona con sesión; la maneja el administrador. */
+export const OFFICIAL_ID = "official";
+const OFFICIAL_USERNAME = "elite_trainer_admin";
+const OFFICIAL_NAME = "Élite Trainer Admin";
+/** Nadie más puede ponerse un nombre que parezca el oficial. */
+const reservedName = (username: string) => username.toLowerCase().replace(/[._]/g, "").includes("elitetrainer");
+
 const SEARCH_LIMIT = 10;
 /** Solicitudes sin contestar que puede tener enviadas a la vez: contra quien se dedique a mandarlas. */
 const MAX_OUTGOING = 30;
@@ -57,7 +64,7 @@ const duplicate = (error: unknown) => (error as { code?: number } | null)?.code 
 const pairOf = (a: string, b: string) => [a, b].sort().join("|");
 /** Como lo escribió su dueño (con mayúsculas si las puso). */
 const shownName = (p: { username: string; display?: string | null }): string => p.display ?? p.username;
-const asUser = (p: SocialProfileDocument): FriendUser => ({ id: p.id, username: shownName(p) });
+const asUser = (p: SocialProfileDocument): FriendUser => ({ id: p.id, username: shownName(p), ...(p.userId === OFFICIAL_ID ? { official: true } : {}) });
 
 /**
  * Amigos. De cada persona solo se enseña su nombre de usuario y un id propio de esta función (nunca el de la cuenta,
@@ -65,6 +72,8 @@ const asUser = (p: SocialProfileDocument): FriendUser => ({ id: p.id, username: 
  */
 @Injectable()
 export class FriendsService {
+  private readonly logger = new Logger(FriendsService.name);
+
   constructor(
     @InjectModel(SocialProfileDoc.name) private readonly profiles: Model<SocialProfileDoc>,
     @InjectModel(FriendshipDoc.name) private readonly friendships: Model<FriendshipDoc>,
@@ -88,8 +97,10 @@ export class FriendsService {
     const byUser = new Map(people.map((p) => [p.userId, p]));
     // La foto solo la ven los amigos (y ya aprobada).
     const friendIds = links.filter((l) => l.status === "accepted").map(other);
-    const photoUrls = await this.photos.approvedUrls(friendIds);
-    const result: FriendsOverview = { username: mine ? shownName(mine) : null, readReceipts: mine?.receipts !== false, pushContent: mine?.pushContent ?? DEFAULT_PUSH_CONTENT, friends: [], incoming: [], outgoing: [], blocked: [], newShared: (await this.sharedTrainings.countNew(userId, friendIds, mine?.trainingsSeenAt)) + (await this.sharedDiets.countNew(friendIds, mine?.trainingsSeenAt)) };
+    // La cuenta oficial solo chatea: no ve las fotos ni lo que comparten los demás.
+    const official = userId === OFFICIAL_ID;
+    const photoUrls = await this.photos.approvedUrls(official ? [] : friendIds);
+    const result: FriendsOverview = { username: mine ? shownName(mine) : null, readReceipts: mine?.receipts !== false, pushContent: mine?.pushContent ?? DEFAULT_PUSH_CONTENT, friends: [], incoming: [], outgoing: [], blocked: [], newShared: official ? 0 : (await this.sharedTrainings.countNew(userId, friendIds, mine?.trainingsSeenAt)) + (await this.sharedDiets.countNew(friendIds, mine?.trainingsSeenAt)) };
     for (const link of links) {
       const person = byUser.get(other(link));
       if (!person) continue;
@@ -105,18 +116,21 @@ export class FriendsService {
           ...asUser(person),
           photoUrl: photoUrls.get(person.userId) ?? null,
           unread,
+          muted: link.mutedBy?.includes(userId) ?? false,
           last: last ? { text: (last.text || (last.imageKey ? (last.viewOnce ? "📷 Foto de un solo vistazo" : "📷 Foto") : "")).slice(0, PREVIEW_CHARS), mine: last.from === userId, createdAt: last.createdAt.toISOString() } : null,
         });
       }
       else (link.by === userId ? result.outgoing : result.incoming).push(asUser(person));
     }
     for (const list of [result.friends, result.incoming, result.outgoing, result.blocked]) {
-      list.sort((a, b) => a.username.toLowerCase().localeCompare(b.username.toLowerCase()));
+      // La oficial, siempre arriba.
+      list.sort((a, b) => Number(b.official ?? false) - Number(a.official ?? false) || a.username.toLowerCase().localeCompare(b.username.toLowerCase()));
     }
     return result;
   }
 
   async setUsername(userId: string, username: string): Promise<FriendsOverview> {
+    if (reservedName(username)) throw new ConflictException("Ese nombre está reservado");
     try {
       // Único y buscable en minúsculas; se muestra tal como lo escribió.
       await this.profiles.findOneAndUpdate({ userId }, { $set: { username: username.toLowerCase(), display: username } }, { upsert: true });
@@ -136,7 +150,7 @@ export class FriendsService {
     const byOther = new Map(links.map((l) => [l.users.find((u) => u !== userId)!, l]));
     const hidden = links.map((l) => ({ other: l.users.find((u) => u !== userId)!, l })).filter((x) => x.l.blockedBy.includes(x.other)).map((x) => x.other);
     const found = await this.profiles
-      .find({ userId: { $nin: [userId, ...hidden] }, username: { $regex: `^${text.replace(/\./g, "\\.")}` } })
+      .find({ userId: { $nin: [userId, OFFICIAL_ID, ...hidden] }, username: { $regex: `^${text.replace(/\./g, "\\.")}` } })
       .sort({ username: 1 })
       .limit(SEARCH_LIMIT);
     return found.map((p) => {
@@ -214,6 +228,7 @@ export class FriendsService {
   /** Deja de ser amigo, retira la solicitud enviada o rechaza la recibida. Nunca quita un bloqueo. */
   async remove(userId: string, id: string): Promise<FriendsOverview> {
     const other = await this.person(userId, id);
+    this.keepOfficial(other.userId);
     const pair = pairOf(userId, other.userId);
     const done = await this.friendships.deleteOne({ pair, status: { $ne: "blocked" } });
     // Al dejar de ser amigos, la conversación se borra.
@@ -225,6 +240,7 @@ export class FriendsService {
   async block(userId: string, id: string): Promise<FriendsOverview> {
     await this.requireProfile(userId);
     const other = await this.person(userId, id, true);
+    this.keepOfficial(other.userId);
     const apply = () =>
       this.friendships.updateOne(
         { pair: pairOf(userId, other.userId) },
@@ -369,14 +385,92 @@ export class FriendsService {
   private async notifyMessage(from: string, to: string, pair: string, sentAt: Date, photo = false, text = ""): Promise<void> {
     const link = await this.friendships.findOne({ pair, status: "accepted" });
     const seen = link?.readAt?.[to];
-    if (!link || (seen && new Date(seen) >= sentAt)) return;
+    if (!link || (seen && new Date(seen) >= sentAt) || link.mutedBy?.includes(to)) return;
+    // A la cuenta oficial la atiende el administrador: se le avisa a él.
+    if (to === OFFICIAL_ID) {
+      await this.photos.notifyAdmins("Mensaje nuevo", "Te han escrito a Élite Trainer Admin", "admin-inbox");
+      return;
+    }
     const [me, recipient] = await Promise.all([this.profiles.findOne({ userId: from }), this.profiles.findOne({ userId: to })]);
     if (!me) return;
     // Lo que dice el aviso lo elige quien lo recibe (Ajustes): con texto, solo quién, o nada.
     const mode: PushContentMode = recipient?.pushContent ?? DEFAULT_PUSH_CONTENT;
-    const { title, body } = messagePush(mode, shownName(me), text, photo);
+    const { title, body } = messagePush(mode, shownName(me), text, photo, from === OFFICIAL_ID);
     // Sin decir quién: la etiqueta tampoco lleva su id, para que un aviso anónimo no se pueda atribuir.
     await this.push.notify(to, { title, body, path: `/chat/${me.id}`, tag: mode === "none" ? "chat-any" : `chat-${me.id}` }, MESSAGE_PUSH_EVERY_MS);
+  }
+
+  private keepOfficial(other: string): void {
+    if (other === OFFICIAL_ID) throw new BadRequestException("La conversación del equipo no se puede eliminar ni bloquear (puedes silenciarla)");
+  }
+
+  /** Silenciar los avisos de una conversación (o volver a recibirlos). */
+  async setMuted(userId: string, id: string, muted: boolean): Promise<FriendsOverview> {
+    const { pair } = await this.friendship(userId, id);
+    await this.friendships.updateOne({ pair }, muted ? { $addToSet: { mutedBy: userId } } : { $pull: { mutedBy: userId } });
+    return this.overview(userId);
+  }
+
+  private async ensureOfficialProfile(): Promise<void> {
+    if (await this.profiles.exists({ userId: OFFICIAL_ID })) return;
+    await this.profiles
+      .create({ userId: OFFICIAL_ID, username: OFFICIAL_USERNAME, display: OFFICIAL_NAME })
+      // Dos peticiones a la vez: ya está creada.
+      .catch((error) => (duplicate(error) ? undefined : Promise.reject(error)));
+  }
+
+  /**
+   * La amistad con la cuenta oficial, para quienes tienen nombre de usuario. Se crea una vez y ya no se puede quitar.
+   * Solo escribe las que faltan: esto se mira en cada consulta de Amigos.
+   */
+  async ensureOfficial(...userIds: string[]): Promise<void> {
+    const pairs = userIds.filter((id) => id !== OFFICIAL_ID).map((id) => ({ id, pair: pairOf(id, OFFICIAL_ID) }));
+    const have = new Set((await this.friendships.find({ pair: { $in: pairs.map((p) => p.pair) } }, { pair: 1 })).map((f) => f.pair));
+    const missing = pairs.filter((p) => !have.has(p.pair));
+    if (missing.length === 0) return;
+    const named = new Set((await this.profiles.find({ userId: { $in: missing.map((p) => p.id) } }, { userId: 1 })).map((p) => p.userId));
+    const create = missing.filter((p) => named.has(p.id));
+    if (create.length === 0) return;
+    await this.ensureOfficialProfile();
+    await this.friendships
+      .insertMany(
+        create.map(({ id, pair }) => ({ pair, users: [OFFICIAL_ID, id], status: "accepted" as const, by: OFFICIAL_ID, blockedBy: [] })),
+        { ordered: false },
+      )
+      .catch((error) => (duplicate(error) ? undefined : Promise.reject(error)));
+  }
+
+  /** Todas las personas a las que puede escribir la cuenta oficial (menos los administradores). */
+  private async everyone(): Promise<string[]> {
+    const admins = await this.photos.administrators();
+    const all = await this.profiles.find({ userId: { $nin: [OFFICIAL_ID, ...admins] } }, { userId: 1 });
+    return all.map((p) => p.userId);
+  }
+
+  /** Lo que ve el administrador: una conversación por persona. */
+  async officialInbox(): Promise<FriendsOverview> {
+    await this.ensureOfficialProfile();
+    await this.ensureOfficial(...(await this.everyone()));
+    return this.overview(OFFICIAL_ID);
+  }
+
+  /**
+   * El mismo texto a todos. Se contesta enseguida y se envía por detrás (la puerta de la API corta a los 30 s). El mismo
+   * `clientId` no vuelve a publicar a quien ya lo tiene: reintentar no duplica.
+   */
+  async broadcast(text: string, clientId: string): Promise<{ sent: number }> {
+    const people = await this.everyone();
+    await this.ensureOfficialProfile();
+    await this.ensureOfficial(...people);
+    const profiles = await this.profiles.find({ userId: { $in: people } });
+    void (async () => {
+      let failed = 0;
+      for (const profile of profiles) {
+        await this.send(OFFICIAL_ID, profile.id, text, clientId).catch(() => (failed += 1));
+      }
+      if (failed > 0) this.logger.warn(`Mensaje a todos: ${failed} de ${profiles.length} sin enviar`);
+    })();
+    return { sent: profiles.length };
   }
 
   private otherOf(pair: string, userId: string): string {

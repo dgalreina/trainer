@@ -30,7 +30,9 @@ export function PushBridge() {
         return;
       }
       if (path !== '/amigos' && !path?.startsWith('/chat/')) return;
-      if (path === current.current) return;
+      // En la bandeja oficial la ruta es la misma que la del chat personal con esa persona: ahí sí hay que cambiar.
+      const inInbox = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('inbox') === '1';
+      if (path === current.current && !inInbox) return;
       // Desde otro chat se sustituye: si se apilara, el de debajo seguiría abierto por detrás.
       if (current.current.startsWith('/chat/')) router.replace(path as Href);
       else router.push(path as Href);

@@ -1,4 +1,4 @@
-import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendMessage, type FriendReceipts, type OpenedOnce, type ReportReason } from '@trainer/shared';
+import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendsOverview, type FriendMessage, type FriendReceipts, type OpenedOnce, type ReportReason } from '@trainer/shared';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
@@ -48,7 +48,7 @@ function statusOf(message: FriendMessage, receipts: FriendReceipts | null): Tick
  * La cabecera flotante: flecha, foto y nombre cada uno sobre su fondo blanco, por encima del resto. Entra con un fundido
  * (sin deslizarse), así no se nota el desfase entre lo que sube el sistema y lo que tarda la app en enterarse.
  */
-function FloatingHeader({ top, name, photoUrl, onBack }: { top: number; name?: string; photoUrl?: string | null; onBack: () => void }) {
+function FloatingHeader({ top, name, photoUrl, official, onBack }: { top: number; name?: string; photoUrl?: string | null; official?: boolean; onBack: () => void }) {
   const theme = useTheme();
   const opacity = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -64,10 +64,10 @@ function FloatingHeader({ top, name, photoUrl, onBack }: { top: number; name?: s
       </Pressable>
       {/* La foto (o la inicial) va suelta, sin fondo, y a su derecha el nombre sobre blanco. */}
       <View style={styles.floatingWho}>
-        <Avatar name={name ?? '?'} photoUrl={photoUrl} size={40} />
+        <Avatar name={name ?? '?'} photoUrl={photoUrl} official={official} size={40} />
         <View style={[styles.floatingChip, styles.floatingName, { backgroundColor: theme.background }]}>
           <ThemedText type="smallBold" numberOfLines={1}>
-            {name ? `@${name}` : 'Chat'}
+            {name ? (official ? name : `@${name}`) : 'Chat'}
           </ThemedText>
         </View>
       </View>
@@ -141,7 +141,9 @@ const merge = (old: FriendMessage[], next: FriendMessage[]) => {
 
 /** El chat con un amigo: solo texto. En salmón, para no confundirlo con el del entrenador. */
 export function FriendChatScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // Con `inbox`, es el administrador contestando como la cuenta oficial.
+  const { id, inbox } = useLocalSearchParams<{ id: string; inbox?: string }>();
+  const base = inbox ? `/admin/inbox/${id}` : `/friends/${id}`;
   const router = useRouter();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -149,8 +151,14 @@ export function FriendChatScreen() {
   // En iPhone, al salir el teclado lo visible se desplaza hacia arriba y la cabecera (flecha, foto y nombre) se perdía:
   // el chat se coloca exactamente en la parte visible, así la cabecera siempre está arriba del todo.
   const viewport = useVisualViewport();
-  const { overview, reload, block } = useFriends();
+  const { overview: mine, reload, block, setMuted } = useFriends();
+  const [inboxOverview, setInboxOverview] = useState<FriendsOverview | null>(null);
+  useEffect(() => {
+    if (inbox) api.get<FriendsOverview>('/admin/inbox').then(setInboxOverview).catch(() => undefined);
+  }, [inbox]);
+  const overview = inbox ? inboxOverview : mine;
   const friend = overview?.friends.find((f) => f.id === id);
+  const friendName = friend ? (friend.official ? friend.username : `@${friend.username}`) : null;
 
   const [messages, setMessages] = useState<FriendMessage[] | null>(null);
   const [draft, setDraft] = useState('');
@@ -201,7 +209,7 @@ export function FriendChatScreen() {
         // Se pide con unos segundos de solape: un mensaje que se guarde un instante tarde no se pierde (los repetidos
         // los quita `merge`).
         const after = newest.current ? `?after=${encodeURIComponent(new Date(Date.parse(newest.current) - OVERLAP_MS).toISOString())}` : '';
-        const next = await api.get<FriendMessage[]>(`/friends/${id}/messages${after}`);
+        const next = await api.get<FriendMessage[]>(`${base}/messages${after}`);
         const last = next[next.length - 1]?.createdAt;
         const advanced = Boolean(last) && last !== newest.current;
         if (last) newest.current = last;
@@ -215,7 +223,7 @@ export function FriendChatScreen() {
     } finally {
       loading.current = false;
     }
-  }, [id]);
+  }, [base]);
 
   // Solo con esta pantalla delante: tapada por otra, daría por leído lo que no se está viendo.
   const focused = useIsFocused();
@@ -234,7 +242,7 @@ export function FriendChatScreen() {
     let cancelled = false;
     const look = () =>
       api
-        .get<FriendReceipts>(`/friends/${id}/receipts`)
+        .get<FriendReceipts>(`${base}/receipts`)
         .then((next) => !cancelled && setReceipts((old) => (old && old.deliveredAt === next.deliveredAt && old.readAt === next.readAt && (old.opened ?? []).join() === (next.opened ?? []).join() ? old : next)))
         .catch(() => undefined);
     void look();
@@ -245,7 +253,7 @@ export function FriendChatScreen() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [id, focused]);
+  }, [base, focused]);
 
   // Al salir, la lista de amigos ya no debe enseñar como nuevo lo que se ha leído.
   useEffect(() => () => void reload(), [reload]);
@@ -275,7 +283,7 @@ export function FriendChatScreen() {
     setSendingPhoto(true);
     try {
       // La foto va sola, sin texto: lo que haya escrito en el cuadro no se toca.
-      const message = await api.post<FriendMessage>(`/friends/${id}/images`, {
+      const message = await api.post<FriendMessage>(`${base}/images`, {
         image: picked.image,
         clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
         ...(replyingTo ? { replyTo: replyingTo.id } : {}),
@@ -297,7 +305,7 @@ export function FriendChatScreen() {
   /** Abrir una foto de un solo vistazo: se ve a pantalla completa y, al cerrarla, desaparece. */
   async function openOnce(message: FriendMessage) {
     try {
-      const photo = await api.post<OpenedOnce>(`/friends/${id}/messages/${message.id}/open`, {});
+      const photo = await api.post<OpenedOnce>(`${base}/messages/${message.id}/open`, {});
       setReported(false);
       setOnce({ message, photo });
       // Ya figura como abierta.
@@ -313,12 +321,12 @@ export function FriendChatScreen() {
     setMenuFor(null);
     setReplyingTo((current) => (current?.id === message.id ? null : current));
     try {
-      await api.delete(`/friends/${id}/messages/${message.id}`);
+      await api.delete(`${base}/messages/${message.id}`);
       setMessages((old) => (old ?? []).filter((m) => m.id !== message.id));
       flash('Mensaje eliminado', () => {
         setNotice(null);
         api
-          .post(`/friends/${id}/messages/${message.id}/restore`, {})
+          .post(`${base}/messages/${message.id}/restore`, {})
           .then(() => setMessages((old) => merge(old ?? [], [message])))
           .catch(() => flash('No se ha podido deshacer'));
       });
@@ -330,7 +338,7 @@ export function FriendChatScreen() {
   /** «Reportar»: se lo manda al administrador con un poco de contexto. Devuelve si se ha podido. */
   async function reportMessage(message: FriendMessage, reason: ReportReason): Promise<boolean> {
     try {
-      await api.post(`/friends/${id}/messages/${message.id}/report`, { reason });
+      await api.post(`${base}/messages/${message.id}/report`, { reason });
       return true;
     } catch (e) {
       setMenuFor(null);
@@ -358,7 +366,7 @@ export function FriendChatScreen() {
         text: message.text,
         clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
       });
-      flash(`Enviado a @${to.username}`);
+      flash(`Enviado a ${to.official ? to.username : `@${to.username}`}`);
     } catch (e) {
       flash(e instanceof Error ? e.message : 'No se ha podido reenviar');
     }
@@ -373,7 +381,7 @@ export function FriendChatScreen() {
       if (pending.current?.text !== text || pending.current?.replyTo !== replyingTo?.id) {
         pending.current = { text, clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, ...(replyingTo ? { replyTo: replyingTo.id } : {}) };
       }
-      const message = await api.post<FriendMessage>(`/friends/${id}/messages`, pending.current);
+      const message = await api.post<FriendMessage>(`${base}/messages`, pending.current);
       pending.current = null;
       atEnd.current = true;
       // Si mientras tanto ha empezado a escribir otro, no se le borra.
@@ -388,26 +396,41 @@ export function FriendChatScreen() {
     }
   }
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/amigos'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace(inbox ? '/yo' : '/amigos'));
 
   return (
     <ThemedView style={styles.root}>
       {/* Con el teclado abierto, iPhone desplaza todo hacia arriba y la cabecera se sale de la pantalla: aparece flotando
           arriba (sin moverse hacia abajo) con la flecha, la foto y el nombre. */}
       {viewport && viewport.top > 8 ? (
-        <FloatingHeader top={viewport.top + insets.top + Spacing.one} name={friend?.username} photoUrl={friend?.photoUrl} onBack={back} />
+        <FloatingHeader top={viewport.top + insets.top + Spacing.one} name={friend?.username} photoUrl={friend?.photoUrl} official={friend?.official} onBack={back} />
       ) : null}
       <View style={[styles.column, { paddingTop: insets.top, paddingBottom: keyboard > 0 ? keyboard + Spacing.two : insets.bottom + Spacing.three }]}>
         <View style={styles.header}>
           <BackButton onPress={back} />
           <View style={styles.title}>
             {/* Su foto (si la tiene aprobada) o su inicial, y a su lado el nombre. */}
-            {friend ? <Avatar name={friend.username} photoUrl={friend.photoUrl} size={32} /> : null}
+            {friend ? <Avatar name={friend.username} photoUrl={friend.photoUrl} official={friend.official} size={32} /> : null}
             <ThemedText type="smallBold" numberOfLines={1} style={styles.titleText}>
-              {friend ? `@${friend.username}` : 'Chat'}
+              {friendName ?? 'Chat'}
             </ThemedText>
           </View>
-          <View style={{ width: BACK_BUTTON_SIZE }} />
+          {/* La conversación del equipo no se bloquea, pero sí se silencia. */}
+          {friend?.official ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={friend.muted ? 'Activar los avisos' : 'Silenciar'}
+              onPress={() => void setMuted(id, !friend.muted).then(() => flash(friend.muted ? 'Avisos activados' : 'Silenciado: no te llegarán avisos'))}
+              hitSlop={6}
+              style={styles.bell}>
+              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+                <Path d="M6 17V11a6 6 0 1112 0v6l1.5 1.5h-15L6 17zM10 21h4" stroke={theme.textSecondary} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                {friend.muted ? <Path d="M4 4l16 16" stroke={theme.textSecondary} strokeWidth={1.8} strokeLinecap="round" /> : null}
+              </Svg>
+            </Pressable>
+          ) : (
+            <View style={{ width: BACK_BUTTON_SIZE }} />
+          )}
         </View>
 
         {/* Como en el chat con el entrenador: el texto se desvanece suavemente arriba y queda un margen antes del cuadro de texto. */}
@@ -460,7 +483,7 @@ export function FriendChatScreen() {
                   {message.replyTo ? (
                     <View style={[styles.quote, { borderLeftColor: message.replyTo.mine ? theme.primary : theme.butterEdge, backgroundColor: message.mine ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.6)' }]}>
                       <ThemedText type="smallBold" numberOfLines={1} style={message.mine ? { color: theme.onPrimary } : undefined}>
-                        {message.replyTo.mine ? 'Tú' : friend ? `@${friend.username}` : 'Mensaje'}
+                        {message.replyTo.mine ? 'Tú' : (friendName ?? 'Mensaje')}
                       </ThemedText>
                       <ThemedText type="small" numberOfLines={2} style={message.mine ? { color: theme.onPrimary } : undefined} themeColor={message.replyTo.text ? undefined : 'textSecondary'}>
                         {message.replyTo.text ?? 'Mensaje no disponible'}
@@ -541,7 +564,7 @@ export function FriendChatScreen() {
           <View style={[styles.replyBar, { backgroundColor: theme.backgroundElement, borderLeftColor: replyingTo.mine ? theme.primary : theme.butterEdge }]}>
             <View style={styles.replyText}>
               <ThemedText type="smallBold" numberOfLines={1}>
-                Respondiendo a {replyingTo.mine ? 'ti' : friend ? `@${friend.username}` : 'su mensaje'}
+                Respondiendo a {replyingTo.mine ? 'ti' : (friendName ?? 'su mensaje')}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
                 {replyingTo.text || (replyingTo.image ? (replyingTo.image.viewOnce ? '📷 Foto de un solo vistazo' : '📷 Foto') : '')}
@@ -629,7 +652,7 @@ export function FriendChatScreen() {
                 Solo se puede ver una vez. Al cerrar, desaparece del chat.
               </ThemedText>
               <View style={styles.onceButtons}>
-                {reported ? (
+                {friend?.official ? null : reported ? (
                   <ThemedText type="small" style={{ color: '#FFFFFF' }}>
                     Reporte enviado. Gracias.
                   </ThemedText>
@@ -659,7 +682,10 @@ export function FriendChatScreen() {
       {menuFor ? (
         <MessageMenu
           message={menuFor}
-          others={(overview?.friends ?? []).filter((f) => f.id !== id)}
+          others={inbox ? [] : (overview?.friends ?? []).filter((f) => f.id !== id)}
+          reportable={!friend?.official}
+          blockable={!inbox}
+          forwardable={!inbox}
           onClose={() => setMenuFor(null)}
           onReply={() => {
             setReplyingTo(menuFor);
@@ -719,6 +745,7 @@ const styles = StyleSheet.create({
   viewerImage: { width: '100%', height: '100%' },
   noticeRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one },
   replyClose: { padding: Spacing.one },
+  bell: { width: BACK_BUTTON_SIZE, height: BACK_BUTTON_SIZE, alignItems: 'center', justifyContent: 'center' },
   timeRow: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 4 },
   time: { fontSize: 11, lineHeight: 14 },
   inputBox: {

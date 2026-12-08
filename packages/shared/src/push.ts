@@ -48,12 +48,14 @@ export type SetPushContent = z.infer<typeof setPushContentSchema>;
 export const PUSH_TEXT_CHARS = 100;
 
 /** El título y el texto del aviso de un mensaje nuevo, según lo que haya elegido quien lo recibe. */
-export function messagePush(mode: PushContentMode, from: string, text: string, hasImage: boolean): { title: string; body: string } {
+export function messagePush(mode: PushContentMode, from: string, text: string, hasImage: boolean, official = false): { title: string; body: string } {
+  // La cuenta oficial no es un nombre de usuario: va sin arroba.
+  const who = official ? from : `@${from}`;
   if (mode === "none") return { title: "Mensaje nuevo", body: "Tienes un mensaje nuevo" };
   if (mode === "full") {
     const clean = text.trim().replace(/\s+/g, " ");
     const shown = clean ? (clean.length > PUSH_TEXT_CHARS ? `${clean.slice(0, PUSH_TEXT_CHARS - 1)}…` : clean) : hasImage ? "📷 Foto" : "";
-    return { title: "Mensaje nuevo", body: shown ? `@${from}: ${shown}` : `@${from} te ha escrito` };
+    return { title: "Mensaje nuevo", body: shown ? `${who}: ${shown}` : `${who} te ha escrito` };
   }
-  return { title: "Mensaje nuevo", body: hasImage ? `@${from} te ha enviado una foto` : `@${from} te ha escrito` };
+  return { title: "Mensaje nuevo", body: hasImage ? `${who} te ha enviado una foto` : `${who} te ha escrito` };
 }

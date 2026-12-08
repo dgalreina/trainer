@@ -20,6 +20,9 @@ export function MessageMenu({
   onReport,
   onBlock,
   onDelete,
+  reportable = true,
+  blockable = true,
+  forwardable = true,
 }: {
   message: FriendMessage;
   /** Los demás amigos, a quienes se puede reenviar. */
@@ -34,6 +37,11 @@ export function MessageMenu({
   onReport: (reason: ReportReason) => Promise<boolean>;
   onBlock: () => void;
   onDelete: () => void;
+  /** Con la cuenta oficial no hay a quién reportar; desde su bandeja tampoco se reenvía. */
+  reportable?: boolean;
+  /** Desde la bandeja oficial se reporta, pero no se ofrece bloquear. */
+  blockable?: boolean;
+  forwardable?: boolean;
 }) {
   const theme = useTheme();
   const [step, setStep] = useState<'menu' | 'forward' | 'report' | 'reported'>('menu');
@@ -90,7 +98,7 @@ export function MessageMenu({
                     </ThemedText>
                   ) : null}
                   {others.map((friend) => (
-                    <Row key={friend.id} label={`@${friend.username}`} onPress={() => onForward(friend)} lead={<Avatar name={friend.username} photoUrl={friend.photoUrl} size={30} />} />
+                    <Row key={friend.id} label={friend.official ? friend.username : `@${friend.username}`} onPress={() => onForward(friend)} lead={<Avatar name={friend.username} photoUrl={friend.photoUrl} official={friend.official} size={30} />} />
                   ))}
                 </ScrollView>
               </>
@@ -108,11 +116,17 @@ export function MessageMenu({
                 <ThemedText type="smallBold" style={styles.heading}>
                   Reporte enviado. Gracias, lo revisaremos.
                 </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.heading}>
-                  ¿Quieres bloquear también a @{friendName}? Dejaréis de ser amigos y no podrá escribirte ni encontrarte.
-                </ThemedText>
-                <Row label={`Bloquear a @${friendName}`} danger onPress={onBlock} />
-                <Row label="No, gracias" onPress={onClose} />
+                {blockable ? (
+                  <>
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.heading}>
+                      ¿Quieres bloquear también a @{friendName}? Dejaréis de ser amigos y no podrá escribirte ni encontrarte.
+                    </ThemedText>
+                    <Row label={`Bloquear a @${friendName}`} danger onPress={onBlock} />
+                    <Row label="No, gracias" onPress={onClose} />
+                  </>
+                ) : (
+                  <Row label="Cerrar" onPress={onClose} />
+                )}
               </>
             ) : (
               <>
@@ -138,7 +152,7 @@ export function MessageMenu({
                     }
                   />
                 ) : null}
-                {message.image ? null : (
+                {message.image || !forwardable ? null : (
                   <Row
                     label="Reenviar"
                     onPress={() => setStep('forward')}
@@ -150,7 +164,7 @@ export function MessageMenu({
                   />
                 )}
                 {/* Solo se denuncia lo que escribe la otra persona. */}
-                {message.mine ? null : (
+                {message.mine || !reportable ? null : (
                   <Row
                     label="Reportar"
                     onPress={() => setStep('report')}
