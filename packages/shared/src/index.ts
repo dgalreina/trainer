@@ -1,5 +1,6 @@
 // Contrato compartido entre apps/mobile y apps/api.
 // Los esquemas de Zod son la fuente de verdad: los tipos salen de ellos.
+export * from "./account";
 export * from "./exercise";
 export * from "./equipment";
 export * from "./food";

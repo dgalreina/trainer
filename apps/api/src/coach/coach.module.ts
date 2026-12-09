@@ -1,3 +1,4 @@
+import { AccountModule } from "../account/account.module.js";
 import { Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { DietsModule } from "../diets/diets.module.js";
@@ -40,6 +41,7 @@ import { CoachService } from "./coach.service.js";
 
 @Module({
   imports: [
+    AccountModule,
     MongooseModule.forFeature([
       { name: CoachUsageDoc.name, schema: CoachUsageSchema },
       { name: CoachMessageDoc.name, schema: CoachMessageSchema },

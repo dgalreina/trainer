@@ -13,6 +13,7 @@ import { OnboardingGate } from '@/components/onboarding-gate';
 import { PushBridge } from '@/components/push-bridge';
 import { ScreenTip } from '@/components/screen-tip';
 import { AllSessionsProvider } from '@/lib/all-sessions';
+import { AccountProvider } from '@/lib/account';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CoachProvider } from '@/lib/coach';
 import { DietsProvider } from '@/lib/diets';
@@ -119,6 +120,7 @@ function ThemedApp() {
   return (
     <ThemeProvider value={navTheme}>
       <AuthProvider>
+        <AccountProvider>
         <AllSessionsProvider>
         <ExercisesProvider>
           <FoodsProvider>
@@ -139,6 +141,7 @@ function ThemedApp() {
           </FoodsProvider>
         </ExercisesProvider>
         </AllSessionsProvider>
+        </AccountProvider>
       </AuthProvider>
     </ThemeProvider>
   );

@@ -30,10 +30,19 @@ export class SocialProfileDoc {
   /** El nombre con las mayúsculas que eligió la persona; `username` (minúsculas) es el que cuenta para ser único. Los antiguos no lo tienen. */
   @Prop({ type: String })
   display?: string;
+
+  /** Su cuenta est� pendiente de borrado: para los dem�s no existe (ver el filtro de abajo). */
+  @Prop({ type: Boolean })
+  hidden?: boolean;
 }
 
 export type SocialProfileDocument = HydratedDocument<SocialProfileDoc>;
 export const SocialProfileSchema = SchemaFactory.createForClass(SocialProfileDoc);
+// Por defecto ninguna consulta ve los perfiles ocultos (cuentas pendientes de borrado): as� no hay que acordarse en cada
+// sitio. Solo con la opci�n `withHidden` se ven (el borrado de la cuenta).
+SocialProfileSchema.pre(["find", "findOne", "countDocuments"], function () {
+  if (!this.getOptions().withHidden) this.where({ hidden: { $ne: true } });
+});
 
 /**
  * Dónde estaba cada persona la última vez que abrió la app, SOLO si activó «Personas cerca». Nunca la posición exacta:

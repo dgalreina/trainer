@@ -4,7 +4,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Button } from '@/components/form';
-import { HoldButton } from '@/components/hold-button';
+import { HOLD_CRITICAL_MS, HoldButton } from '@/components/hold-button';
 import { LocationCard } from '@/components/location-card';
 import { OptionRows } from '@/components/option-rows';
 import { PushCard } from '@/components/push-card';
@@ -12,6 +12,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAccount } from '@/lib/account';
 import { useCoach } from '@/lib/coach';
 import { useFriends } from '@/lib/friends';
 import { useSettings } from '@/lib/settings';
@@ -31,7 +32,8 @@ export function SettingsScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { overview, setReceipts, setPushContent } = useFriends();
-  const { messages, clearConversation } = useCoach();
+  const { messages, clearConversation, usage } = useCoach();
+  const { requestDeletion } = useAccount();
   const { showTips, settings, setCoachNudges } = useSettings();
   const { forceLight, setForceLight } = useThemePreference();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/yo'));
@@ -156,6 +158,23 @@ export function SettingsScreen() {
 
       <Group title="Ejercicios" />
       <Button title="Catálogo de ejercicios" variant="secondary" onPress={() => router.push('/ejercicios')} />
+
+      {usage?.isAdmin ? null : (
+        <>
+          <Group title="Cuenta" />
+          <HoldButton
+            tone="danger"
+            title="Borrar mi cuenta"
+            hint="Mantén pulsado 5 s para borrar"
+            warning="Tu cuenta se borrará en 30 días; hasta entonces puedes recuperarla"
+            duration={HOLD_CRITICAL_MS}
+            onConfirm={() => void requestDeletion().catch(() => {})}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            Se borrarán tu perfil, entrenos, dieta, fotos y conversaciones. Tienes 30 días para cambiar de idea.
+          </ThemedText>
+        </>
+      )}
     </Screen>
   );
 }

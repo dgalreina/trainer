@@ -3,6 +3,7 @@ import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@ne
 import { InjectModel } from "@nestjs/mongoose";
 import { doneRoutineIds, type WorkoutSession } from "@trainer/shared";
 import type { Model } from "mongoose";
+import { AccountService } from "../../account/account.service.js";
 import { ExercisesService } from "../../exercises/exercises.service.js";
 import { PushSubscriptionDoc } from "../../push/push-subscription.schema.js";
 import { PushService } from "../../push/push.service.js";
@@ -76,6 +77,7 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
     private readonly conversation: CoachConversationService,
     private readonly usage: CoachUsageService,
     private readonly coach: CoachService,
+    private readonly accounts: AccountService,
   ) {}
 
   onModuleInit(): void {
@@ -156,6 +158,8 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
 
   /** A esta persona le toca ya el mensaje: se comprueba lo último y, solo si todo encaja, se llama a la IA. */
   private async send(userId: string, now: { day: string; time: string }): Promise<void> {
+    // Una cuenta que ha pedido borrarse no recibe nada.
+    if (await this.accounts.pendingDeleteAt(userId)) return;
     const settings = await this.settings.get(userId);
     if (!settings.coachNudges || !settings.activeTrainingId) return;
 
