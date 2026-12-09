@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/card';
 import { DateField } from '@/components/date-field';
-import { DateTap } from '@/components/date-tap';
 import { Button } from '@/components/form';
 import { HOLD_CRITICAL_MS, HOLD_LIGHT_MS, HoldButton } from '@/components/hold-button';
 import { Sheet } from '@/components/sheet';
@@ -239,13 +238,7 @@ export function StudySection() {
                       <View style={[styles.thumbClip, { backgroundColor: theme.background }]}>
                         <FramedPhoto photo={photo} crop={photo.crop} width={THUMB_WIDTH} />
                       </View>
-                      {/* Tocar la fecha abre el calendario del móvil y, al aceptar, la foto se recoloca por fecha. */}
-                      <DateTap
-                        value={photo.day}
-                        label="Cambiar la fecha de la foto"
-                        onPick={(day) => void run(api.patch<StudyOverview>(`/me/study/photos/${photo.id}`, { day }))}>
-                        <ThemedText type="small">{formatDay(photo.day)}</ThemedText>
-                      </DateTap>
+                      <ThemedText type="small">{formatDay(photo.day)}</ThemedText>
                       {photo.weightKg !== null ? (
                         <ThemedText type="small" themeColor="textSecondary">
                           {photo.weightKg.toLocaleString('es-ES')} kg
