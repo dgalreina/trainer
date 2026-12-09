@@ -19,7 +19,7 @@ import type { AuthUser } from "../auth/current-user.decorator.js";
 import { anthropic, isBillingError, modelsFor, reasoningFor } from "../coach/anthropic.js";
 import { CoachUsageService } from "../coach/coach-usage.service.js";
 import { CoachService } from "../coach/coach.service.js";
-import { COMPARISON_PROMPT } from "../coach/prompts/index.js";
+import { COMPARISON_PROMPT, COMPARISON_STRUCTURE_PROMPT } from "../coach/prompts/index.js";
 import { PhotoStorage } from "../photos/photo-storage.js";
 import {
   StudyComparisonDoc,
@@ -30,7 +30,9 @@ import {
 } from "./study.schema.js";
 
 /** Dos fotos y un texto corto: el tope incluye los tokens de pensamiento. */
-const COMPARISON_MAX_TOKENS = 2500;
+const COMPARISON_MAX_TOKENS = 4000;
+/** El segundo paso solo pasa a formulario un texto corto. */
+const STRUCTURE_MAX_TOKENS = 1500;
 /** Intentos si la respuesta llega incompleta. */
 const COMPARISON_ATTEMPTS = 2;
 /** Un análisis «en marcha» desde hace más de esto se da por perdido (por ejemplo, si se reinició el servidor). */
@@ -59,9 +61,6 @@ const EMIT_COMPARISON: Anthropic.Tool = {
           type: "object",
           properties: {
             zone: { type: "string", enum: [...STUDY_ZONES] },
-            // Estas dos descripciones no se enseñan ni se guardan: obligan a mirar cada foto por separado ANTES de decidir.
-            seen_in_photo_1: { type: "string", description: "Lo que ves en esta zona en la foto 1: forma, volumen, separaciones, definición." },
-            seen_in_photo_2: { type: "string", description: "Lo mismo en la foto 2." },
             change: {
               type: "string",
               enum: [...STUDY_CHANGES],
@@ -69,7 +68,7 @@ const EMIT_COMPARISON: Anthropic.Tool = {
             },
             note: { type: "string", description: "Una frase corta (máximo 120 caracteres) de lo que se aprecia, sin cifras." },
           },
-          required: ["zone", "seen_in_photo_1", "seen_in_photo_2", "change", "note"],
+          required: ["zone", "change", "note"],
           additionalProperties: false,
         },
         description: "De 0 a 6 zonas, sin repetir.",
@@ -98,7 +97,8 @@ function factsText(facts: StudyFacts, photos: [StudyPhotoDocument, StudyPhotoDoc
     `${values[0] == null ? "sin dato" : `${kg(values[0])} ${unit}`} → ${values[1] == null ? "sin dato" : `${kg(values[1])} ${unit}`}`;
   const lines = [`- Peso: ${pair(facts.weightKg, "kg")}`];
   for (const lift of facts.lifts) lines.push(`- ${lift.name} (mejor marca de los 30 días anteriores a cada foto): ${pair(lift.values, lift.unit === "kg" ? "kg" : "reps")}`);
-  return `Foto 1: ${photos[0].day}. Foto 2: ${photos[1].day}.\nDatos calculados por la app (de la fecha de cada foto):\n${lines.join("\n")}`;
+  void photos; // Las fechas no se le dicen: solo importa la evolución de A a B.
+  return ["Datos calculados por la app (de A a B):", ...lines].join("\n");
 }
 
 /**
@@ -191,34 +191,53 @@ export class StudyComparisonService {
       const intro = `Postura: ${POSE_LABELS[photos[0].pose]}.\n${factsText(facts, photos)}`;
       const content: Anthropic.ContentBlockParam[] = [
         { type: "text", text: intro },
-        { type: "text", text: "Foto 1 (la más antigua):" },
+        { type: "text", text: "Foto A:" },
         { type: "image", source: { type: "base64", media_type: "image/jpeg", data: (bytes[0] as Buffer).toString("base64") } },
-        { type: "text", text: "Foto 2 (la más reciente):" },
+        { type: "text", text: "Foto B:" },
         { type: "image", source: { type: "base64", media_type: "image/jpeg", data: (bytes[1] as Buffer).toString("base64") } },
       ];
-      // Si la respuesta llega incompleta se pide una vez más (el modo estricto lo evita casi siempre).
+      // Paso 1: el entrenador mira las fotos y opina LIBREMENTE, en texto corrido (sin formulario que le empobrezca).
+      const record = (m: string, usage: Anthropic.Usage, stop: string | null) =>
+        this.usage.record(
+          user.userId,
+          m,
+          {
+            inputTokens: usage.input_tokens,
+            outputTokens: usage.output_tokens,
+            cacheReadTokens: usage.cache_read_input_tokens ?? 0,
+            cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
+          },
+          stop,
+        );
+      const free = await anthropic().messages.create({
+        model,
+        max_tokens: COMPARISON_MAX_TOKENS,
+        ...reasoningFor(model),
+        system: [{ type: "text", text: COMPARISON_PROMPT }],
+        messages: [{ role: "user", content }],
+      });
+      await record(model, free.usage, free.stop_reason);
+      const opinion = free.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("\n")
+        .trim();
+      if (!opinion) throw new Error("El entrenador no entregó su opinión");
+
+      // Paso 2: otro modelo (barato, sin ver las fotos) solo pasa esa opinión al formulario de la app.
+      const structurer = modelsFor("c").chat;
       let parsed: ReturnType<typeof outputSchema.safeParse> | null = null;
       for (let attempt = 1; attempt <= COMPARISON_ATTEMPTS; attempt++) {
         const response = await anthropic().messages.create({
-          model,
-          max_tokens: COMPARISON_MAX_TOKENS,
-          ...reasoningFor(model),
-          system: [{ type: "text", text: COMPARISON_PROMPT }],
+          model: structurer,
+          max_tokens: STRUCTURE_MAX_TOKENS,
+          ...reasoningFor(structurer),
+          system: [{ type: "text", text: COMPARISON_STRUCTURE_PROMPT }],
           tools: [EMIT_COMPARISON],
-          messages: [{ role: "user", content }],
+          tool_choice: { type: "tool", name: "emit_comparison" },
+          messages: [{ role: "user", content: `Opinión del entrenador:\n\n${opinion}` }],
         });
-        // Control de coste: cada llamada guarda quién gastó cuántos tokens.
-        await this.usage.record(
-          user.userId,
-          model,
-          {
-            inputTokens: response.usage.input_tokens,
-            outputTokens: response.usage.output_tokens,
-            cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
-            cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
-          },
-          response.stop_reason,
-        );
+        await record(structurer, response.usage, response.stop_reason);
         const block = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use" && b.name === "emit_comparison");
         parsed = outputSchema.safeParse(block?.input);
         if (parsed.success) break;
