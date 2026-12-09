@@ -59,10 +59,17 @@ const EMIT_COMPARISON: Anthropic.Tool = {
           type: "object",
           properties: {
             zone: { type: "string", enum: [...STUDY_ZONES] },
-            change: { type: "string", enum: [...STUDY_CHANGES], description: "more = más volumen o definición, same = igual, less = menos, unclear = no se puede juzgar." },
+            // Estas dos descripciones no se enseñan ni se guardan: obligan a mirar cada foto por separado ANTES de decidir.
+            seen_in_photo_1: { type: "string", description: "Lo que ves en esta zona en la foto 1: forma, volumen, separaciones, definición." },
+            seen_in_photo_2: { type: "string", description: "Lo mismo en la foto 2." },
+            change: {
+              type: "string",
+              enum: [...STUDY_CHANGES],
+              description: "more/less = diferencia clara; slightly_more/slightly_less = diferencia sutil pero visible; same = no ves diferencia tras mirar con cuidado; unclear = luz, postura o encuadre impiden juzgar.",
+            },
             note: { type: "string", description: "Una frase corta (máximo 120 caracteres) de lo que se aprecia, sin cifras." },
           },
-          required: ["zone", "change", "note"],
+          required: ["zone", "seen_in_photo_1", "seen_in_photo_2", "change", "note"],
           additionalProperties: false,
         },
         description: "De 0 a 6 zonas, sin repetir.",

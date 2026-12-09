@@ -10,8 +10,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { ApiError, api } from '@/lib/api';
 import { useCoach } from '@/lib/coach';
 
-const CHANGE_MARK: Record<StudyChange, string> = { more: '▲', same: '=', less: '▼', unclear: '?' };
-const CHANGE_LABEL: Record<StudyChange, string> = { more: 'Más marcado', same: 'Igual', less: 'Menos marcado', unclear: 'No se aprecia' };
+const CHANGE_MARK: Record<StudyChange, string> = { more: '▲', slightly_more: '△', same: '=', slightly_less: '▽', less: '▼', unclear: '?' };
+const CHANGE_LABEL: Record<StudyChange, string> = {
+  more: 'Más marcado',
+  slightly_more: 'Algo más marcado',
+  same: 'Igual',
+  slightly_less: 'Algo menos marcado',
+  less: 'Menos marcado',
+  unclear: 'No se aprecia',
+};
 
 /** Cada cuánto se pregunta por el resultado mientras el entrenador mira las fotos. */
 const POLL_MS = 2000;
@@ -127,7 +134,7 @@ export function StudyAiAnalysis({ before, after, facts, consented }: { before: S
         <ThemedText type="small">{comparison.summary}</ThemedText>
         {comparison.zones?.map((z) => (
           <View key={z.zone} style={styles.zone}>
-            <ThemedText type="smallBold" style={[styles.mark, { color: z.change === 'more' ? theme.aiText : theme.textSecondary }]}>
+            <ThemedText type="smallBold" style={[styles.mark, { color: z.change === 'more' || z.change === 'slightly_more' ? theme.aiText : theme.textSecondary }]}>
               {CHANGE_MARK[z.change]}
             </ThemedText>
             <View style={styles.zoneText}>

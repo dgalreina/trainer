@@ -88,7 +88,7 @@ export const STUDY_ZONE_LABELS: Record<StudyZone, string> = {
 };
 
 /** Qué se aprecia en una zona entre la foto antigua y la reciente. `unclear` = no se puede juzgar con estas fotos. */
-export const STUDY_CHANGES = ["more", "same", "less", "unclear"] as const;
+export const STUDY_CHANGES = ["more", "slightly_more", "same", "slightly_less", "less", "unclear"] as const;
 export type StudyChange = (typeof STUDY_CHANGES)[number];
 
 /** Cuántas veces al día se puede volver a analizar la misma pareja de fotos. */
