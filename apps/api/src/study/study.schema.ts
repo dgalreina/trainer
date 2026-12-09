@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { STUDY_POSES, type StudyCrop, type StudyPose } from "@trainer/shared";
+import { STUDY_POSES, type StudyCrop, type StudyPose, type StudyZoneNote } from "@trainer/shared";
 import type { HydratedDocument } from "mongoose";
 
 /** Una foto del «Estudio». La imagen vive en el bucket privado; aquí solo dónde está y de cuándo es. */
@@ -42,6 +42,57 @@ export class StudyConsentDoc {
 
   @Prop({ type: Date, required: true })
   acceptedAt!: Date;
+
+  /** Versión del texto aceptado (`STUDY_CONSENT_VERSION`); sin ella, la 1. */
+  @Prop({ type: Number, default: 1 })
+  version?: number;
 }
 
 export const StudyConsentSchema = SchemaFactory.createForClass(StudyConsentDoc);
+
+/**
+ * El análisis del entrenador de dos fotos de una persona. Una por pareja de fotos. No lleva ninguna imagen: solo el texto
+ * y a qué fotos se refiere; se borra con cualquiera de las dos.
+ */
+@Schema({ timestamps: true, collection: "study_comparisons" })
+export class StudyComparisonDoc {
+  @Prop({ type: String, required: true })
+  userId!: string;
+
+  @Prop({ type: String, required: true })
+  beforeId!: string;
+
+  @Prop({ type: String, required: true })
+  afterId!: string;
+
+  @Prop({ type: String, enum: ["running", "done", "error"], required: true })
+  status!: "running" | "done" | "error";
+
+  @Prop({ type: String })
+  summary?: string;
+
+  @Prop({ type: Array })
+  zones?: StudyZoneNote[];
+
+  @Prop({ type: String })
+  caveat?: string;
+
+  /** Cuántos análisis se han pedido hoy para esta pareja (día UTC en `runsDay`). */
+  @Prop({ type: Number, default: 0 })
+  runs!: number;
+
+  @Prop({ type: String, default: "" })
+  runsDay!: string;
+
+  /** Marca de la ejecución en curso: solo quien la reservó puede guardar el resultado (un análisis caducado no pisa al nuevo). */
+  @Prop({ type: String })
+  runToken?: string;
+
+  createdAt!: Date;
+
+  updatedAt!: Date;
+}
+
+export type StudyComparisonDocument = HydratedDocument<StudyComparisonDoc>;
+export const StudyComparisonSchema = SchemaFactory.createForClass(StudyComparisonDoc);
+StudyComparisonSchema.index({ userId: 1, beforeId: 1, afterId: 1 }, { unique: true });

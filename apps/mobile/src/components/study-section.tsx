@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card } from '@/components/card';
 import { DateField } from '@/components/date-field';
 import { Button } from '@/components/form';
-import { HoldButton } from '@/components/hold-button';
+import { HOLD_CRITICAL_MS, HOLD_LIGHT_MS, HoldButton } from '@/components/hold-button';
 import { Sheet } from '@/components/sheet';
 import { StudyCompare } from '@/components/study-compare';
 import { FramedPhoto, FrameEditor } from '@/components/study-frame';
@@ -164,16 +164,30 @@ export function StudySection() {
         </ThemedText>
         <ThemedText type="small">
           • Se guardan cifradas en un almacenamiento privado, en la Unión Europea.{'\n'}• Solo las ves tú: ni tus amigos ni
-          el administrador.{'\n'}• Puedes borrarlas cuando quieras, una a una o todas.{'\n'}• La inteligencia artificial no
-          las mira.
+          el administrador.{'\n'}• Puedes borrarlas cuando quieras, una a una o todas.{'\n'}• Si tu plan incluye el
+          entrenador de IA, podrás pedirle que compare dos de tus fotos. Solo entonces, y solo cuando tú se lo pidas,
+          esas dos fotos se envían a Anthropic, el proveedor de la IA, para generar el análisis. El texto que sale se
+          guarda solo para ti y se borra con tus fotos. Si no tienes IA o no lo pides, nadie las mira.
         </ThemedText>
+        {data.photos.length > 0 ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            Hemos actualizado este texto. Tus fotos siguen aquí; para seguir subiendo, acéptalo de nuevo.
+          </ThemedText>
+        ) : null}
         <ThemedText type="smallBold">{noNudes}</ThemedText>
         {blocked ? (
           <ThemedText type="small" themeColor="textSecondary">
             {blocked}
           </ThemedText>
         ) : (
-          <Button title="Acepto que se guarden mis fotos" loading={busy} onPress={() => void run(api.post('/me/study/consent', {}))} />
+          <HoldButton
+            title="Acepto que se guarden mis fotos"
+            caption="Mantén pulsado"
+            hint="Mantén pulsado para aceptar"
+            duration={HOLD_LIGHT_MS}
+            loading={busy}
+            onConfirm={() => void run(api.post('/me/study/consent', {}))}
+          />
         )}
         {error ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
       </Card>
@@ -265,6 +279,7 @@ export function StudySection() {
           pose={comparing}
           title={POSES[comparing].label}
           photos={data.photos.filter((p) => p.pose === comparing)}
+          consented={data.consented}
           onClose={() => setComparing(null)}
         />
       ) : null}
@@ -276,7 +291,7 @@ export function StudySection() {
         hint="Mantén pulsado para borrarlas"
         // Se borran de verdad y no hay vuelta atrás: la barra va muy lenta y avisa mientras tanto.
         warning="Se borrarán todas tus fotos y no se puede deshacer."
-        duration={5000}
+        duration={HOLD_CRITICAL_MS}
         loading={busy && !draft && !viewing}
         onConfirm={() => void run(api.delete<StudyOverview>('/me/study'))}
       />

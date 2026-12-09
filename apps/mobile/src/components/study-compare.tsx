@@ -1,9 +1,10 @@
-import { exerciseProgress, STUDY_FRAME_RATIO, type StudyPhoto, type StudyPose, type WeightEntry } from '@trainer/shared';
+import { exerciseProgress, STUDY_FRAME_RATIO, type StudyFacts, type StudyPhoto, type StudyPose, type WeightEntry } from '@trainer/shared';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
 import { Screen } from '@/components/screen';
+import { StudyAiAnalysis } from '@/components/study-ai-analysis';
 import { FramedPhoto } from '@/components/study-frame';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -63,12 +64,15 @@ export function StudyCompare({
   pose,
   title,
   photos,
+  consented,
   onClose,
 }: {
   pose: StudyPose;
   title: string;
   /** Las de esta postura, de la más antigua a la más reciente (dos como mínimo). */
   photos: StudyPhoto[];
+  /** Ha aceptado el texto actual del Estudio (sin eso no se ofrece el análisis del entrenador). */
+  consented: boolean;
   onClose: () => void;
 }) {
   const theme = useTheme();
@@ -150,6 +154,21 @@ export function StudyCompare({
     return diff === 0 ? ' · igual' : ` · ${diff > 0 ? '+' : '−'}${num(Math.abs(diff))} ${unit}`;
   };
 
+  /** Lo que se ve bajo las dos fotos, para que el entrenador lo use como contexto (calculado aquí, no por la IA). */
+  const round = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10);
+  const facts = useMemo<StudyFacts>(
+    () => ({
+      weightKg: [round(all[0].atPhotos[index]), round(all[0].atPhotos[index + 1])],
+      lifts: all
+        .slice(1)
+        .map((item) => ({ name: item.title, unit: item.unit, values: [round(item.atPhotos[index]), round(item.atPhotos[index + 1])] as [number | null, number | null] }))
+        .filter((lift) => lift.values[0] !== null || lift.values[1] !== null),
+    }),
+    // `all` se rehace en cada pintado; sus datos solo cambian con esto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [index, weights, lifts, photos],
+  );
+
   // Las dos fotos ocupan todo el ancho, pegadas, y enseñan el encuadre de cada una.
   const photoHeight = half / STUDY_FRAME_RATIO;
   // «Espalda · puños en la cintura» → título «Espalda» y debajo «Puños en la cintura».
@@ -222,6 +241,7 @@ export function StudyCompare({
               </ThemedText>
             ) : null}
         </View>
+        {left && right ? <StudyAiAnalysis before={left} after={right} facts={facts} consented={consented} /> : null}
       </Screen>
     </Modal>
   );

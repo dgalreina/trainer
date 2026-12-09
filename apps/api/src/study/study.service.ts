@@ -4,6 +4,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import {
   ageFromBirthDate,
   PHOTO_MAX_BYTES,
+  STUDY_CONSENT_VERSION,
   STUDY_MAX_PHOTOS,
   STUDY_MAX_SIDE,
   STUDY_MIN_AGE,
@@ -18,6 +19,7 @@ import { sanitizeJpegSized } from "../photos/jpeg.js";
 import { PhotoStorage } from "../photos/photo-storage.js";
 import { ProfileService } from "../profile/profile.service.js";
 import { WeightDoc } from "../weights/weight.schema.js";
+import { StudyComparisonService } from "./study-comparison.service.js";
 import { StudyConsentDoc, StudyPhotoDoc, type StudyPhotoDocument } from "./study.schema.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -36,11 +38,12 @@ export class StudyService {
     @InjectModel(WeightDoc.name) private readonly weights: Model<WeightDoc>,
     private readonly storage: PhotoStorage,
     private readonly profiles: ProfileService,
+    private readonly comparisons: StudyComparisonService,
   ) {}
 
   async overview(userId: string): Promise<StudyOverview> {
     const [consent, eligibility, docs] = await Promise.all([
-      this.consents.exists({ userId }),
+      this.hasConsent(userId),
       this.eligibility(userId),
       this.photos.find({ userId }).sort({ day: 1, createdAt: 1 }),
     ]);
@@ -55,7 +58,7 @@ export class StudyService {
       return best?.kg ?? null;
     };
     return {
-      consented: Boolean(consent),
+      consented: consent,
       eligibility,
       photos: await Promise.all(docs.map((doc) => this.toPhoto(doc, nearestWeight(doc.day)))),
     };
@@ -63,13 +66,13 @@ export class StudyService {
 
   async consent(userId: string): Promise<StudyOverview> {
     await this.requireAdult(userId);
-    await this.consents.updateOne({ userId }, { $setOnInsert: { userId, acceptedAt: new Date() } }, { upsert: true });
+    await this.consents.updateOne({ userId }, { $set: { userId, acceptedAt: new Date(), version: STUDY_CONSENT_VERSION } }, { upsert: true });
     return this.overview(userId);
   }
 
   async upload(userId: string, input: UploadStudyPhoto): Promise<StudyOverview> {
     await this.requireAdult(userId);
-    if (!(await this.consents.exists({ userId }))) throw new ForbiddenException("Primero hay que aceptar que se guarden las fotos");
+    if (!(await this.hasConsent(userId))) throw new ForbiddenException("Primero hay que aceptar que se guarden las fotos");
     // Un día de margen por las zonas horarias.
     if (Date.parse(input.day) > Date.now() + DAY_MS) throw new BadRequestException("La fecha de la foto no puede ser futura");
     if ((await this.photos.countDocuments({ userId })) >= STUDY_MAX_PHOTOS) {
@@ -89,7 +92,7 @@ export class StudyService {
       throw error;
     }
     // Si mientras se subía se borró todo (desde otro dispositivo), esta tampoco se queda.
-    if (!(await this.photos.exists({ _id: doc._id })) || !(await this.consents.exists({ userId }))) {
+    if (!(await this.photos.exists({ _id: doc._id })) || !(await this.hasConsent(userId))) {
       await this.storage.remove(key);
       await this.photos.deleteOne({ _id: doc._id });
     }
@@ -108,6 +111,7 @@ export class StudyService {
     // Primero la imagen: si fallara, la foto sigue a la vista y se puede volver a intentar.
     await this.storage.remove(doc.key);
     await doc.deleteOne();
+    await this.comparisons.removeForPhoto(userId, doc.id);
     return this.overview(userId);
   }
 
@@ -118,7 +122,15 @@ export class StudyService {
       await this.storage.remove(doc.key);
       await doc.deleteOne();
     }
+    // Los análisis al final: uno que estuviera en marcha ya no encuentra sus fotos y no guarda nada.
+    await this.comparisons.removeAll(userId);
     return this.overview(userId);
+  }
+
+  /** Ha aceptado la versión actual del texto (quien aceptó una anterior tiene que volver a hacerlo). */
+  private async hasConsent(userId: string): Promise<boolean> {
+    const consent = await this.consents.findOne({ userId }, { version: 1 }).lean();
+    return Boolean(consent) && (consent?.version ?? 1) >= STUDY_CONSENT_VERSION;
   }
 
   private async eligibility(userId: string): Promise<StudyEligibility> {

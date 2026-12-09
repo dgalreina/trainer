@@ -8,6 +8,11 @@ export type StudyPose = (typeof STUDY_POSES)[number];
 
 /** Fotos del cuerpo: solo de personas adultas. */
 export const STUDY_MIN_AGE = 18;
+/**
+ * Versión del texto del consentimiento. Quien aceptó una anterior vuelve a ver el texto y tiene que aceptar de nuevo
+ * (la 2 añadió que, con IA, el entrenador puede mirar dos fotos para compararlas).
+ */
+export const STUDY_CONSENT_VERSION = 2;
 /** Tope por persona, entre todas las posturas. */
 export const STUDY_MAX_PHOTOS = 600;
 /** Lado más largo que admite el servidor (px). */
@@ -66,4 +71,69 @@ export interface StudyOverview {
   eligibility: StudyEligibility;
   /** De la más antigua a la más reciente. */
   photos: StudyPhoto[];
+}
+
+/** Las zonas que el entrenador puede nombrar al comparar dos fotos. */
+export const STUDY_ZONES = ["hombros", "brazos", "pecho", "espalda", "abdomen", "cintura", "gluteos", "piernas"] as const;
+export type StudyZone = (typeof STUDY_ZONES)[number];
+export const STUDY_ZONE_LABELS: Record<StudyZone, string> = {
+  hombros: "Hombros",
+  brazos: "Brazos",
+  pecho: "Pecho",
+  espalda: "Espalda",
+  abdomen: "Abdomen",
+  cintura: "Cintura",
+  gluteos: "Glúteos",
+  piernas: "Piernas",
+};
+
+/** Qué se aprecia en una zona entre la foto antigua y la reciente. `unclear` = no se puede juzgar con estas fotos. */
+export const STUDY_CHANGES = ["more", "same", "less", "unclear"] as const;
+export type StudyChange = (typeof STUDY_CHANGES)[number];
+
+/** Cuántas veces al día se puede volver a analizar la misma pareja de fotos. */
+export const STUDY_COMPARE_MAX_RUNS_PER_DAY = 3;
+
+const factNumber = z.number().min(0).max(2000).nullable();
+
+/** Lo que la app ya enseña bajo las fotos (calculado por el código): el entrenador lo recibe como dato, no lo inventa. */
+export const studyFactsSchema = z.object({
+  /** [foto antigua, foto reciente]. */
+  weightKg: z.tuple([factNumber, factNumber]),
+  lifts: z
+    .array(z.object({ name: z.string().trim().min(1).max(80), unit: z.enum(["kg", "reps"]), values: z.tuple([factNumber, factNumber]) }))
+    .max(4),
+});
+export type StudyFacts = z.infer<typeof studyFactsSchema>;
+
+export const compareStudySchema = z.object({
+  /** La foto más antigua de las dos y la más reciente. */
+  beforeId: z.string().min(1).max(40),
+  afterId: z.string().min(1).max(40),
+  facts: studyFactsSchema,
+  /** «Volver a analizar»: con un tope diario. */
+  again: z.boolean().optional(),
+});
+export type CompareStudy = z.infer<typeof compareStudySchema>;
+
+export interface StudyZoneNote {
+  zone: StudyZone;
+  change: StudyChange;
+  /** Una frase corta, sin cifras inventadas. */
+  note: string;
+}
+
+/** El análisis del entrenador de dos fotos de la misma postura. */
+export interface StudyComparison {
+  id: string;
+  beforeId: string;
+  afterId: string;
+  status: "running" | "done" | "error";
+  summary?: string;
+  zones?: StudyZoneNote[];
+  /** Avisos sobre la luz, la postura o el encuadre que pueden hacer parecer cambios que no lo son. */
+  caveat?: string;
+  createdAt: string;
+  /** Cuántas veces más se puede volver a analizar hoy. */
+  runsLeft: number;
 }

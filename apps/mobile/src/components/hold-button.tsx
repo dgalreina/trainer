@@ -15,8 +15,15 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { buzz } from '@/lib/haptics';
 
-/** Cuánto hay que mantener pulsado (ms). */
+/**
+ * Cuánto hay que mantener pulsado (ms), según lo que se juegue:
+ * - crítico (borrar todo lo importante): `HOLD_CRITICAL_MS`, con el globo de aviso (`warning`);
+ * - normal (por defecto, p. ej. Finalizar): `HOLD_MS`;
+ * - ligero (aceptar, pedir un análisis a la IA): `HOLD_LIGHT_MS`.
+ */
 const HOLD_MS = 2000;
+export const HOLD_LIGHT_MS = 1100;
+export const HOLD_CRITICAL_MS = 5000;
 /** Cuánto tarda la barra en volver si se suelta antes (ms). */
 const RELEASE_MS = 180;
 /** Si el dedo se mueve más que esto (px), era un gesto para desplazar la pantalla: se cancela. */
@@ -55,8 +62,11 @@ export function HoldButton({
   hint: string;
   onConfirm: () => void;
   loading?: boolean;
-  /** `danger`: para borrar o bloquear; suave (fondo rosado y barra roja translúcida), no un rojo fuerte. */
-  tone?: 'primary' | 'danger' | 'quiet';
+  /**
+   * `danger`: para borrar o bloquear; suave (fondo rosado y barra roja translúcida), no un rojo fuerte. `ai`: lo que pide
+   * algo a la IA; azulado que se rellena de verde azulado (los colores de la IA).
+   */
+  tone?: 'primary' | 'danger' | 'quiet' | 'ai';
   /** Más bajo y que se reparte el ancho con otros, para ponerlo junto a otro botón. */
   compact?: boolean;
   /** Apagado: no reacciona (por ejemplo, «Nueva semana» sin nada que quitar). */
@@ -65,6 +75,8 @@ export function HoldButton({
   const theme = useTheme();
   const danger = tone === 'danger';
   const quiet = tone === 'quiet';
+  const ai = tone === 'ai';
+  const labelColor = danger ? theme.danger : quiet ? theme.text : ai ? theme.aiText : theme.onPrimary;
   const progress = useRef(new Animated.Value(0)).current;
   const [showHint, setShowHint] = useState(false);
   const [pressing, setPressing] = useState(false);
@@ -158,7 +170,9 @@ export function HoldButton({
           ? { backgroundColor: theme.dangerSoft, borderWidth: 0 }
           : quiet
             ? { backgroundColor: theme.backgroundSelected, borderWidth: 0 }
-            : { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+            : ai
+              ? { backgroundColor: theme.skySoft, borderColor: theme.sky }
+              : { backgroundColor: theme.primarySoft, borderColor: theme.primary },
         disabled && { opacity: 0.45 },
       ]}>
       <Animated.View
@@ -166,23 +180,23 @@ export function HoldButton({
         style={[
           styles.fill,
           {
-            backgroundColor: danger ? theme.danger : theme.primary,
-            opacity: danger ? 0.3 : quiet ? 0.45 : 1,
+            backgroundColor: danger ? theme.danger : ai ? theme.teal : theme.primary,
+            opacity: danger ? 0.3 : quiet ? 0.45 : ai ? 0.8 : 1,
             width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
           },
         ]}
       />
       <View pointerEvents="none" style={styles.label}>
         {loading ? (
-          <ActivityIndicator color={danger ? theme.danger : theme.onPrimary} />
+          <ActivityIndicator color={labelColor} />
         ) : (
           // Cifras de ancho fijo: el tiempo de «Finalizar · 12:34» no hace bailar el texto cada segundo.
-          <ThemedText type="smallBold" numberOfLines={1} style={{ color: danger ? theme.danger : quiet ? theme.text : theme.onPrimary, fontVariant: ['tabular-nums'] }}>
+          <ThemedText type="smallBold" numberOfLines={1} style={{ color: labelColor, fontVariant: ['tabular-nums'] }}>
             {showHint ? hint : pressing && warning ? 'Suelta para cancelar' : title}
           </ThemedText>
         )}
         {caption && !loading && !showHint && !(pressing && warning) ? (
-          <ThemedText type="small" style={[styles.caption, { color: danger ? theme.danger : quiet ? theme.text : theme.onPrimary }]}>
+          <ThemedText type="small" style={[styles.caption, { color: labelColor }]}>
             {caption}
           </ThemedText>
         ) : null}
