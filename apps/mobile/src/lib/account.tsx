@@ -1,7 +1,7 @@
 import { ACCOUNT_PENDING_CODE, type AccountStatus } from '@trainer/shared';
 import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { AccountPending } from '@/components/account-pending';
+import { AccountPending, AccountSuspended } from '@/components/account-pending';
 import { api, setAccountPendingListener } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -61,6 +61,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ requestDeletion }), [requestDeletion]);
 
   if (signedIn && !checked) return null;
+  if (signedIn && status?.suspended) return <AccountSuspended />;
   if (signedIn && status?.pendingDeletion) {
     return <AccountPending deleteAt={status.pendingDeletion.deleteAt} onRecover={recover} />;
   }

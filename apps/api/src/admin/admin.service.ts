@@ -4,10 +4,11 @@ import {
   ListUsersInGroupCommand,
   type UserType,
 } from "@aws-sdk/client-cognito-identity-provider";
-import { Injectable } from "@nestjs/common";
+import { ForbiddenException, Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import type { AdminMonth, AdminOverview, AdminUser, AiPlan, AppSuggestion, ModelUsage, SuggestionStatus } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
+import { AccountService } from "../account/account.service.js";
 import { CoachUsageService, estimateCostEur, monthKey, type UsageTotals } from "../coach/coach-usage.service.js";
 import { aiCreditSince } from "../coach/anthropic.js";
 import { MONTHLY_TOKEN_CAP, MONTHLY_VOICE_CHARS } from "../coach/plans.js";
@@ -65,6 +66,7 @@ export class AdminService {
     private readonly usage: CoachUsageService,
     private readonly settings: SettingsService,
     private readonly voice: VoiceService,
+    private readonly accounts: AccountService,
     @InjectModel(ProfileDoc.name) private readonly profiles: Model<ProfileDoc>,
     @InjectModel(AppSuggestionDoc.name) private readonly suggestionsModel: Model<AppSuggestionDoc>,
   ) {}
@@ -107,8 +109,9 @@ export class AdminService {
     // En un mes pasado solo interesa quien usó la IA entonces (los demás quizá ni existían).
     const ids = [...known.keys()].filter((id) => id && (month === current || usageById.has(id) || voiceChars.has(id)));
 
-    const [plans, profiles] = await Promise.all([
+    const [plans, states, profiles] = await Promise.all([
       this.settings.aiPlans(ids),
+      this.accounts.adminStates(),
       this.profiles.find({ userId: { $in: ids } }, { userId: 1, name: 1 }).lean(),
     ]);
     const names = new Map(profiles.map((p) => [p.userId, p.name]));
@@ -134,6 +137,8 @@ export class AdminService {
         voiceCapChars: MONTHLY_VOICE_CHARS[plan],
         lastUsedAt: u?.lastUsedAt.toISOString() ?? null,
         signedUpAt: cognitoUser?.UserCreateDate?.toISOString() ?? null,
+        suspended: states.suspended.get(userId) ?? null,
+        pendingDeletionAt: states.pending.get(userId) ?? null,
       };
     });
     users.sort((a, b) => b.costEur - a.costEur || (b.signedUpAt ?? "").localeCompare(a.signedUpAt ?? ""));
@@ -154,6 +159,17 @@ export class AdminService {
       aiCreditSince: aiCreditSince()?.toISOString() ?? null,
       users,
     };
+  }
+
+  /** Suspende una cuenta (no la de un administrador). El motivo solo lo ve el administrador. */
+  async suspend(userId: string, reason: string): Promise<void> {
+    const admins = await this.listUsers(ListUsersInGroupCommand, { UserPoolId: process.env.COGNITO_USER_POOL_ID, GroupName: "admin" });
+    if (admins.some((u) => attr(u, "sub") === userId)) throw new ForbiddenException("No se puede suspender a un administrador");
+    await this.accounts.suspend(userId, reason);
+  }
+
+  unsuspend(userId: string): Promise<void> {
+    return this.accounts.unsuspend(userId);
   }
 
   /** Las sugerencias de mejora de la app (lo que la IA no pudo representar), de más a menos frecuentes. */

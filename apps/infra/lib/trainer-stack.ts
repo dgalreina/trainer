@@ -91,7 +91,7 @@ export class TrainerStack extends Stack {
     // El panel de administración lista los usuarios de Cognito (solo lectura, solo este user pool).
     taskDefinition.addToTaskRolePolicy(
       new PolicyStatement({
-        actions: ["cognito-idp:ListUsers", "cognito-idp:ListUsersInGroup", "cognito-idp:AdminDeleteUser"],
+        actions: ["cognito-idp:ListUsers", "cognito-idp:ListUsersInGroup", "cognito-idp:AdminDeleteUser", "cognito-idp:AdminDisableUser", "cognito-idp:AdminEnableUser", "cognito-idp:AdminUserGlobalSignOut"],
         resources: [`arn:aws:cognito-idp:${this.region}:${this.account}:userpool/${props.userPoolId}`],
       }),
     );
@@ -128,7 +128,7 @@ export class TrainerStack extends Stack {
         PHOTOS_BUCKET: photos.bucketName,
         // Solo este servidor escribe los mensajes del entrenador antes de entrenar (no uno local contra la misma base de datos).
         COACH_NUDGES: "on",
-        // Solo este servidor borra de verdad las cuentas cuyo plazo de 30 d�as ha pasado.
+        // Solo este servidor borra de verdad las cuentas cuyo plazo de 30 días ha pasado.
         ACCOUNT_PURGE: "on",
       },
       // La contraseña de Mongo y la clave de Anthropic llegan como variables desde SSM, no escritas en la plantilla.

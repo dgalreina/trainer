@@ -4,7 +4,7 @@ import { AccountGuard } from "../account/account.guard.js";
 import { AccountModule } from "../account/account.module.js";
 import { CognitoAuthGuard } from "./cognito-auth.guard.js";
 
-// El orden importa: primero se valida el token (y se sabe quiÈn es) y despuÈs se mira si su cuenta est· pendiente de borrado.
+// El orden importa: primero se valida el token (y se sabe qui√©n es) y despu√©s se mira si su cuenta est√° pendiente de borrado.
 @Module({
   imports: [AccountModule],
   providers: [

@@ -158,8 +158,8 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
 
   /** A esta persona le toca ya el mensaje: se comprueba lo último y, solo si todo encaja, se llama a la IA. */
   private async send(userId: string, now: { day: string; time: string }): Promise<void> {
-    // Una cuenta que ha pedido borrarse no recibe nada.
-    if (await this.accounts.pendingDeleteAt(userId)) return;
+    // Una cuenta que ha pedido borrarse, o que está suspendida, no recibe nada.
+    if ((await this.accounts.pendingDeleteAt(userId)) || (await this.accounts.isSuspended(userId))) return;
     const settings = await this.settings.get(userId);
     if (!settings.coachNudges || !settings.activeTrainingId) return;
 

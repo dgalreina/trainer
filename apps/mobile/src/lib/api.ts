@@ -11,7 +11,7 @@ export function setTokenProvider(provider: TokenProvider): void {
 
 let onAccountPending: (() => void) | null = null;
 
-/** Lo registra AccountProvider: la API avisa cuando dice que la cuenta está pendiente de borrado. */
+/** Lo registra AccountProvider: la API avisa cuando dice que la cuenta estÃ¡ pendiente de borrado. */
 export function setAccountPendingListener(listener: (() => void) | null): void {
   onAccountPending = listener;
 }
@@ -45,7 +45,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    if (res.status === 403 && data.code === 'account_pending_deletion') onAccountPending?.();
+    if (res.status === 403 && (data.code === 'account_pending_deletion' || data.code === 'account_suspended')) onAccountPending?.();
     const message = typeof data.message === 'string' ? data.message : 'Error del servidor';
     throw new ApiError(res.status, message);
   }

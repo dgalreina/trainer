@@ -71,6 +71,24 @@ export function AccountPending({ deleteAt, onRecover }: { deleteAt: string; onRe
   );
 }
 
+/** Lo que ve una cuenta suspendida por un administrador, en lugar de la app. */
+export function AccountSuspended() {
+  const { signOut } = useAuth();
+  return (
+    <ThemedView style={styles.fill}>
+      <Waves height={WAVES_HEIGHT} />
+      <View style={styles.body}>
+        <ThemedText type="subtitle">Tu cuenta está suspendida</ThemedText>
+        <ThemedText themeColor="textSecondary">
+          Un administrador ha suspendido tu cuenta, así que de momento no puedes usar la app. Si crees que es un error, contacta con
+          quien te invitó a la app.
+        </ThemedText>
+        <Button title="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+      </View>
+    </ThemedView>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   body: { flex: 1, paddingHorizontal: Spacing.four, paddingTop: Spacing.four, gap: Spacing.three, maxWidth: 560, width: '100%', alignSelf: 'center' },

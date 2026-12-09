@@ -31,15 +31,15 @@ export class SocialProfileDoc {
   @Prop({ type: String })
   display?: string;
 
-  /** Su cuenta est· pendiente de borrado: para los dem·s no existe (ver el filtro de abajo). */
+  /** Su cuenta est√° pendiente de borrado: para los dem√°s no existe (ver el filtro de abajo). */
   @Prop({ type: Boolean })
   hidden?: boolean;
 }
 
 export type SocialProfileDocument = HydratedDocument<SocialProfileDoc>;
 export const SocialProfileSchema = SchemaFactory.createForClass(SocialProfileDoc);
-// Por defecto ninguna consulta ve los perfiles ocultos (cuentas pendientes de borrado): asÌ no hay que acordarse en cada
-// sitio. Solo con la opciÛn `withHidden` se ven (el borrado de la cuenta).
+// Por defecto ninguna consulta ve los perfiles ocultos (cuentas pendientes de borrado): as√≠ no hay que acordarse en cada
+// sitio. Solo con la opci√≥n `withHidden` se ven (el borrado de la cuenta).
 SocialProfileSchema.pre(["find", "findOne", "countDocuments"], function () {
   if (!this.getOptions().withHidden) this.where({ hidden: { $ne: true } });
 });

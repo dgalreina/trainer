@@ -89,6 +89,7 @@ export class FriendReportsService {
       id: d.id,
       reporter: names.get(d.reporterId) ?? "(sin nombre)",
       reported: names.get(d.reportedId) ?? "(sin nombre)",
+      reportedUserId: d.reportedId,
       reason: d.reason as ReportReason,
       text: d.text,
       context: d.context,

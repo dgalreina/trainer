@@ -1,10 +1,17 @@
-import { AdminDeleteUserCommand, CognitoIdentityProviderClient, UserNotFoundException } from "@aws-sdk/client-cognito-identity-provider";
-import { ConflictException, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import {
+  AdminDeleteUserCommand,
+  AdminDisableUserCommand,
+  AdminEnableUserCommand,
+  AdminUserGlobalSignOutCommand,
+  CognitoIdentityProviderClient,
+  UserNotFoundException,
+} from "@aws-sdk/client-cognito-identity-provider";
+import { ConflictException, ForbiddenException, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { ACCOUNT_DELETION_GRACE_DAYS, type AccountStatus } from "@trainer/shared";
 import type { Connection, Model } from "mongoose";
 import { PhotoStorage } from "../photos/photo-storage.js";
-import { AccountDeletionDoc } from "./account.schema.js";
+import { AccountDeletionDoc, AccountSuspensionDoc } from "./account.schema.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Lo que sabe la guarda sobre quién está pendiente se guarda este rato: la guarda corre en cada petición. */
@@ -38,7 +45,7 @@ const DELETE_BY_USER_ID = [
 /** Solo cuentan tokens o caracteres, sin texto: se conservan pero ya no apuntan a nadie. */
 const ANONYMIZE = ["coach_usage", "voice_usage"];
 /** Las que se tratan aparte en `deleteAccount` (por otra clave o con más pasos). */
-const HANDLED_APART = ["account_deletions", "exercises", "foods", "friend_messages", "friendships"];
+const HANDLED_APART = ["account_deletions", "account_suspensions", "exercises", "foods", "friend_messages", "friendships"];
 /** Las que se conservan a propósito: no son de una persona (plantillas, sugerencias sin `userId`) o son prueba de moderación (denuncias, 180 días). */
 const KEPT = ["app_suggestions", "friend_reports", "training_templates"];
 
@@ -51,11 +58,12 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AccountService.name);
   private timer: NodeJS.Timeout | null = null;
   private running = false;
-  private readonly pending = new Map<string, { at: number; deleteAt: Date | null }>();
+  private readonly states = new Map<string, { at: number; deleteAt: Date | null; suspended: boolean }>();
   private cognito?: CognitoIdentityProviderClient;
 
   constructor(
     @InjectModel(AccountDeletionDoc.name) private readonly deletions: Model<AccountDeletionDoc>,
+    @InjectModel(AccountSuspensionDoc.name) private readonly suspensions: Model<AccountSuspensionDoc>,
     @InjectConnection() private readonly connection: Connection,
     private readonly storage: PhotoStorage,
   ) {}
@@ -76,22 +84,33 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     if (this.timer) clearInterval(this.timer);
   }
 
+  /** El estado de la cuenta, leído de la base de datos y recordado un rato (la guarda lo pide en cada petición). */
+  private async state(userId: string, fresh = false): Promise<{ deleteAt: Date | null; suspended: boolean; requestedAt: Date | null }> {
+    const cached = this.states.get(userId);
+    if (!fresh && cached && Date.now() - cached.at < CACHE_MS) return { deleteAt: cached.deleteAt, suspended: cached.suspended, requestedAt: null };
+    const [doc, suspended] = await Promise.all([this.deletions.findOne({ userId }), this.suspensions.exists({ userId })]);
+    this.states.set(userId, { at: Date.now(), deleteAt: doc?.deleteAt ?? null, suspended: Boolean(suspended) });
+    return { deleteAt: doc?.deleteAt ?? null, suspended: Boolean(suspended), requestedAt: doc?.requestedAt ?? null };
+  }
+
   async status(userId: string): Promise<AccountStatus> {
-    const doc = await this.deletions.findOne({ userId });
-    this.pending.set(userId, { at: Date.now(), deleteAt: doc?.deleteAt ?? null });
-    return { pendingDeletion: doc ? { requestedAt: doc.requestedAt.toISOString(), deleteAt: doc.deleteAt.toISOString() } : null };
+    const s = await this.state(userId, true);
+    return { pendingDeletion: s.deleteAt && s.requestedAt ? { requestedAt: s.requestedAt.toISOString(), deleteAt: s.deleteAt.toISOString() } : null, suspended: s.suspended };
   }
 
   /** Para la guarda: cuándo se borra la cuenta, o null si no está pendiente. */
   async pendingDeleteAt(userId: string): Promise<Date | null> {
-    const cached = this.pending.get(userId);
-    if (cached && Date.now() - cached.at < CACHE_MS) return cached.deleteAt;
-    const doc = await this.deletions.findOne({ userId }, { deleteAt: 1 });
-    this.pending.set(userId, { at: Date.now(), deleteAt: doc?.deleteAt ?? null });
-    return doc?.deleteAt ?? null;
+    return (await this.state(userId)).deleteAt;
+  }
+
+  /** Para la guarda: la cuenta está suspendida por un administrador. */
+  async isSuspended(userId: string): Promise<boolean> {
+    return (await this.state(userId)).suspended;
   }
 
   async request(userId: string): Promise<AccountStatus> {
+    // Una cuenta suspendida no se borra sola: así no se pierde lo que haya que revisar.
+    if (await this.isSuspended(userId)) throw new ForbiddenException("Tu cuenta está suspendida");
     const now = new Date();
     // Pedirlo dos veces no alarga el plazo.
     await this.deletions.updateOne({ userId }, { $setOnInsert: { userId, requestedAt: now, deleteAt: new Date(now.getTime() + ACCOUNT_DELETION_GRACE_DAYS * DAY_MS) } }, { upsert: true });
@@ -103,11 +122,13 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
 
   async recover(userId: string): Promise<AccountStatus> {
     await this.deletions.deleteOne({ userId });
-    await this.connection.collection("social_profiles").updateOne({ userId }, { $unset: { hidden: "" } });
+    // Si además está suspendida, sigue oculta.
+    if (!(await this.suspensions.exists({ userId }))) await this.connection.collection("social_profiles").updateOne({ userId }, { $unset: { hidden: "" } });
     return this.status(userId);
   }
 
   async deleteNow(userId: string): Promise<void> {
+    if (await this.isSuspended(userId)) throw new ForbiddenException("Tu cuenta está suspendida");
     if (!(await this.deletions.exists({ userId }))) throw new ConflictException("Primero pide el borrado de la cuenta");
     await this.deleteAccount(userId);
   }
@@ -163,15 +184,64 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
 
     await this.deleteCognitoUser(userId);
     await this.deletions.deleteOne({ userId });
-    this.pending.delete(userId);
+    await this.suspensions.deleteOne({ userId });
+    this.states.delete(userId);
+  }
+
+  /**
+   * Suspende una cuenta (solo un administrador, que no puede ser otro administrador: lo comprueba quien llama). Primero
+   * la marca en la base de datos, que es lo que la API comprueba; después en Cognito impide entrar de nuevo y cierra las
+   * sesiones abiertas. Se puede repetir sin problema.
+   */
+  async suspend(userId: string, reason: string): Promise<void> {
+    await this.suspensions.updateOne({ userId }, { $set: { reason, at: new Date() }, $setOnInsert: { userId } }, { upsert: true });
+    await this.connection.collection("social_profiles").updateOne({ userId }, { $set: { hidden: true } });
+    await this.connection.collection("social_locations").deleteMany({ userId });
+    this.states.delete(userId);
+    const client = this.cognitoClient();
+    const pool = process.env.COGNITO_USER_POOL_ID;
+    if (!pool) return;
+    for (const Command of [AdminDisableUserCommand, AdminUserGlobalSignOutCommand]) {
+      try {
+        await client.send(new Command({ UserPoolId: pool, Username: userId }));
+      } catch (error) {
+        if (!(error instanceof UserNotFoundException)) throw error;
+      }
+    }
+  }
+
+  async unsuspend(userId: string): Promise<void> {
+    await this.suspensions.deleteOne({ userId });
+    // Sigue oculta si además ha pedido borrarse.
+    if (!(await this.deletions.exists({ userId }))) await this.connection.collection("social_profiles").updateOne({ userId }, { $unset: { hidden: "" } });
+    this.states.delete(userId);
+    const pool = process.env.COGNITO_USER_POOL_ID;
+    if (!pool) return;
+    try {
+      await this.cognitoClient().send(new AdminEnableUserCommand({ UserPoolId: pool, Username: userId }));
+    } catch (error) {
+      if (!(error instanceof UserNotFoundException)) throw error;
+    }
+  }
+
+  /** Para el panel de administración: quién está suspendido y quién ha pedido borrarse. */
+  async adminStates(): Promise<{ suspended: Map<string, { reason: string; at: string }>; pending: Map<string, string> }> {
+    const [sus, pend] = await Promise.all([this.suspensions.find({}).lean(), this.deletions.find({}).lean()]);
+    return {
+      suspended: new Map(sus.map((s) => [s.userId, { reason: s.reason, at: s.at.toISOString() }])),
+      pending: new Map(pend.map((d) => [d.userId, d.deleteAt.toISOString()])),
+    };
+  }
+
+  private cognitoClient(): CognitoIdentityProviderClient {
+    return (this.cognito ??= new CognitoIdentityProviderClient({ region: process.env.AWS_REGION ?? "eu-west-1" }));
   }
 
   private async deleteCognitoUser(userId: string): Promise<void> {
     const userPoolId = process.env.COGNITO_USER_POOL_ID;
     if (!userPoolId) return;
-    this.cognito ??= new CognitoIdentityProviderClient({ region: process.env.AWS_REGION ?? "eu-west-1" });
     try {
-      await this.cognito.send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: userId }));
+      await this.cognitoClient().send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: userId }));
     } catch (error) {
       // Si ya no estaba (un intento anterior llegó hasta aquí), todo en orden.
       if (!(error instanceof UserNotFoundException)) throw error;

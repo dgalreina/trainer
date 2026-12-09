@@ -232,6 +232,8 @@ export interface AdminReport {
   id: string;
   reporter: string;
   reported: string;
+  /** La cuenta denunciada (para poder suspenderla desde la denuncia). */
+  reportedUserId: string;
   reason: ReportReason;
   /** El mensaje denunciado (su texto, o el pie de la foto). */
   text: string;

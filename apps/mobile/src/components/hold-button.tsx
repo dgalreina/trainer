@@ -164,8 +164,8 @@ export function HoldButton({
       {...({ onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault() } as object)}
       style={[
         styles.button,
-        // En Android el navegador se queda el gesto (desplazar la página o la pulsación larga) y lo corta con un
-        // «touchcancel» a mitad de camino: con esto el botón se queda con el dedo hasta soltarlo.
+        // En Android el navegador se queda el gesto (desplazar la pÃ¡gina o la pulsaciÃ³n larga) y lo corta con un
+        // Â«touchcancelÂ» a mitad de camino: con esto el botÃ³n se queda con el dedo hasta soltarlo.
         noGesture,
         compact && styles.compact,
         Boolean(caption) && styles.captioned,

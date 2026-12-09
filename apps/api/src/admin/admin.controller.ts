@@ -1,7 +1,8 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import {
   type AdminOverview,
   type AdminPlanUpdate,
+  type AdminSuspend,
   type AdminReport,
   type AppSuggestion,
   type PendingPhoto,
@@ -10,6 +11,7 @@ import {
   type SuggestionStatusUpdate,
   adminMonthSchema,
   adminPlanSchema,
+  adminSuspendSchema,
   photoDecisionSchema,
   reportStatusSchema,
   suggestionStatusSchema,
@@ -78,6 +80,19 @@ export class AdminController {
   @HttpCode(204)
   async rejectPhoto(@Param("id") id: string, @Body(new ZodPipe(photoDecisionSchema)) body: PhotoDecision): Promise<void> {
     await this.photos.reject(id, body.key);
+  }
+
+  /** Suspende una cuenta: no puede entrar ni usar nada hasta que se levante. No borra nada. */
+  @Post("users/:userId/suspend")
+  @HttpCode(204)
+  async suspend(@Param("userId") userId: string, @Body(new ZodPipe(adminSuspendSchema)) body: AdminSuspend): Promise<void> {
+    await this.admin.suspend(userId, body.reason);
+  }
+
+  @Delete("users/:userId/suspend")
+  @HttpCode(204)
+  async unsuspend(@Param("userId") userId: string): Promise<void> {
+    await this.admin.unsuspend(userId);
   }
 
   /** Cambia el plan de IA de un usuario. */

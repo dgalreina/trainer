@@ -17,3 +17,20 @@ export class AccountDeletionDoc {
 
 export type AccountDeletionDocument = HydratedDocument<AccountDeletionDoc>;
 export const AccountDeletionSchema = SchemaFactory.createForClass(AccountDeletionDoc);
+
+/** Una cuenta suspendida por un administrador: no borra nada, solo la deja sin acceso hasta que se levante. */
+@Schema({ collection: "account_suspensions" })
+export class AccountSuspensionDoc {
+  @Prop({ type: String, required: true, unique: true })
+  userId!: string;
+
+  /** Solo lo ve el administrador. */
+  @Prop({ type: String, required: true })
+  reason!: string;
+
+  @Prop({ type: Date, required: true })
+  at!: Date;
+}
+
+export type AccountSuspensionDocument = HydratedDocument<AccountSuspensionDoc>;
+export const AccountSuspensionSchema = SchemaFactory.createForClass(AccountSuspensionDoc);

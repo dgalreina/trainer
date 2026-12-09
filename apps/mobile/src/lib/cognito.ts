@@ -43,6 +43,10 @@ async function call<T>(target: string, body: Record<string, unknown>): Promise<T
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const code = String(data.__type ?? 'UnknownError').split('#').pop()!;
+    // Una cuenta suspendida por un administrador está deshabilitada en Cognito.
+    if (code === 'NotAuthorizedException' && /disabled/i.test(String(data.message ?? ''))) {
+      throw new CognitoError('UserDisabled', 'Tu cuenta está suspendida');
+    }
     throw new CognitoError(code, MESSAGES[code] ?? 'No se ha podido completar la operación');
   }
   return data as T;

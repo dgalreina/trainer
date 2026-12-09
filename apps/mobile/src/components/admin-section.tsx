@@ -83,8 +83,69 @@ function MonthHistory({ data, onSelect }: { data: AdminOverview; onSelect: (mont
   );
 }
 
+/**
+ * Suspender una cuenta o levantar la suspensión. Suspender pide el motivo (solo lo ve el administrador) y se confirma
+ * manteniendo pulsado; no borra nada, solo deja a la persona sin acceso hasta que se levante.
+ */
+function SuspendControl({
+  userId,
+  suspended,
+  initialReason,
+  onDone,
+}: {
+  userId: string;
+  suspended: boolean;
+  initialReason?: string;
+  onDone: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState(initialReason ?? '');
+  const [error, setError] = useState(false);
+
+  async function change(action: () => Promise<unknown>) {
+    setError(false);
+    try {
+      await action();
+      setOpen(false);
+      onDone();
+    } catch {
+      setError(true);
+    }
+  }
+
+  if (suspended) {
+    return (
+      <>
+        <HoldButton
+          tone="quiet"
+          compact
+          title="Quitar suspensión"
+          hint="Mantén pulsado"
+          onConfirm={() => void change(() => api.delete(`/admin/users/${userId}/suspend`))}
+        />
+        {error ? <ThemedText type="small" themeColor="textSecondary">No se ha podido. Inténtalo de nuevo.</ThemedText> : null}
+      </>
+    );
+  }
+  if (!open) return <Chip compact label="Suspender…" active={false} onPress={() => setOpen(true)} />;
+  return (
+    <View style={{ gap: Spacing.two }}>
+      <Field label="Motivo (solo lo ves tú)" value={reason} onChangeText={setReason} maxLength={200} />
+      {error ? <ThemedText type="small" themeColor="textSecondary">No se ha podido (¿es un administrador?). Inténtalo de nuevo.</ThemedText> : null}
+      <HoldButton
+        tone="danger"
+        title="Suspender cuenta"
+        hint="Mantén pulsado para suspender"
+        disabled={reason.trim().length === 0}
+        onConfirm={() => void change(() => api.post(`/admin/users/${userId}/suspend`, { reason: reason.trim() }))}
+      />
+      <Chip compact label="Cancelar" active={false} onPress={() => setOpen(false)} />
+    </View>
+  );
+}
+
 /** `past`: un mes ya cerrado. No se guarda qué plan tenía cada uno entonces: ni tope ni botones de plan. */
-function UserCard({ user, past, onPlan }: { user: AdminUser; past: boolean; onPlan: (plan: AiPlan) => void }) {
+function UserCard({ user, past, onPlan, onChanged }: { user: AdminUser; past: boolean; onPlan: (plan: AiPlan) => void; onChanged: () => void }) {
   const theme = useTheme();
   const cap = past ? 0 : user.capTokens;
   const share = cap > 0 ? Math.min(1, user.totalTokens / cap) : 0;
@@ -105,6 +166,17 @@ function UserCard({ user, past, onPlan }: { user: AdminUser; past: boolean; onPl
           </ThemedText>
         ) : null}
       </View>
+
+      {user.suspended ? (
+        <ThemedText type="smallBold" style={{ color: theme.danger }}>
+          Suspendida desde el {new Date(user.suspended.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · {user.suspended.reason}
+        </ThemedText>
+      ) : null}
+      {user.pendingDeletionAt ? (
+        <ThemedText type="smallBold" style={{ color: theme.danger }}>
+          Borrará su cuenta el {new Date(user.pendingDeletionAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+        </ThemedText>
+      ) : null}
 
       {cap > 0 ? (
         <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
@@ -145,6 +217,8 @@ function UserCard({ user, past, onPlan }: { user: AdminUser; past: boolean; onPl
           ))}
         </View>
       )}
+      {/* No se suspende a un administrador, ni a quien ya no tiene cuenta, ni en un mes pasado. */}
+      {user.isAdmin || past || !user.email ? null : <SuspendControl userId={user.userId} suspended={Boolean(user.suspended)} onDone={onChanged} />}
     </Card>
   );
 }
@@ -364,7 +438,13 @@ function UsersPanel() {
         visible
           .slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)
           .map((user) => (
-            <UserCard key={user.userId} user={user} past={past} onPlan={(plan) => void setPlan(user, plan)} />
+            <UserCard
+              key={user.userId}
+              user={user}
+              past={past}
+              onPlan={(plan) => void setPlan(user, plan)}
+              onChanged={() => setWanted((current) => ({ ...current }))}
+            />
           ))
       )}
       {pages > 1 ? (
@@ -498,6 +578,7 @@ function ReportsPanel({ reports, reload }: { reports: AdminReport[] | null; relo
             <Chip compact label="Revisada" active onPress={() => (busy ? undefined : void decide(report, 'done'))} />
             <Chip compact label="Descartar" active={false} onPress={() => (busy ? undefined : void decide(report, 'dismissed'))} />
           </View>
+          <SuspendControl userId={report.reportedUserId} suspended={false} initialReason={`Reporte: ${REPORT_REASON_LABEL[report.reason]}`} onDone={() => void reload()} />
         </Card>
       ))}
     </>

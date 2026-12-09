@@ -31,6 +31,10 @@ export interface AdminUser {
   lastUsedAt: string | null;
   /** Alta en Cognito (ISO 8601). */
   signedUpAt: string | null;
+  /** Cuenta suspendida por un administrador: motivo (solo lo ve el administrador) y desde cuándo (ISO 8601). */
+  suspended: { reason: string; at: string } | null;
+  /** Cuenta que ha pedido borrarse: cuándo se borrará (ISO 8601). */
+  pendingDeletionAt: string | null;
 }
 
 /** Lo gastado entre todos en un mes. */
@@ -58,6 +62,10 @@ export interface AdminOverview {
 
 /** El parámetro `?month=` del panel. */
 export const adminMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes no válido");
+
+/** Suspender una cuenta: siempre con un motivo, que solo ve el administrador. */
+export const adminSuspendSchema = z.object({ reason: z.string().trim().min(1, "Escribe el motivo").max(200) });
+export type AdminSuspend = z.infer<typeof adminSuspendSchema>;
 
 export const adminPlanSchema = z.object({ plan: z.enum(AI_PLANS) });
 export type AdminPlanUpdate = z.infer<typeof adminPlanSchema>;
