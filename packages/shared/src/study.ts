@@ -35,7 +35,10 @@ export const studyCropSchema = z
   .refine((c) => c.x + c.width > 0 && c.y + c.height > 0 && c.x < 1 && c.y < 1, { message: "El encuadre no enseña la foto" });
 export type StudyCrop = z.infer<typeof studyCropSchema>;
 
-export const updateStudyPhotoSchema = z.object({ crop: studyCropSchema });
+/** Cambiar el encuadre y/o el día de una foto (al menos una cosa). */
+export const updateStudyPhotoSchema = z
+  .object({ crop: studyCropSchema.optional(), day: z.iso.date().optional() })
+  .refine((v) => v.crop !== undefined || v.day !== undefined, { message: "Nada que cambiar" });
 export type UpdateStudyPhoto = z.infer<typeof updateStudyPhotoSchema>;
 
 export const uploadStudyPhotoSchema = z.object({

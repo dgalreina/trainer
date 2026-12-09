@@ -100,7 +100,12 @@ export class StudyService {
   }
 
   async update(userId: string, id: string, changes: UpdateStudyPhoto): Promise<StudyOverview> {
-    const found = isValidObjectId(id) ? await this.photos.updateOne({ _id: id, userId }, { $set: { crop: changes.crop } }) : null;
+    // Un día de margen por las zonas horarias, como al subir.
+    if (changes.day && Date.parse(changes.day) > Date.now() + DAY_MS) throw new BadRequestException("La fecha de la foto no puede ser futura");
+    const set: { crop?: UpdateStudyPhoto["crop"]; day?: string } = {};
+    if (changes.crop) set.crop = changes.crop;
+    if (changes.day) set.day = changes.day;
+    const found = isValidObjectId(id) ? await this.photos.updateOne({ _id: id, userId }, { $set: set }) : null;
     if (!found?.matchedCount) throw new NotFoundException("Foto no encontrada");
     return this.overview(userId);
   }

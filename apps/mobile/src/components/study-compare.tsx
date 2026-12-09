@@ -2,6 +2,7 @@ import { exerciseProgress, STUDY_FRAME_RATIO, type StudyFacts, type StudyPhoto, 
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { DateTap } from '@/components/date-tap';
 import { CoachPresence } from '@/components/coach/coach-presence';
 import { Screen } from '@/components/screen';
 import { StudyAiPanel, StudyAnalysisDetail, useStudyAnalysis } from '@/components/study-ai-analysis';
@@ -52,6 +53,7 @@ export function StudyCompare({
   title,
   photos,
   consented,
+  onChangeDay,
   onClose,
 }: {
   pose: StudyPose;
@@ -60,6 +62,8 @@ export function StudyCompare({
   photos: StudyPhoto[];
   /** Ha aceptado el texto actual del Estudio (sin eso no se ofrece el análisis del entrenador). */
   consented: boolean;
+  /** Cambia el día de una foto; devuelve si se guardó. */
+  onChangeDay: (photoId: string, day: string) => Promise<boolean>;
   onClose: () => void;
 }) {
   const theme = useTheme();
@@ -179,9 +183,13 @@ export function StudyCompare({
                       <View key={photo.id} style={[{ width: half }, { scrollSnapAlign: 'start' } as object]}>
                         <FramedPhoto photo={photo} crop={photo.crop} width={half} />
                         {/* La fecha arriba a la izquierda y el peso abajo a la derecha: ahí nunca hay nada que tapar. */}
-                        <View pointerEvents="none" style={[styles.pill, styles.date, { backgroundColor: theme.background }]}>
+                        <DateTap
+                          value={photo.day}
+                          label="Cambiar la fecha de la foto"
+                          onPick={(day) => void onChangeDay(photo.id, day)}
+                          style={[styles.pill, styles.date, { backgroundColor: theme.background }]}>
                           <ThemedText type="smallBold">{formatDay(photo.day)}</ThemedText>
-                        </View>
+                        </DateTap>
                         {weight ? (
                           <View pointerEvents="none" style={[styles.pill, styles.weight, { backgroundColor: theme.background }]}>
                             <ThemedText type="smallBold">
