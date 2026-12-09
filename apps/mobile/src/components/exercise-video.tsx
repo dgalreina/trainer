@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import type { ExerciseVideoSource } from '@/lib/exercise-videos';
 
 /** Ancho entre alto de los vídeos de ejercicios (verticales: la figura de pie con poco margen). */
-export const VIDEO_RATIO = 300 / 464;
+export const VIDEO_RATIO = 576 / 896;
 
 /**
  * El vídeo de un ejercicio en bucle y sin sonido. Solo web (`exerciseVideo` no devuelve nada en nativo). Parado se ve la
