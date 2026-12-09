@@ -2,35 +2,28 @@ import { StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
-export const PLAY_BADGE_SIZE = 20;
-
-/** La marca de «este ejercicio tiene vídeo»: un play pequeño, que va en la esquina de abajo a la derecha del dibujo. */
+/**
+ * La marca de «este ejercicio tiene vídeo», en la esquina de abajo a la derecha del dibujo: solo un triángulo pequeño en
+ * salmón, discreto a propósito. El hueco de alrededor es para que sea fácil de tocar.
+ */
 export function PlayBadge() {
   const theme = useTheme();
   return (
-    <View style={[styles.circle, { backgroundColor: theme.primaryText, borderColor: theme.background }]}>
-      <View style={[styles.triangle, { borderLeftColor: theme.background }]} />
+    <View style={styles.box}>
+      <View style={[styles.triangle, { borderLeftColor: theme.primary }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  circle: {
-    width: PLAY_BADGE_SIZE,
-    height: PLAY_BADGE_SIZE,
-    borderRadius: PLAY_BADGE_SIZE / 2,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Un triángulo hecho con bordes; el margen lo centra a la vista (su peso cae a la izquierda).
+  box: { width: 16, height: 16, alignItems: 'center', justifyContent: 'center' },
+  // Un triángulo hecho con bordes.
   triangle: {
     width: 0,
     height: 0,
-    marginLeft: 2,
-    borderTopWidth: 4,
-    borderBottomWidth: 4,
-    borderLeftWidth: 6,
+    borderTopWidth: 5,
+    borderBottomWidth: 5,
+    borderLeftWidth: 8,
     borderTopColor: 'transparent',
     borderBottomColor: 'transparent',
   },
