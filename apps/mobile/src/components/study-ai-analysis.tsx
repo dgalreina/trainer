@@ -1,10 +1,9 @@
 import { STUDY_ZONE_LABELS, type StudyChange, type StudyComparison, type StudyFacts, type StudyPhoto } from '@trainer/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Card } from '@/components/card';
 import { FadingScroll } from '@/components/fading-scroll';
-import { Screen } from '@/components/screen';
 import { HOLD_LIGHT_MS, HoldButton } from '@/components/hold-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -140,11 +139,19 @@ export function StudyAiPanel({ analysis, onReadMore }: { analysis: StudyAnalysis
       <FadingScroll mask scrollEnabled={false} containerStyle={styles.summary}>
         <ThemedText type="default">{comparison.summary}</ThemedText>
       </FadingScroll>
-      <Pressable accessibilityRole="button" accessibilityLabel="Leer el análisis entero" onPress={onReadMore} hitSlop={8} style={styles.more}>
-        <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
-          Leer más
-        </ThemedText>
-      </Pressable>
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Leer el análisis entero"
+          onPress={onReadMore}
+          hitSlop={8}
+          style={styles.more}>
+          <ThemedText type="smallBold" style={{ color: theme.aiText }}>
+            Leer más
+          </ThemedText>
+        </Pressable>
+      </View>
+      {errorText}
     </View>
   );
 }
@@ -163,46 +170,62 @@ function AskButton({ analysis, title }: { analysis: StudyAnalysis; title: string
   );
 }
 
-/** El análisis entero, a pantalla completa: resumen, zonas y aviso, y al final el botón de volver a analizar. */
+/** El análisis entero, en una tarjeta por encima de todo, con una ✕ grande para cerrarla. */
 export function StudyAnalysisDetail({ analysis, onClose }: { analysis: StudyAnalysis; onClose: () => void }) {
   const theme = useTheme();
-  const { comparison, error } = analysis;
+  const insets = useSafeAreaInsets();
+  const { comparison } = analysis;
   if (comparison?.status !== 'done') return null;
   return (
-    <Screen stacked onBack={onClose} title="Análisis">
-      <Card tone="skySoft">
-        <ThemedText type="smallBold">Lo que aprecia el entrenador</ThemedText>
-        <ThemedText type="default">{comparison.summary}</ThemedText>
-        {comparison.zones?.map((z) => (
-          <View key={z.zone} style={styles.zone}>
-            <ThemedText type="smallBold" style={[styles.mark, { color: z.change === 'more' || z.change === 'slightly_more' ? theme.aiText : theme.textSecondary }]}>
-              {CHANGE_MARK[z.change]}
-            </ThemedText>
-            <View style={styles.zoneText}>
-              <ThemedText type="smallBold">
-                {STUDY_ZONE_LABELS[z.zone]} <ThemedText type="small" themeColor="textSecondary">· {CHANGE_LABEL[z.change]}</ThemedText>
+    <View style={[StyleSheet.absoluteFill, styles.backdrop, { paddingTop: insets.top + Spacing.three, paddingBottom: insets.bottom + Spacing.three }]}>
+      <Pressable accessibilityLabel="Cerrar" style={StyleSheet.absoluteFill} onPress={onClose} />
+      <View style={[styles.sheet, { backgroundColor: theme.skySoft, borderColor: theme.sky }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el análisis" onPress={onClose} hitSlop={8} style={[styles.close, { backgroundColor: theme.background }]}>
+          <ThemedText style={styles.closeMark}>✕</ThemedText>
+        </Pressable>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetBody}>
+          <ThemedText type="smallBold" style={styles.sheetTitle}>
+            Lo que aprecia el entrenador
+          </ThemedText>
+          <ThemedText type="default">{comparison.summary}</ThemedText>
+          {comparison.zones?.map((z) => (
+            <View key={z.zone} style={styles.zone}>
+              <ThemedText type="smallBold" style={[styles.mark, { color: z.change === 'more' || z.change === 'slightly_more' ? theme.aiText : theme.textSecondary }]}>
+                {CHANGE_MARK[z.change]}
               </ThemedText>
-              <ThemedText type="small">{z.note}</ThemedText>
+              <View style={styles.zoneText}>
+                <ThemedText type="smallBold">
+                  {STUDY_ZONE_LABELS[z.zone]} <ThemedText type="small" themeColor="textSecondary">· {CHANGE_LABEL[z.change]}</ThemedText>
+                </ThemedText>
+                <ThemedText type="small">{z.note}</ThemedText>
+              </View>
             </View>
-          </View>
-        ))}
-        {comparison.caveat ? (
+          ))}
+          {comparison.caveat ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {comparison.caveat}
+            </ThemedText>
+          ) : null}
           <ThemedText type="small" themeColor="textSecondary">
-            {comparison.caveat}
+            Son indicios, no medidas: la luz, la postura y el día influyen.
           </ThemedText>
-        ) : null}
-        <ThemedText type="small" themeColor="textSecondary">
-          Son indicios, no medidas: la luz, la postura y el día influyen.
-        </ThemedText>
-        {error ? (
-          <ThemedText type="small" style={[styles.center, { color: theme.danger }]}>
-            {error}
-          </ThemedText>
-        ) : null}
-        {/* Al final del análisis se puede rehacer (con un tope diario). */}
-        {comparison.runsLeft > 0 ? <AskButton analysis={analysis} title="Volver a analizar" /> : null}
-      </Card>
-    </Screen>
+          {/* Rehacerlo va al final de la ficha, pequeño (con un tope diario). */}
+          {comparison.runsLeft > 0 ? (
+            <View style={styles.again}>
+              <HoldButton
+                compact
+                tone="ai"
+                title="Volver a analizar"
+                hint="Mantén pulsado para analizar de nuevo"
+                duration={HOLD_LIGHT_MS}
+                loading={analysis.running}
+                onConfirm={() => void analysis.ask(true)}
+              />
+            </View>
+          ) : null}
+        </ScrollView>
+      </View>
+    </View>
   );
 }
 
@@ -214,5 +237,13 @@ const styles = StyleSheet.create({
   zoneText: { flex: 1 },
   read: { flex: 1, paddingTop: Spacing.two },
   summary: { flex: 1 },
-  more: { alignSelf: 'center', paddingVertical: Spacing.two },
+  actions: { alignItems: 'center', paddingVertical: Spacing.two },
+  more: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.four },
+  again: { width: 170, alignSelf: 'center', marginTop: Spacing.two },
+  backdrop: { backgroundColor: 'rgba(30, 30, 40, 0.35)', paddingHorizontal: Spacing.three, justifyContent: 'center' },
+  sheet: { borderRadius: 24, borderWidth: 1, flexShrink: 1, overflow: 'hidden' },
+  sheetBody: { padding: Spacing.four, paddingTop: Spacing.six, gap: Spacing.three },
+  sheetTitle: { paddingRight: 56 },
+  close: { position: 'absolute', top: Spacing.three, right: Spacing.three, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+  closeMark: { fontSize: 24, lineHeight: 28, fontWeight: '600' },
 });

@@ -203,9 +203,7 @@ export function StudyCompare({
         </Screen>
         {/* El análisis entero, encima de todo (dentro de este mismo Modal: dos Modal hermanos fallan en iOS). */}
         {reading && analysis.comparison?.status === 'done' ? (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]}>
-            <StudyAnalysisDetail analysis={analysis} onClose={() => setReading(false)} />
-          </View>
+          <StudyAnalysisDetail analysis={analysis} onClose={() => setReading(false)} />
         ) : null}
         {/* Mientras mira las fotos, el icono del entrenador se pone a pensar y lo dice (el del layout queda tapado por esta pantalla). */}
         <CoachPresence active={analysis.running} />
