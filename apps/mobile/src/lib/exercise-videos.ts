@@ -25,6 +25,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/press-de-banca-inclinado-con-barra.webp'),
     ratio: 1,
   },
+  'press militar con barra': {
+    video: require('../../assets/exercise-videos/press-militar-con-barra.mp4'),
+    poster: require('../../assets/exercise-videos/press-militar-con-barra.webp'),
+    ratio: 1,
+  },
 };
 
 /** Solo web por ahora: en la app nativa habrá que usar `expo-video`; mientras, allí se ve el dibujo. */

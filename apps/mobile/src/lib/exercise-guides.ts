@@ -43,6 +43,21 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Un banco demasiado vertical.', 'Bajar rápido o rebotar la barra en el pecho.', 'Arquear mucho la zona lumbar para subir más peso.'],
   },
+  // Músculos, agarre justo por fuera de los hombros, antebrazos verticales, pies a la anchura de la cadera, barra en vertical
+  // pegada a la cara, cierre con los codos estirados, abdomen y glúteos apretados, rodillas sin doblar (si no, es un push press)
+  // y arquear de más la lumbar: https://stronglifts.com/overhead-press/ (se leyó casi entera; muñecas y codos atrás solo en su resumen)
+  // Cabeza que se mete entre los brazos al pasar la barra, barra sobre la mitad del pie y fallos de agarre, apoyo y trayectoria
+  // (solo en el resumen del buscador, no se abrió): https://barbell-logic.com/overhead-press-common-mistakes/
+  // y https://experiencelife.lifetime.life/article/how-to-set-up-a-barbell-overhead-press/
+  'press militar con barra': {
+    purpose: ['Hombros y tríceps.', 'El abdomen, la espalda baja y las piernas se quedan firmes para sostener el cuerpo.'],
+    steps: [
+      'Pies a la anchura de la cadera, agarre justo por fuera de los hombros y la barra sobre los hombros, con los antebrazos verticales.',
+      'Aprieta abdomen y glúteos y sube la barra en vertical, pegada a la cara; mete la cabeza entre los brazos al pasarla.',
+      'Acaba con los codos estirados y la barra sobre los hombros y los pies. Baja con control.',
+    ],
+    avoid: ['Doblar las rodillas para ayudarte: eso ya es otro ejercicio.', 'Echarte hacia atrás arqueando la zona lumbar.', 'Doblar las muñecas o llevar los codos por detrás de la barra.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
