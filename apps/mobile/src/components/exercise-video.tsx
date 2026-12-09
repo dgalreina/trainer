@@ -4,9 +4,6 @@ import { StyleSheet, View } from 'react-native';
 
 import type { ExerciseVideoSource } from '@/lib/exercise-videos';
 
-/** Ancho entre alto de los vídeos de ejercicios (verticales: la figura de pie con poco margen). */
-export const VIDEO_RATIO = 576 / 896;
-
 /**
  * El vídeo de un ejercicio en bucle y sin sonido. Solo web (`exerciseVideo` no devuelve nada en nativo). Parado se ve la
  * imagen fija; también si el móvil no deja que arranque solo (por ejemplo, en bajo consumo).
@@ -26,7 +23,7 @@ export function ExerciseVideo({ source, playing }: { source: ExerciseVideoSource
   }, [playing]);
 
   return (
-    <View style={styles.box}>
+    <View style={[styles.box, { aspectRatio: source.ratio }]}>
       <video ref={ref} src={uri} poster={poster} muted loop playsInline preload="auto" style={VIDEO_STYLE} />
     </View>
   );
@@ -35,5 +32,5 @@ export function ExerciseVideo({ source, playing }: { source: ExerciseVideoSource
 const VIDEO_STYLE = { width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' } as const;
 
 const styles = StyleSheet.create({
-  box: { width: '100%', aspectRatio: VIDEO_RATIO },
+  box: { width: '100%' },
 });

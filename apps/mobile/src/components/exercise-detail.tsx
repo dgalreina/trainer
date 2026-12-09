@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
 import { ExerciseMotion } from '@/components/exercise-motion';
-import { ExerciseVideo, VIDEO_RATIO } from '@/components/exercise-video';
+import { ExerciseVideo } from '@/components/exercise-video';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -35,8 +35,8 @@ export function ExerciseDetail({
   const video = exerciseVideo(name);
   const guide = exerciseGuide(name);
   const column = Math.min(width - Spacing.four * 2, MAX_WIDTH);
-  // El vídeo es vertical y el dibujo cuadrado: cada uno al mayor tamaño que quepa de ancho y de alto.
-  const ratio = video ? VIDEO_RATIO : 1;
+  // Cada vídeo tiene su proporción y el dibujo es cuadrado: al mayor tamaño que quepa de ancho y de alto.
+  const ratio = video ? video.ratio : 1;
   const mediaWidth = Math.min(column, height * MEDIA_HEIGHT * ratio);
 
   return (

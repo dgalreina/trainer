@@ -2,14 +2,23 @@ import { Platform, type ImageSourcePropType } from 'react-native';
 
 import { exerciseNameKey } from '@trainer/shared';
 
-/** El vídeo de un ejercicio y la imagen fija que se ve mientras carga (o si no se puede reproducir solo). */
-export type ExerciseVideoSource = { video: number; poster: ImageSourcePropType };
+/**
+ * El vídeo de un ejercicio, la imagen fija que se ve mientras carga (o si no se puede reproducir solo) y su ancho entre
+ * alto: verticales los de pie con poco material, casi cuadrados los de barra.
+ */
+export type ExerciseVideoSource = { video: number; poster: ImageSourcePropType; ratio: number };
 
-/** Por nombre del catálogo base. De momento, uno de prueba. */
+/** Por nombre del catálogo base. */
 const VIDEOS: Record<string, ExerciseVideoSource> = {
   'curl de biceps con mancuernas': {
     video: require('../../assets/exercise-videos/curl-de-biceps-con-mancuernas.mp4'),
     poster: require('../../assets/exercise-videos/curl-de-biceps-con-mancuernas.webp'),
+    ratio: 576 / 896,
+  },
+  'sentadilla con barra': {
+    video: require('../../assets/exercise-videos/sentadilla-con-barra.mp4'),
+    poster: require('../../assets/exercise-videos/sentadilla-con-barra.webp'),
+    ratio: 736 / 768,
   },
 };
 
