@@ -164,6 +164,9 @@ export function HoldButton({
       {...({ onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault() } as object)}
       style={[
         styles.button,
+        // En Android el navegador se queda el gesto (desplazar la página o la pulsación larga) y lo corta con un
+        // «touchcancel» a mitad de camino: con esto el botón se queda con el dedo hasta soltarlo.
+        noGesture,
         compact && styles.compact,
         Boolean(caption) && styles.captioned,
         danger
@@ -228,6 +231,8 @@ export function HoldButton({
 const balloonShadow = (
   Platform.OS === 'web' ? { filter: 'drop-shadow(0 4px 14px rgba(60, 30, 40, 0.18))' } : { boxShadow: '0 4px 14px rgba(60, 30, 40, 0.18)' }
 ) as object;
+
+const noGesture = (Platform.OS === 'web' ? { touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' } : {}) as object;
 
 const styles = StyleSheet.create({
   button: {
