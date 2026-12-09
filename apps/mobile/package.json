@@ -6,6 +6,7 @@
     "@expo/ui": "~58.0.26",
     "@trainer/shared": "*",
     "expo": "~58.0.22",
+    "expo-asset": "~58.0.21",
     "expo-constants": "~58.0.14",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.11",

@@ -10,8 +10,12 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
+import { ExerciseDetail } from '@/components/exercise-detail';
 import { ExerciseMotion } from '@/components/exercise-motion';
+import { PlayBadge } from '@/components/play-badge';
+import { useAppAwake } from '@/hooks/use-app-awake';
 import { FadingScroll } from '@/components/fading-scroll';
 import { Button, Field } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
@@ -21,6 +25,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { CATEGORIES, CATEGORY_LABELS } from '@/lib/categories';
 import { useExercises } from '@/lib/exercises';
 import { exerciseFrames } from '@/lib/exercise-images';
+import { exerciseVideo } from '@/lib/exercise-videos';
 import { searchExercises } from '@/lib/exercise-search';
 
 /** Cuántas ilustraciones se mueven a la vez: las primeras que se ven enteras en pantalla. */
@@ -263,6 +268,10 @@ function Group({
   onRemove?: (exercise: Exercise) => void;
 }) {
   const theme = useTheme();
+  const awake = useAppAwake();
+  const reduced = useReducedMotion();
+  // El ejercicio cuyo vídeo se está viendo (se abre con el play de su dibujo, sin elegirlo).
+  const [watching, setWatching] = useState<Exercise | null>(null);
   return (
     <View style={styles.group} onLayout={(e) => track.group(category, e.nativeEvent.layout.y)}>
       <ThemedText type="smallBold" themeColor="textSecondary">
@@ -282,7 +291,19 @@ function Group({
               pressed && { backgroundColor: theme.primarySoft },
             ]}>
             {frames(exercise.name) && (
-              <ExerciseMotion frames={frames(exercise.name)!} animate={animated.has(exercise.id)} style={styles.image} />
+              <View>
+                <ExerciseMotion frames={frames(exercise.name)!} animate={animated.has(exercise.id)} style={styles.image} />
+                {exerciseVideo(exercise.name) ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ver en grande: ${exercise.name}`}
+                    onPress={() => setWatching(exercise)}
+                    hitSlop={12}
+                    style={styles.play}>
+                    <PlayBadge />
+                  </Pressable>
+                ) : null}
+              </View>
             )}
             <ThemedText type="smallBold" numberOfLines={3}>
               {exercise.name}
@@ -300,6 +321,10 @@ function Group({
           </Pressable>
         ))}
       </View>
+      {/* Fuera del recuadro: si estuviera dentro, tocar en la ficha también elegiría el ejercicio. */}
+      {watching && frames(watching.name) ? (
+        <ExerciseDetail name={watching.name} frames={frames(watching.name)!} playing={awake && !reduced} onClose={() => setWatching(null)} />
+      ) : null}
     </View>
   );
 }
@@ -331,5 +356,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   image: { borderRadius: Radius.control },
+  play: { position: 'absolute', right: 0, bottom: 0 },
   remove: { position: 'absolute', top: Spacing.two, right: Spacing.three, padding: Spacing.one },
 });
