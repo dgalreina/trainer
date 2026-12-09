@@ -58,6 +58,22 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Doblar las rodillas para ayudarte: eso ya es otro ejercicio.', 'Echarte hacia atrás arqueando la zona lumbar.', 'Doblar las muñecas o llevar los codos por detrás de la barra.'],
   },
+  // Músculos, pies a la anchura de la cadera, agarre a la anchura de los hombros, barra sobre el medio del pie, espalda neutra,
+  // dorsales, empujar el suelo, cadera y pecho suben a la vez, barra pegada a las piernas, cierre sin echarse atrás, bajada
+  // controlada, y fallos (cadera que sube antes, barra que se aleja, rebotar): https://stronglifts.com/deadlift/
+  // (leída la mitad de la página; los fallos de «no tocar el suelo», «sentadilla» y «encogerse arriba» solo en su resumen, no se usan)
+  // Barra pegada a las piernas, espalda neutra y dorsales; fallos de redondear la lumbar y subir la cadera antes
+  // (solo en el resumen del buscador, no se abrieron): https://experiencelife.lifetime.life/article/how-to-set-up-a-barbell-deadlift/
+  // y https://puregym.com/exercises/legs/hamstring-exercises/deadlifts/conventional-deadlift
+  'peso muerto': {
+    purpose: ['Espalda, glúteos, isquios y cuádriceps.', 'El agarre y los antebrazos sujetan la barra; los brazos no tiran.'],
+    steps: [
+      'Pies a la anchura de la cadera, barra sobre el medio del pie y agarre a la anchura de los hombros.',
+      'Espalda recta, pecho arriba y dorsales apretados. Empuja el suelo con las piernas y sube la barra pegada a las piernas.',
+      'Acaba de pie, con cadera y rodillas estiradas, sin echarte hacia atrás. Baja con control.',
+    ],
+    avoid: ['Subir la cadera antes que el pecho.', 'Redondear la zona lumbar o dejar que la barra se aleje de las piernas.', 'Rebotar la barra en el suelo entre repeticiones.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
