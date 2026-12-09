@@ -246,6 +246,7 @@ function SuggestionsPanel() {
  * cada uno. Solo números: nunca se ven conversaciones ni datos de salud de nadie.
  */
 function UsersPanel() {
+  const theme = useTheme();
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState(false);
   const [query, setQuery] = useState('');
@@ -311,6 +312,16 @@ function UsersPanel() {
 
   return (
     <>
+      {data.aiCreditSince ? (
+        <Card>
+          <ThemedText type="smallBold" style={{ color: theme.danger }}>
+            Sin saldo en Anthropic
+          </ThemedText>
+          <ThemedText type="small">
+            Desde {new Date(data.aiCreditSince).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} rechaza las llamadas y el entrenador no responde a nadie. Añade crédito en console.anthropic.com (Plans & Billing); este aviso se quita solo cuando vuelva a funcionar.
+          </ThemedText>
+        </Card>
+      ) : null}
       <Card>
         <View style={styles.header}>
           <MonthArrow label="Mes anterior" direction="left" onPress={older ? () => selectMonth(older) : undefined} />

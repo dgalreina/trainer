@@ -33,11 +33,46 @@ export function reasoningFor(model: string): { thinking: { type: "between_tools"
 
 let client: Anthropic | null = null;
 
+/** Desde cuándo Anthropic rechaza por falta de saldo (null = con saldo, o aún no se ha visto). Solo en memoria. */
+let creditSince: Date | null = null;
+const creditListeners: Array<(since: Date) => void> = [];
+
+/** Desde cuándo falta saldo en la cuenta de Anthropic, si se ha visto. */
+export function aiCreditSince(): Date | null {
+  return creditSince;
+}
+
+/** Avisa cada vez que Anthropic rechaza una llamada por falta de saldo. */
+export function onAiCreditProblem(listener: (since: Date) => void): void {
+  creditListeners.push(listener);
+}
+
+/** ¿Es el error de «sin saldo» de Anthropic? */
+export function isBillingError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /credit balance is too low/i.test(message);
+}
+
+/** Mira cada respuesta: un 400 de «sin saldo» da la alarma y cualquier éxito la quita. Nunca lee respuestas correctas. */
+const watchedFetch: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  if (response.ok) {
+    creditSince = null;
+  } else if (response.status === 400) {
+    const text = await response.clone().text().catch(() => "");
+    if (isBillingError(text)) {
+      creditSince ??= new Date();
+      for (const listener of creditListeners) listener(creditSince);
+    }
+  }
+  return response;
+};
+
 /** El cliente de Anthropic, creado la primera vez que hace falta: así la API arranca aunque no haya clave. */
 export function anthropic(): Anthropic {
   if (!process.env.ANTHROPIC_API_KEY) {
     throw new ServiceUnavailableException("El entrenador no está disponible ahora mismo.");
   }
   // Sin logs del SDK: si no entiende un trozo del stream, lo escribiría entero y puede llevar datos de salud.
-  return (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, logLevel: "off" }));
+  return (client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, logLevel: "off", fetch: watchedFetch }));
 }

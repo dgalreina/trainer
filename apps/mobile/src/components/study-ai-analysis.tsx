@@ -135,7 +135,7 @@ export function StudyAiPanel({ analysis }: { analysis: StudyAnalysis }) {
       <View style={styles.panel}>
         {retry && !running ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-            No he podido analizar las fotos esta vez.
+            {comparison?.unavailable ? 'El entrenador no está disponible ahora mismo. Prueba más tarde.' : 'No he podido analizar las fotos esta vez.'}
           </ThemedText>
         ) : null}
         {button(retry ? 'Intentarlo de nuevo' : 'Pedir análisis al entrenador')}

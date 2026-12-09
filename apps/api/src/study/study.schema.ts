@@ -88,6 +88,10 @@ export class StudyComparisonDoc {
   @Prop({ type: String })
   runToken?: string;
 
+  /** El análisis falló porque el entrenador no está disponible (sin saldo en Anthropic), no por culpa de las fotos. */
+  @Prop({ type: Boolean })
+  unavailable?: boolean;
+
   createdAt!: Date;
 
   updatedAt!: Date;

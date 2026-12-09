@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import { isValidObjectId, type Model } from "mongoose";
 import { z } from "zod";
 import type { AuthUser } from "../auth/current-user.decorator.js";
-import { anthropic, modelsFor, reasoningFor } from "../coach/anthropic.js";
+import { anthropic, isBillingError, modelsFor, reasoningFor } from "../coach/anthropic.js";
 import { CoachUsageService } from "../coach/coach-usage.service.js";
 import { CoachService } from "../coach/coach.service.js";
 import { COMPARISON_PROMPT } from "../coach/prompts/index.js";
@@ -245,7 +245,7 @@ export class StudyComparisonService {
       this.logger.error(`La comparación de fotos falló: ${error instanceof Error ? error.message : String(error)}`);
       // Un fallo no gasta una de las oportunidades del día.
       await this.comparisons
-        .updateOne({ _id: id, status: "running", runToken: token }, { $set: { status: "error" }, $inc: { runs: -1 } })
+        .updateOne({ _id: id, status: "running", runToken: token }, { $set: { status: "error", unavailable: isBillingError(error) }, $inc: { runs: -1 } })
         .catch(() => undefined);
     }
   }
@@ -273,6 +273,7 @@ export class StudyComparisonService {
       beforeId: doc.beforeId,
       afterId: doc.afterId,
       status: stale ? "error" : doc.status,
+      ...(doc.status === "error" && doc.unavailable ? { unavailable: true } : {}),
       ...(doc.status === "done" ? { summary: doc.summary, zones: doc.zones, caveat: doc.caveat || undefined } : {}),
       createdAt: doc.createdAt.toISOString(),
       runsLeft: Math.max(0, STUDY_COMPARE_MAX_RUNS_PER_DAY - (doc.runsDay === today ? doc.runs : 0)),

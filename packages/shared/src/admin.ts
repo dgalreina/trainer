@@ -48,6 +48,8 @@ export interface AdminOverview {
   totals: { users: number; calls: number; totalTokens: number; costEur: number; voiceChars: number; haiku: ModelUsage; sonnet: ModelUsage };
   /** Cuántos caracteres de voz hay al mes entre todos antes de pasar a la voz del móvil. */
   voiceCapChars: number;
+  /** Si Anthropic rechaza las llamadas por falta de saldo: desde cuándo (ISO). Solo mientras dure. */
+  aiCreditSince: string | null;
   /** De más a menos gasto. En el mes actual salen todos; en uno pasado, solo quien usó la IA entonces. */
   users: AdminUser[];
   /** Todos los meses desde el primero con gasto hasta el actual, del más reciente al más antiguo. */

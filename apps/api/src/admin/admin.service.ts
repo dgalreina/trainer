@@ -9,6 +9,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import type { AdminMonth, AdminOverview, AdminUser, AiPlan, AppSuggestion, ModelUsage, SuggestionStatus } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
 import { CoachUsageService, estimateCostEur, monthKey, type UsageTotals } from "../coach/coach-usage.service.js";
+import { aiCreditSince } from "../coach/anthropic.js";
 import { MONTHLY_TOKEN_CAP, MONTHLY_VOICE_CHARS } from "../coach/plans.js";
 import { VoiceService } from "../coach/voice/voice.service.js";
 import { AppSuggestionDoc } from "../coach/proposals/app-suggestion.schema.js";
@@ -150,6 +151,7 @@ export class AdminService {
         sonnet: sumModel(users.map((u) => u.sonnet)),
       },
       voiceCapChars: this.voice.totalCap(),
+      aiCreditSince: aiCreditSince()?.toISOString() ?? null,
       users,
     };
   }

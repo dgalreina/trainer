@@ -34,6 +34,7 @@ import { PhotosModule } from "../photos/photos.module.js";
 import { PushModule } from "../push/push.module.js";
 import { PushSubscriptionDoc, PushSubscriptionSchema } from "../push/push-subscription.schema.js";
 import { CoachLogService } from "./log/coach-log.service.js";
+import { CreditAlertService } from "./credit-alert.service.js";
 import { CoachController } from "./coach.controller.js";
 import { CoachService } from "./coach.service.js";
 
@@ -64,6 +65,7 @@ import { CoachService } from "./coach.service.js";
   ],
   controllers: [CoachController],
   providers: [
+    CreditAlertService,
     CoachService,
     CoachContextService,
     CoachConversationService,

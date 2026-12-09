@@ -129,6 +129,8 @@ export interface StudyComparison {
   beforeId: string;
   afterId: string;
   status: "running" | "done" | "error";
+  /** Con `error`: el entrenador no está disponible ahora mismo (no es un fallo de las fotos). */
+  unavailable?: boolean;
   summary?: string;
   zones?: StudyZoneNote[];
   /** Avisos sobre la luz, la postura o el encuadre que pueden hacer parecer cambios que no lo son. */
