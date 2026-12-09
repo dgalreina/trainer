@@ -20,6 +20,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/sentadilla-con-barra.webp'),
     ratio: 736 / 768,
   },
+  'press de banca inclinado con barra': {
+    video: require('../../assets/exercise-videos/press-de-banca-inclinado-con-barra.mp4'),
+    poster: require('../../assets/exercise-videos/press-de-banca-inclinado-con-barra.webp'),
+    ratio: 1,
+  },
 };
 
 /** Solo web por ahora: en la app nativa habrá que usar `expo-video`; mientras, allí se ve el dibujo. */

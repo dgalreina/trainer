@@ -30,6 +30,19 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Levantar los talones o juntar las rodillas.', 'Redondear la zona lumbar o rebotar abajo.', 'Subir la cadera antes que el pecho.'],
   },
+  // Músculos (pecho alto, tríceps, deltoides delantero), agarre, descenso controlado y fallos (banco demasiado vertical,
+  // codos muy abiertos o muy pegados, bajar rápido, arquear la lumbar, bloquear los codos): https://www.nasm.org/resource-center/exercise-library/incline-barbell-bench-press
+  // Banco de 30 a 45° y agarre algo más ancho que los hombros; rebotar la barra (solo en el resumen del buscador, no se abrió): https://www.garagegymreviews.com/incline-barbell-bench-press
+  // Barra en vertical y tocando siempre el mismo punto del pecho (solo en el resumen del buscador, no se abrió): https://breakingmuscle.com/incline-bench-press/
+  'press de banca inclinado con barra': {
+    purpose: ['Pecho alto, tríceps y hombro delantero.', 'Con el banco a 30-45° el trabajo se queda en el pecho; más vertical pasa al hombro.'],
+    steps: [
+      'Banco a 30-45°, espalda apoyada, pies firmes en el suelo y agarre algo más ancho que los hombros.',
+      'Baja la barra con control hacia el pecho alto, con los codos ni muy abiertos ni muy pegados.',
+      'Empuja hacia arriba sin bloquear los codos.',
+    ],
+    avoid: ['Un banco demasiado vertical.', 'Bajar rápido o rebotar la barra en el pecho.', 'Arquear mucho la zona lumbar para subir más peso.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
