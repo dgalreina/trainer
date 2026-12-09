@@ -23,12 +23,22 @@ const CHANGE_LABEL: Record<StudyChange, string> = {
 /** Cada cuánto se pregunta por el resultado mientras el entrenador mira las fotos. */
 const POLL_MS = 2000;
 
+export interface StudyAnalysis {
+  /** El plan tiene IA y se ha aceptado el texto actual: se ofrece el análisis. */
+  available: boolean;
+  comparison: StudyComparison | null;
+  /** El entrenador está mirando las fotos (o se acaba de pedir). */
+  running: boolean;
+  error: string | null;
+  ask: (again: boolean) => Promise<void>;
+}
+
 /**
- * El análisis del entrenador de las dos fotos que se ven. Solo lo pide el usuario con el botón; el resultado queda
- * guardado y se vuelve a enseñar al abrir la misma pareja. Sin IA en el plan, no sale nada.
+ * El análisis del entrenador de las dos fotos que se ven. Solo lo pide el usuario; el resultado queda guardado y se vuelve
+ * a enseñar al abrir la misma pareja. Sin IA en el plan, no se ofrece nada. El botón (`StudyAiButton`) y el resultado
+ * (`StudyAiResult`) van en sitios distintos de la pantalla y comparten este estado.
  */
-export function StudyAiAnalysis({ before, after, facts, consented }: { before: StudyPhoto; after: StudyPhoto; facts: StudyFacts; consented: boolean }) {
-  const theme = useTheme();
+export function useStudyAnalysis(before: StudyPhoto, after: StudyPhoto, facts: StudyFacts, consented: boolean): StudyAnalysis {
   const { usage } = useCoach();
   const [stored, setComparison] = useState<StudyComparison | null>(null);
   // Una respuesta que llega tarde de otra pareja de fotos no se pinta bajo las actuales.
@@ -52,9 +62,9 @@ export function StudyAiAnalysis({ before, after, facts, consented }: { before: S
   }, [before.id, after.id]);
 
   // Mientras está en marcha, se pregunta cada poco.
-  const running = comparison?.status === 'running';
+  const serverRunning = comparison?.status === 'running';
   useEffect(() => {
-    if (!running) return;
+    if (!serverRunning) return;
     let cancelled = false;
     const timer = setInterval(() => {
       api
@@ -66,7 +76,7 @@ export function StudyAiAnalysis({ before, after, facts, consented }: { before: S
       cancelled = true;
       clearInterval(timer);
     };
-  }, [running, before.id, after.id]);
+  }, [serverRunning, before.id, after.id]);
 
   const ask = useCallback(
     async (again: boolean) => {
@@ -83,52 +93,59 @@ export function StudyAiAnalysis({ before, after, facts, consented }: { before: S
     [before.id, after.id, facts],
   );
 
-  // Sin IA en el plan (o sin saberlo aún) no se ofrece.
-  if (!consented || !usage || usage.capTokens === 0) return null;
+  return {
+    available: consented && Boolean(usage) && (usage?.capTokens ?? 0) > 0,
+    comparison,
+    running: asking || serverRunning,
+    error,
+    ask,
+  };
+}
 
-  if (!comparison || (comparison.status === 'error' && !asking)) {
+/**
+ * Lo que hay bajo las fotos: el botón de pedir el análisis y, cuando lo hay, el análisis EN SU LUGAR (se recorre con el
+ * dedo; al final, «Volver a analizar»). Mientras mira las fotos, el icono del entrenador lo dice (`CoachPresence`).
+ */
+export function StudyAiPanel({ analysis }: { analysis: StudyAnalysis }) {
+  const theme = useTheme();
+  const { comparison, running, error, ask } = analysis;
+  if (!analysis.available) return null;
+  const done = comparison?.status === 'done';
+  const retry = comparison?.status === 'error';
+
+  const button = (title: string) => (
+    <HoldButton
+      tone="ai"
+      title={title}
+      caption="Mantén pulsado"
+      hint="Mantén pulsado para pedirlo"
+      duration={HOLD_LIGHT_MS}
+      loading={running}
+      onConfirm={() => void ask(Boolean(comparison))}
+    />
+  );
+  const errorText = error ? (
+    <ThemedText type="small" style={[styles.center, { color: theme.danger }]}>
+      {error}
+    </ThemedText>
+  ) : null;
+
+  if (!done) {
     return (
-      <View style={styles.wrap}>
-        {comparison?.status === 'error' ? (
+      <View style={styles.panel}>
+        {retry && !running ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
             No he podido analizar las fotos esta vez.
           </ThemedText>
         ) : null}
-        <HoldButton
-          tone="ai"
-          title={comparison ? 'Intentarlo de nuevo' : 'Pedir análisis al entrenador'}
-          caption="Mantén pulsado"
-          hint="Mantén pulsado para pedirlo"
-          duration={HOLD_LIGHT_MS}
-          loading={asking}
-          onConfirm={() => void ask(Boolean(comparison))}
-        />
-        {error ? (
-          <ThemedText type="small" style={[styles.center, { color: theme.danger }]}>
-            {error}
-          </ThemedText>
-        ) : null}
-        {!comparison ? (
-          <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-            Solo mira estas dos fotos cuando tú se lo pides.
-          </ThemedText>
-        ) : null}
-      </View>
-    );
-  }
-
-  if (comparison.status === 'running') {
-    return (
-      <View style={styles.wrap}>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          El entrenador está mirando tus fotos…
-        </ThemedText>
+        {button(retry ? 'Intentarlo de nuevo' : 'Pedir análisis al entrenador')}
+        {errorText}
       </View>
     );
   }
 
   return (
-    <View style={styles.wrap}>
+    <View style={styles.panel}>
       <Card tone="skySoft">
         <ThemedText type="smallBold">Lo que aprecia el entrenador</ThemedText>
         <ThemedText type="small">{comparison.summary}</ThemedText>
@@ -154,28 +171,15 @@ export function StudyAiAnalysis({ before, after, facts, consented }: { before: S
           Son indicios, no medidas: la luz, la postura y el día influyen.
         </ThemedText>
       </Card>
-      {error ? (
-        <ThemedText type="small" style={[styles.center, { color: theme.danger }]}>
-          {error}
-        </ThemedText>
-      ) : null}
-      {comparison.runsLeft > 0 ? (
-        <HoldButton
-          tone="ai"
-          title="Volver a analizar"
-          caption="Mantén pulsado"
-          hint="Mantén pulsado para analizar de nuevo"
-          duration={HOLD_LIGHT_MS}
-          loading={asking}
-          onConfirm={() => void ask(true)}
-        />
-      ) : null}
+      {errorText}
+      {/* Al final del análisis se puede rehacer (con un tope diario). */}
+      {comparison.runsLeft > 0 ? button('Volver a analizar') : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.two },
+  panel: { paddingTop: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three },
   center: { textAlign: 'center' },
   zone: { flexDirection: 'row', gap: Spacing.two },
   mark: { width: 20, textAlign: 'center' },
