@@ -74,6 +74,19 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Subir la cadera antes que el pecho.', 'Redondear la zona lumbar o dejar que la barra se aleje de las piernas.', 'Rebotar la barra en el suelo entre repeticiones.'],
   },
+  // Músculos (cuádriceps sobre todo, glúteos más al bajar más), espalda y cabeza en el respaldo con la cabeza entre las hombreras,
+  // pies en la plataforma a la altura de las rodillas o algo por delante, soltar los seguros, bajar hasta que la cadera quede
+  // más abajo que las rodillas sin forzar, empujar la plataforma, y fallos (pies demasiado altos, cadera que se despega del
+  // respaldo, empujar con los brazos): https://barbend.com/hack-squat-machine/ (leída entera)
+  'sentadilla hack': {
+    purpose: ['Sobre todo cuádriceps.', 'Los glúteos trabajan más cuanto más bajas.'],
+    steps: [
+      'Espalda y cabeza en el respaldo, con la cabeza entre las hombreras. Pies en la plataforma, a la altura de las rodillas o algo por delante.',
+      'Suelta los seguros y baja con control hasta que la cadera quede más abajo que las rodillas, sin forzar.',
+      'Empuja fuerte contra la plataforma para subir.',
+    ],
+    avoid: ['Poner los pies demasiado altos en la plataforma.', 'Despegar la cadera del respaldo.', 'Empujar con los brazos en las asas o con las manos en las rodillas.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
