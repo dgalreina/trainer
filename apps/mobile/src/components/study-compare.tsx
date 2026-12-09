@@ -4,7 +4,7 @@ import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-
 
 import { CoachPresence } from '@/components/coach/coach-presence';
 import { Screen } from '@/components/screen';
-import { StudyAiPanel, useStudyAnalysis } from '@/components/study-ai-analysis';
+import { StudyAiPanel, StudyAnalysisDetail, useStudyAnalysis } from '@/components/study-ai-analysis';
 import { FramedPhoto } from '@/components/study-frame';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -138,6 +138,7 @@ export function StudyCompare({
   }, [left, right, weightOf, lifts]);
 
   const analysis = useStudyAnalysis(left, right, facts, consented);
+  const [reading, setReading] = useState(false);
 
   // «Espalda · puños en la cintura» → título «Espalda» y debajo «Puños en la cintura».
   const [heading, detail] = title.split(' · ');
@@ -196,12 +197,16 @@ export function StudyCompare({
               </ScrollView>
             </View>
 
-            {/* Debajo, el botón y, cuando lo hay, el análisis en su lugar: es lo que se desplaza. */}
-            <ScrollView style={styles.fill} showsVerticalScrollIndicator={false} contentContainerStyle={styles.panel}>
-              <StudyAiPanel analysis={analysis} />
-            </ScrollView>
+            {/* Debajo, el botón o, cuando lo hay, el resumen del análisis con «Leer más». */}
+            <StudyAiPanel analysis={analysis} onReadMore={() => setReading(true)} />
           </View>
         </Screen>
+        {/* El análisis entero, encima de todo (dentro de este mismo Modal: dos Modal hermanos fallan en iOS). */}
+        {reading && analysis.comparison?.status === 'done' ? (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]}>
+            <StudyAnalysisDetail analysis={analysis} onClose={() => setReading(false)} />
+          </View>
+        ) : null}
         {/* Mientras mira las fotos, el icono del entrenador se pone a pensar y lo dice (el del layout queda tapado por esta pantalla). */}
         <CoachPresence active={analysis.running} />
       </View>
@@ -213,7 +218,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   bleed: { marginHorizontal: -Spacing.four },
   photos: { flexDirection: 'row' },
-  panel: { paddingTop: Spacing.two },
   pill: { position: 'absolute', borderRadius: Radius.control, paddingHorizontal: Spacing.two + 2, paddingVertical: 2, overflow: 'hidden', opacity: 0.92 },
   date: { top: Spacing.two, left: Spacing.two },
   weight: { bottom: Spacing.two, right: Spacing.two },
