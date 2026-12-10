@@ -129,6 +129,22 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Poner los pies demasiado altos en la plataforma.', 'Despegar la cadera del respaldo.', 'Empujar con los brazos en las asas o con las manos en las rodillas.'],
   },
+  // Músculos (cuádriceps y glúteos principales; isquios, aductores y core ayudan), de espaldas al banco con el empeine del pie de
+  // atrás apoyado, mancuernas a los lados, tronco erguido, bajar hasta el muslo de delante paralelo al suelo, subir empujando con la
+  // pierna de delante, y fallos (inclinarse hacia delante, rodilla hacia dentro, no bajar lo suficiente):
+  // https://www.nasm.org/resource-center/exercise-library/bulgarian-split-squat (leída entera).
+  // Pie de delante más cerca del banco = más cuádriceps, más lejos = más glúteo e isquios; pies a la anchura de la cadera;
+  // empujar con el talón de delante; la rodilla de atrás no debe girarse hacia fuera:
+  // https://www.garagegymreviews.com/bulgarian-split-squat (leída entera)
+  'sentadilla bulgara': {
+    purpose: ['Sobre todo cuádriceps y glúteos, pierna a pierna.', 'Los isquiotibiales, los aductores y el core ayudan.'],
+    steps: [
+      'De espaldas al banco, apoya en él el empeine del pie de atrás. Pie de delante plano y adelantado, y una mancuerna en cada mano a los lados.',
+      'Baja la cadera en vertical hasta que el muslo de delante quede paralelo al suelo, con el tronco erguido.',
+      'Sube empujando con el talón del pie de delante.',
+    ],
+    avoid: ['Inclinar el tronco hacia delante.', 'Meter la rodilla de delante hacia dentro.', 'Quedarse corto al bajar.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];

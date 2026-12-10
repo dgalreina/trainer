@@ -50,6 +50,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/extension-de-cuadriceps.webp'),
     ratio: 1,
   },
+  'sentadilla bulgara': {
+    video: require('../../assets/exercise-videos/sentadilla-bulgara.mp4'),
+    poster: require('../../assets/exercise-videos/sentadilla-bulgara.webp'),
+    ratio: 1,
+  },
   'sentadilla hack': {
     video: require('../../assets/exercise-videos/sentadilla-hack.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-hack.webp'),
