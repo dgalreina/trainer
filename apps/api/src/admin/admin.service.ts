@@ -11,7 +11,7 @@ import { isValidObjectId, type Model } from "mongoose";
 import { AccountService } from "../account/account.service.js";
 import { CoachUsageService, estimateCostEur, monthKey, type UsageTotals } from "../coach/coach-usage.service.js";
 import { aiCreditSince } from "../coach/anthropic.js";
-import { MONTHLY_TOKEN_CAP, MONTHLY_VOICE_CHARS } from "../coach/plans.js";
+import { DEFAULT_AI_PLAN, MONTHLY_TOKEN_CAP, MONTHLY_VOICE_CHARS } from "../coach/plans.js";
 import { VoiceService } from "../coach/voice/voice.service.js";
 import { AppSuggestionDoc } from "../coach/proposals/app-suggestion.schema.js";
 import { ProfileDoc } from "../profile/profile.schema.js";
@@ -119,7 +119,7 @@ export class AdminService {
     const users: AdminUser[] = ids.map((userId) => {
       const cognitoUser = known.get(userId) ?? null;
       const isAdmin = adminIds.has(userId);
-      const plan: AiPlan = isAdmin ? "pro" : (plans.get(userId) ?? "gratis");
+      const plan: AiPlan = isAdmin ? "pro" : (plans.get(userId) ?? DEFAULT_AI_PLAN);
       const u = usageById.get(userId);
       return {
         userId,

@@ -10,6 +10,7 @@ import {
 import { isValidObjectId, type Model } from "mongoose";
 import { DietDoc } from "../diets/diet.schema.js";
 import { TrainingDoc } from "../trainings/training.schema.js";
+import { DEFAULT_AI_PLAN } from "../coach/plans.js";
 import { SettingsDoc } from "./settings.schema.js";
 
 @Injectable()
@@ -79,10 +80,10 @@ export class SettingsService {
     return docs.map((d) => d.userId);
   }
 
-  /** El plan de IA del usuario. Sin dato, `gratis` (sin acceso). */
+  /** El plan de IA del usuario. Sin dato, el de las cuentas nuevas (`DEFAULT_AI_PLAN`). */
   async aiPlan(userId: string): Promise<AiPlan> {
     const doc = await this.model.findOne({ userId }).lean();
-    return AI_PLANS.find((p) => p === doc?.aiPlan) ?? "gratis";
+    return AI_PLANS.find((p) => p === doc?.aiPlan) ?? DEFAULT_AI_PLAN;
   }
 
   /** Cambia el plan de IA (solo desde el panel de administración: la app normal no puede). */
@@ -93,7 +94,7 @@ export class SettingsService {
   /** El plan guardado de varios usuarios a la vez. */
   async aiPlans(userIds: string[]): Promise<Map<string, AiPlan>> {
     const docs = await this.model.find({ userId: { $in: userIds } }).lean();
-    return new Map(docs.map((d) => [d.userId, AI_PLANS.find((p) => p === d.aiPlan) ?? "gratis"]));
+    return new Map(docs.map((d) => [d.userId, AI_PLANS.find((p) => p === d.aiPlan) ?? DEFAULT_AI_PLAN]));
   }
 
   async update(userId: string, dto: UpdateUserSettings): Promise<UserSettings> {

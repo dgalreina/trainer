@@ -28,19 +28,12 @@ import { useKeepKeyboard } from '@/hooks/use-keep-keyboard';
 import { useTheme } from '@/hooks/use-theme';
 import { useTypedText } from '@/hooks/use-typed-text';
 import { useCoach, type CoachMessage } from '@/lib/coach';
+import { useCoachSuggestions } from '@/lib/coach-suggestions';
 import { tidyPartial } from '@/lib/rich-text';
 import { COACH_IMAGE_MAX_BYTES, COACH_PDF_MAX_BYTES } from '@trainer/shared';
 import { chatPhoto, fileToBase64, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
 import { speak, speechSupported, stopSpeech, useSpeech } from '@/lib/speech';
 import { useDictation } from '@/lib/use-dictation';
-
-/** Preguntas para empezar, las que hará el usuario casi siempre. */
-const SUGGESTIONS = [
-  '¿En qué puedo mejorar?',
-  'Hazme otro entreno',
-  '¿Qué tal estoy comiendo?',
-  '¿Qué me recomiendas para crecer más?',
-];
 
 /**
  * Con qué suavidad se desliza hasta el final (ms): en cada fotograma se recorre una parte de lo que falta, así un renglón
@@ -244,6 +237,7 @@ export function CoachChat() {
   const iconBottom = useCoachIconBottom();
   const keyboard = useKeyboardInset(open && expanded);
   const [draft, setDraft] = useState('');
+  const { suggestions, markUsed } = useCoachSuggestions(messages, busy);
   // La foto adjunta (de la comida, por ejemplo) que irá con el próximo mensaje.
   const [photo, setPhoto] = useState<ChatPhoto | null>(null);
   const [pdf, setPdf] = useState<{ name: string; data: string } | null>(null);
@@ -563,30 +557,38 @@ export function CoachChat() {
               }}>
               {/* Si la conversación la abre él (su presentación), el saludo fijo sobraría: saludaría dos veces. */}
               {messages[0]?.role === 'coach' ? null : <Bubble message={{ role: 'coach', text: greeting }} />}
-              {messages.length === 0 ? (
-                <View style={styles.suggestions}>
-                  {SUGGESTIONS.map((text) => (
-                    <Pressable
-                      key={text}
-                      accessibilityRole="button"
-                      onPress={() => {
-                        followEnd();
-                        send(text);
-                      }}
-                      style={[styles.suggestion, { borderColor: theme.sky, backgroundColor: theme.background }]}>
-                      <ThemedText type="small" style={{ color: theme.aiText }}>
-                        {text}
-                      </ThemedText>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
               {messages.map((m) => (
                 <Bubble key={m.id} message={m} onRequestChanges={requestChanges} onSpeak={dictation.stop} />
               ))}
             </FadingScroll>
 
             {/* El cuadro de texto, pegado abajo: crece con lo que escribes y lleva dentro el botón de enviar. */}
+            {/* Sugerencias de conversación: enseñan lo que se le puede pedir. Con algo escrito o adjunto, sobran. */}
+            {suggestions.length > 0 && !draft && !photo && !pdf ? (
+              <View style={styles.suggestions}>
+                {suggestions.map((text) => (
+                  <Pressable
+                    key={text}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      markUsed(text);
+                      // «Hoy peso…» necesita el número: se deja escrito para completarlo.
+                      if (text.endsWith('…')) {
+                        setDraft(`${text.slice(0, -1)} `);
+                        inputRef.current?.focus();
+                        return;
+                      }
+                      followEnd();
+                      send(text);
+                    }}
+                    style={[styles.suggestion, { borderColor: theme.sky, backgroundColor: theme.background }]}>
+                    <ThemedText type="small" style={{ color: theme.aiText }}>
+                      {text}
+                    </ThemedText>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
             {dictation.error ? (
               <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center', paddingBottom: Spacing.one }}>
                 {dictation.error}
@@ -747,7 +749,8 @@ const styles = StyleSheet.create({
   speakRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
   speak: { alignSelf: 'center' },
   speakNotice: { flexShrink: 1 },
-  suggestions: { gap: Spacing.two, alignItems: 'flex-start' },
+  // Las que no caben en una línea bajan a la siguiente: nunca se salen de la pantalla.
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, paddingBottom: Spacing.two, paddingHorizontal: Spacing.one },
   suggestion: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   // El cuadro del chat: la foto adjunta (si la hay) arriba, dentro, y debajo la fila de cámara, texto, micrófono y enviar.
   inputBox: {

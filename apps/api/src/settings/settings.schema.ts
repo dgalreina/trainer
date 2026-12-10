@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import type { HydratedDocument } from "mongoose";
+import { DEFAULT_AI_PLAN } from "../coach/plans.js";
 
 @Schema({ timestamps: true, collection: "settings" })
 export class SettingsDoc {
@@ -22,7 +23,8 @@ export class SettingsDoc {
   extraBurnAuto!: boolean;
 
   // Plan de IA: manda el servidor, la app no lo puede cambiar (no está en UpdateUserSettings).
-  @Prop({ type: String, default: "gratis" })
+  // Por ahora las cuentas nuevas empiezan con Pro (2026-12-10: solo entran amigos invitados); el admin lo puede bajar.
+  @Prop({ type: String, default: DEFAULT_AI_PLAN })
   aiPlan!: string;
 
   // Los mensajes del entrenador por su cuenta (avisos antes de entrenar).

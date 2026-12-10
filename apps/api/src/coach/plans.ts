@@ -1,6 +1,12 @@
 import type { AiPlan } from "@trainer/shared";
 
 /**
+ * Plan con el que empieza una cuenta nueva (y el de quien no tiene nada guardado). Provisional (2026-12-10): `pro`
+ * mientras solo entran amigos invitados; antes de abrir el registro al público, volver a `gratis`.
+ */
+export const DEFAULT_AI_PLAN: AiPlan = "pro";
+
+/**
  * Tope mensual de tokens (entrada + salida) por plan. `gratis` no tiene IA. Son valores iniciales: se ajustan
  * viendo el uso real (Yo > Mi cuenta > Uso de la IA).
  */
