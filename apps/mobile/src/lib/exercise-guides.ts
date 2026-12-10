@@ -88,6 +88,19 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Abrir los codos hasta los 90°.', 'Levantar los glúteos o los pies, o arquear demasiado la espalda.', 'Doblar las muñecas, bajar la barra deprisa o usar demasiado peso.'],
   },
+  // Asiento a 90° con las espinillas detrás del rodillo, espalda en el respaldo, agarrar las asas, extender hasta que las
+  // piernas queden paralelas al suelo empezando por el cuádriceps, bajar despacio y con control, músculos (los cuatro
+  // vastos y el recto femoral) y fallos (arquear la espalda, bloquear las rodillas, dejar caer las piernas):
+  // https://barbend.com/leg-extension/ (leída entera; es la única fuente leída: las de NASM e ISSA dieron 404)
+  'extension de cuadriceps': {
+    purpose: ['Solo cuádriceps.'],
+    steps: [
+      'Ajusta el asiento para tener las rodillas a 90° y el rodillo sobre la parte baja de las espinillas. Espalda en el respaldo y manos en las asas.',
+      'Estira las piernas hasta dejarlas paralelas al suelo, empezando el movimiento con el cuádriceps.',
+      'Baja despacio y con control, sin dejar caer las piernas.',
+    ],
+    avoid: ['Arquear la espalda para subir más peso.', 'Bloquear de golpe las rodillas arriba.', 'Dejar caer el peso al bajar.'],
+  },
   // Músculos (cuádriceps y glúteos; isquios, aductores y core ayudan), espalda y cabeza en el respaldo, pies a la anchura de la cadera
   // con las puntas algo hacia fuera, rodillas a unos 90°, no bloquear las rodillas, bajar con control, y fallos (rodillas hacia
   // dentro, bloquear, pasarse de 90°, cadera que se mueve): https://www.nasm.org/resource-center/exercise-library/leg-press (leída entera).
