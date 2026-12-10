@@ -145,6 +145,20 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Inclinar el tronco hacia delante.', 'Meter la rodilla de delante hacia dentro.', 'Quedarse corto al bajar.'],
   },
+  // Músculos (isquiotibiales; gemelos de apoyo), espalda en el respaldo, rodillo justo por encima de los tobillos, llevar los talones
+  // hacia los glúteos con control, volver sin llegar a estirar del todo, y fallos (demasiado peso y tirones, recorrido corto, ir
+  // deprisa, mover la cadera): https://www.nasm.org/resource-center/exercise-library/seated-leg-curl (leída entera).
+  // Rodillas alineadas con el eje de la máquina, almohadilla apretada sobre los muslos, agarrar las asas, flexionar hasta unos 90°
+  // y volver con control: https://repfitness.com/blogs/training/seated-leg-curls (leída entera)
+  'curl femoral sentado': {
+    purpose: ['Isquiotibiales.', 'Los gemelos ayudan.'],
+    steps: [
+      'Espalda en el respaldo, rodillas a la altura del eje de la máquina, la almohadilla apretada sobre los muslos y el rodillo justo por encima de los tobillos. Manos en las asas.',
+      'Flexiona las rodillas y lleva los talones hacia abajo y atrás hasta unos 90°.',
+      'Vuelve despacio, sin llegar a estirar del todo las piernas.',
+    ],
+    avoid: ['Coger tanto peso que salga a tirones.', 'Mover la cadera o despegarla del asiento.', 'Hacer medio recorrido o ir deprisa.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];

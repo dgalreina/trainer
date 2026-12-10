@@ -45,6 +45,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/prensa-de-piernas.webp'),
     ratio: 1,
   },
+  'curl femoral sentado': {
+    video: require('../../assets/exercise-videos/curl-femoral-sentado.mp4'),
+    poster: require('../../assets/exercise-videos/curl-femoral-sentado.webp'),
+    ratio: 1,
+  },
   'extension de cuadriceps': {
     video: require('../../assets/exercise-videos/extension-de-cuadriceps.mp4'),
     poster: require('../../assets/exercise-videos/extension-de-cuadriceps.webp'),
