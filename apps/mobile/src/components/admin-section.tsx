@@ -98,6 +98,7 @@ function SuspendControl({
   initialReason?: string;
   onDone: () => void;
 }) {
+  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState(initialReason ?? '');
   const [error, setError] = useState(false);
@@ -127,7 +128,15 @@ function SuspendControl({
       </>
     );
   }
-  if (!open) return <Chip compact label="Suspender…" active={false} onPress={() => setOpen(true)} />;
+  if (!open) {
+    return (
+      <Pressable onPress={() => setOpen(true)} hitSlop={8} style={{ alignSelf: 'flex-start', paddingVertical: Spacing.one }}>
+        <ThemedText type="small" style={{ color: theme.danger }}>
+          Suspender cuenta
+        </ThemedText>
+      </Pressable>
+    );
+  }
   return (
     <View style={{ gap: Spacing.two }}>
       <Field label="Motivo (solo lo ves tú)" value={reason} onChangeText={setReason} maxLength={200} />
@@ -139,7 +148,11 @@ function SuspendControl({
         disabled={reason.trim().length === 0}
         onConfirm={() => void change(() => api.post(`/admin/users/${userId}/suspend`, { reason: reason.trim() }))}
       />
-      <Chip compact label="Cancelar" active={false} onPress={() => setOpen(false)} />
+      <Pressable onPress={() => setOpen(false)} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: Spacing.one }}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Cancelar
+        </ThemedText>
+      </Pressable>
     </View>
   );
 }
