@@ -750,7 +750,8 @@ const styles = StyleSheet.create({
   speak: { alignSelf: 'center' },
   speakNotice: { flexShrink: 1 },
   // Las que no caben en una línea bajan a la siguiente: nunca se salen de la pantalla.
-  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, paddingBottom: Spacing.two, paddingHorizontal: Spacing.one },
+  // Mismo margen que el cuadro de texto y los mensajes.
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, paddingBottom: Spacing.two, paddingHorizontal: Spacing.three },
   suggestion: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   // El cuadro del chat: la foto adjunta (si la hay) arriba, dentro, y debajo la fila de cámara, texto, micrófono y enviar.
   inputBox: {
