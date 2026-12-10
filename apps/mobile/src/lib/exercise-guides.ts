@@ -159,6 +159,21 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Coger tanto peso que salga a tirones.', 'Mover la cadera o despegarla del asiento.', 'Hacer medio recorrido o ir deprisa.'],
   },
+  // Pies en un step algo más separados que los hombros, retroceder hasta que los talones queden fuera, mancuernas a los lados con
+  // las palmas hacia dentro, bajar los talones hasta notar el estiramiento y subir empujando con la parte delantera del pie:
+  // https://sweat.com/exercises/standing-dumbbell-calf-raise.md (leída entera).
+  // Gemelo (gastrocnemio) con las piernas rectas y sóleo sobre todo con las rodillas dobladas; rodillas sin bloquear; subir hasta
+  // contraer del todo, aguantar un segundo arriba, bajar despacio hasta estirar del todo; fallo: no contraer ni estirar del todo:
+  // https://us.myprotein.com/thezone/training/calf-raise-exercise-how-to-common-mistakes/ (leída entera)
+  'elevacion de gemelos de pie': {
+    purpose: ['Gemelos, sobre todo el gastrocnemio (el de las piernas rectas).', 'El sóleo trabaja más con las rodillas dobladas.'],
+    steps: [
+      'Sube a un step con la parte delantera de los pies y los talones fuera del borde. Una mancuerna en cada mano a los lados.',
+      'Baja los talones despacio hasta notar el estiramiento en la pantorrilla.',
+      'Sube empujando con la punta del pie lo más alto que puedas, aguanta un segundo arriba y vuelve a bajar despacio.',
+    ],
+    avoid: ['Quedarse corto: sin estirar abajo ni apretar arriba.', 'Ir a rebotes o deprisa.', 'Bloquear las rodillas.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
