@@ -74,6 +74,20 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Subir la cadera antes que el pecho.', 'Redondear la zona lumbar o dejar que la barra se aleje de las piernas.', 'Rebotar la barra en el suelo entre repeticiones.'],
   },
+  // Músculos (pectoral mayor, con tríceps y deltoides anterior de apoyo), pies planos en el suelo, omóplatos juntos, agarre algo
+  // más ancho que los hombros, bajar con control y empujar hasta extender los brazos, y fallos (codos demasiado abiertos, arco lumbar
+  // excesivo, bajar rápido o con demasiado peso): https://www.nasm.org/resource-center/exercise-library/barbell-bench-press (leída entera)
+  // Pulgares alrededor de la barra, glúteos y pies sin despegar, codos a unos 75° del torso (no 90°), antebrazos verticales abajo y muñecas rectas:
+  // https://stronglifts.com/bench-press/ (leída solo la primera parte literal; la lista de errores sale del resumen de la página)
+  'press de banca con barra': {
+    purpose: ['Sobre todo pecho.', 'Los hombros (parte delantera) y el tríceps ayudan.'],
+    steps: [
+      'Tumbado, con los pies planos en el suelo, los glúteos en el banco y los omóplatos juntos. Agarre algo más ancho que los hombros, con los pulgares alrededor de la barra.',
+      'Baja la barra con control hasta el pecho, con los codos medio cerrados (unos 75° del torso) y los antebrazos verticales.',
+      'Empuja hasta extender los brazos, sin despegar glúteos, cabeza ni pies.',
+    ],
+    avoid: ['Abrir los codos hasta los 90°.', 'Levantar los glúteos o los pies, o arquear demasiado la espalda.', 'Doblar las muñecas, bajar la barra deprisa o usar demasiado peso.'],
+  },
   // Músculos (cuádriceps sobre todo, glúteos más al bajar más), espalda y cabeza en el respaldo con la cabeza entre las hombreras,
   // pies en la plataforma a la altura de las rodillas o algo por delante, soltar los seguros, bajar hasta que la cadera quede
   // más abajo que las rodillas sin forzar, empujar la plataforma, y fallos (pies demasiado altos, cadera que se despega del
