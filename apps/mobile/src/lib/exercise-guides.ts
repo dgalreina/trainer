@@ -88,6 +88,21 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Abrir los codos hasta los 90°.', 'Levantar los glúteos o los pies, o arquear demasiado la espalda.', 'Doblar las muñecas, bajar la barra deprisa o usar demasiado peso.'],
   },
+  // Músculos (cuádriceps y glúteos; isquios, aductores y core ayudan), espalda y cabeza en el respaldo, pies a la anchura de la cadera
+  // con las puntas algo hacia fuera, rodillas a unos 90°, no bloquear las rodillas, bajar con control, y fallos (rodillas hacia
+  // dentro, bloquear, pasarse de 90°, cadera que se mueve): https://www.nasm.org/resource-center/exercise-library/leg-press (leída entera).
+  // Pies más altos = más glúteo e isquios, más bajos = más cuádriceps; talones pegados; la zona lumbar y los glúteos
+  // se despegan del respaldo si se baja demasiado; no hacer medias repeticiones:
+  // https://www.issaonline.com/blog/post/leg-press-exercise-guide-plus-common-mistakes (leída entera)
+  'prensa de piernas': {
+    purpose: ['Sobre todo cuádriceps y glúteos.', 'Los isquiotibiales y los aductores ayudan.'],
+    steps: [
+      'Espalda y cabeza apoyadas en el respaldo, y los pies planos en la plataforma, a la anchura de la cadera y con las puntas algo hacia fuera.',
+      'Suelta los seguros y baja con control hasta unos 90° de rodilla, sin que la cadera ni la zona lumbar se despeguen del respaldo.',
+      'Empuja con todo el pie hasta estirar las piernas, sin bloquear las rodillas.',
+    ],
+    avoid: ['Meter las rodillas hacia dentro.', 'Bloquear las rodillas arriba.', 'Bajar tanto que se levanta la cadera, levantar los talones o hacer medias repeticiones.'],
+  },
   // Músculos (cuádriceps sobre todo, glúteos más al bajar más), espalda y cabeza en el respaldo con la cabeza entre las hombreras,
   // pies en la plataforma a la altura de las rodillas o algo por delante, soltar los seguros, bajar hasta que la cadera quede
   // más abajo que las rodillas sin forzar, empujar la plataforma, y fallos (pies demasiado altos, cadera que se despega del
