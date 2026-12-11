@@ -23,7 +23,7 @@ export class SettingsDoc {
   extraBurnAuto!: boolean;
 
   // Plan de IA: manda el servidor, la app no lo puede cambiar (no está en UpdateUserSettings).
-  // Por ahora las cuentas nuevas empiezan con Pro (2026-12-10: solo entran amigos invitados); el admin lo puede bajar.
+  // Las cuentas nuevas empiezan con `DEFAULT_AI_PLAN`; un código promocional las pasa a `legacy`, y el admin lo cambia.
   @Prop({ type: String, default: DEFAULT_AI_PLAN })
   aiPlan!: string;
 

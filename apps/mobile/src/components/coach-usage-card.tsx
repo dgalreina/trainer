@@ -8,7 +8,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useCoach } from '@/lib/coach';
 
-const PLAN_LABEL: Record<AiPlan, string> = { gratis: 'Sin IA', prueba: 'Prueba', pro: 'Pro' };
+const PLAN_LABEL: Record<AiPlan, string> = { gratis: 'Gratis', prueba: 'Prueba', pro: 'Pro', legacy: 'Legacy' };
 
 /** Qué se le dice al usuario en cada tramo de uso (A normal, B amarillo, C rojo). */
 const TIER_TEXT: Record<AiTier, string> = {

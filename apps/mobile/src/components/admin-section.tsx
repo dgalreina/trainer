@@ -1,5 +1,4 @@
 import {
-  AI_PLANS,
   type AdminOverview,
   type AdminReport,
   type AdminUser,
@@ -7,6 +6,7 @@ import {
   type AppSuggestion,
   type FriendsOverview,
   type PendingPhoto,
+  type PromoCode,
   REPORT_REASON_LABEL,
   type SuggestionStatus,
 } from '@trainer/shared';
@@ -17,14 +17,16 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Avatar } from '@/components/avatar';
 import { Card } from '@/components/card';
-import { Chip, Field } from '@/components/form';
+import { Button, Chip, Field } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 
-const PLAN_LABEL: Record<AiPlan, string> = { gratis: 'Sin IA', prueba: 'Prueba', pro: 'Pro' };
+const PLAN_LABEL: Record<AiPlan, string> = { gratis: 'Sin IA', prueba: 'Prueba', pro: 'Pro', legacy: 'Legacy' };
+/** Los que se ofrecen en el selector: «Prueba» ya no, salvo a quien lo tenga (para que se vea cuál es). */
+const OFFERED_PLANS: AiPlan[] = ['gratis', 'pro', 'legacy'];
 /** Usuarios por página. */
 const PAGE_SIZE = 20;
 const number = (n: number) => n.toLocaleString('es-ES');
@@ -225,7 +227,7 @@ function UserCard({ user, past, onPlan, onChanged }: { user: AdminUser; past: bo
       {/* A un administrador no se le cambia el plan: siempre es Pro. */}
       {user.isAdmin || past ? null : (
         <View style={styles.plans}>
-          {AI_PLANS.map((plan) => (
+          {(user.plan === 'prueba' ? [...OFFERED_PLANS, 'prueba' as const] : OFFERED_PLANS).map((plan) => (
             <Chip key={plan} compact label={PLAN_LABEL[plan]} active={user.plan === plan} onPress={() => onPlan(plan)} />
           ))}
         </View>
@@ -233,6 +235,114 @@ function UserCard({ user, past, onPlan, onChanged }: { user: AdminUser; past: bo
       {/* No se suspende a un administrador, ni a quien ya no tiene cuenta, ni en un mes pasado. */}
       {user.isAdmin || past || !user.email ? null : <SuspendControl userId={user.userId} suspended={Boolean(user.suspended)} onDone={onChanged} />}
     </Card>
+  );
+}
+
+/**
+ * Códigos promocionales: quien canjea uno (en «Elige tu plan», solo en la web) pasa a Legacy, Pro gratis para siempre
+ * con los topes de Pro. Aquí se crean, se ve cuántas veces se han usado y se desactivan.
+ */
+function CodesPanel() {
+  const theme = useTheme();
+  const [codes, setCodes] = useState<PromoCode[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [maxUses, setMaxUses] = useState('10');
+  const [expiresOn, setExpiresOn] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api
+      .get<PromoCode[]>('/admin/promo-codes')
+      .then(setCodes)
+      .catch(() => setError('No se han podido cargar los códigos.'));
+  }, []);
+
+  const uses = Number(maxUses);
+  const validCode = /^[A-Z0-9-]{4,24}$/.test(code.trim().toUpperCase());
+  const validDate = expiresOn.trim() === '' || /^\d{4}-\d{2}-\d{2}$/.test(expiresOn.trim());
+  const canCreate = validCode && Number.isInteger(uses) && uses >= 1 && uses <= 1000 && validDate && !saving;
+
+  async function create() {
+    setSaving(true);
+    setError(null);
+    try {
+      setCodes(
+        await api.post<PromoCode[]>('/admin/promo-codes', {
+          code: code.trim(),
+          maxUses: uses,
+          ...(expiresOn.trim() ? { expiresOn: expiresOn.trim() } : {}),
+        }),
+      );
+      setCode('');
+      setExpiresOn('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se ha podido crear.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggle(item: PromoCode) {
+    try {
+      setCodes(await api.patch<PromoCode[]>(`/admin/promo-codes/${item.id}`, { active: !item.active }));
+    } catch {
+      setError('No se ha podido cambiar.');
+    }
+  }
+
+  return (
+    <>
+      <Card>
+        <ThemedText type="smallBold">Nuevo código</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Quien lo canjee pasa a Legacy: Pro gratis para siempre, con los límites de Pro. Se canjea en «Elige tu plan» (solo en la web).
+        </ThemedText>
+        <Field label="Código" value={code} onChangeText={(t) => setCode(t.toUpperCase())} placeholder="AMIGOS2026" maxLength={24} autoCapitalize="characters" />
+        <Field label="Cuántas personas lo pueden usar" value={maxUses} onChangeText={setMaxUses} keyboardType="number-pad" maxLength={4} />
+        <Field label="Caduca (opcional, AAAA-MM-DD)" value={expiresOn} onChangeText={setExpiresOn} placeholder="2027-01-31" maxLength={10} />
+        {error ? (
+          <ThemedText type="small" style={{ color: theme.danger }}>
+            {error}
+          </ThemedText>
+        ) : null}
+        <Button title="Crear código" onPress={() => void create()} disabled={!canCreate} loading={saving} />
+      </Card>
+
+      {codes === null ? (
+        <ThemedText themeColor="textSecondary">Cargando…</ThemedText>
+      ) : codes.length === 0 ? (
+        <ThemedText themeColor="textSecondary">Todavía no hay ningún código.</ThemedText>
+      ) : (
+        codes.map((item) => {
+          const full = item.uses >= item.maxUses;
+          return (
+            <Card key={item.id}>
+              <View style={styles.header}>
+                <ThemedText type="smallBold" style={[styles.headerText, !item.active && { color: theme.textSecondary }]}>
+                  {item.code}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {item.uses} de {item.maxUses}
+                </ThemedText>
+              </View>
+              <ThemedText type="small" themeColor="textSecondary">
+                {!item.active
+                  ? 'Desactivado'
+                  : full
+                    ? 'Agotado'
+                    : item.expiresOn
+                      ? `Válido hasta el ${new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                      : 'Sin caducidad'}
+              </ThemedText>
+              <View style={styles.plans}>
+                <Chip compact label={item.active ? 'Desactivar' : 'Activar'} active={false} onPress={() => void toggle(item)} />
+              </View>
+            </Card>
+          );
+        })
+      )}
+    </>
   );
 }
 
@@ -680,7 +790,7 @@ function InboxPanel({ inbox, reload }: { inbox: FriendsOverview | null; reload: 
 }
 
 export function AdminSection() {
-  const [view, setView] = useState<'usuarios' | 'mensajes' | 'sugerencias' | 'fotos' | 'denuncias'>('usuarios');
+  const [view, setView] = useState<'usuarios' | 'codigos' | 'mensajes' | 'sugerencias' | 'fotos' | 'denuncias'>('usuarios');
   const [inbox, setInbox] = useState<FriendsOverview | null>(null);
   const loadInbox = useCallback(async () => {
     try {
@@ -725,6 +835,7 @@ export function AdminSection() {
     <>
       <View style={styles.tabs}>
         <Chip compact label="Usuarios" active={view === 'usuarios'} onPress={() => setView('usuarios')} />
+        <Chip compact label="Códigos" active={view === 'codigos'} onPress={() => setView('codigos')} />
         <Chip compact label={`Mensajes${unread ? ` ${unread}` : ''}`} active={view === 'mensajes'} onPress={() => setView('mensajes')} />
         <Chip compact label="Sugerencias" active={view === 'sugerencias'} onPress={() => setView('sugerencias')} />
         <Chip compact label={`Fotos${photos ? ` ${photos.length}` : ''}`} active={view === 'fotos'} onPress={() => setView('fotos')} />
@@ -732,6 +843,8 @@ export function AdminSection() {
       </View>
       {view === 'usuarios' ? (
         <UsersPanel />
+      ) : view === 'codigos' ? (
+        <CodesPanel />
       ) : view === 'mensajes' ? (
         <InboxPanel inbox={inbox} reload={loadInbox} />
       ) : view === 'sugerencias' ? (

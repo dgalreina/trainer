@@ -1,8 +1,12 @@
 import { z } from "zod";
 import type { CoachProposal } from "./coach-proposal";
 
-/** Plan de IA del usuario. `gratis` no puede hablar con el entrenador; `prueba` y `pro` sí, con distinto tope. */
-export const AI_PLANS = ["gratis", "prueba", "pro"] as const;
+/**
+ * Plan de IA del usuario. `gratis` no puede hablar con el entrenador; `prueba` y `pro` sí, con distinto tope; `legacy`
+ * es Pro gratis para siempre (con los topes de Pro), para quien entró con un código promocional o se lo dio el admin.
+ * `prueba` ya no se ofrece (el mes reducido de Pro llegará con las suscripciones de Apple); se conserva por si alguien lo tiene.
+ */
+export const AI_PLANS = ["gratis", "prueba", "pro", "legacy"] as const;
 export type AiPlan = (typeof AI_PLANS)[number];
 
 /** Un mensaje de la conversación con el entrenador. */

@@ -28,3 +28,4 @@ export * from "./speech";
 export * from "./friends";
 export * from "./push";
 export * from "./study";
+export * from "./plan";

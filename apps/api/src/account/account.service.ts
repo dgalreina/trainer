@@ -22,6 +22,7 @@ const DELETED_USER = "deleted";
 
 /** Colecciones donde todo lo de la persona lleva su `userId` y se borra entero. */
 const DELETE_BY_USER_ID = [
+  "promo_redemptions",
   "coach_jobs",
   "coach_messages",
   "coach_proposals",
@@ -46,8 +47,8 @@ const DELETE_BY_USER_ID = [
 const ANONYMIZE = ["coach_usage", "voice_usage"];
 /** Las que se tratan aparte en `deleteAccount` (por otra clave o con más pasos). */
 const HANDLED_APART = ["account_deletions", "account_suspensions", "exercises", "foods", "friend_messages", "friendships"];
-/** Las que se conservan a propósito: no son de una persona (plantillas, sugerencias sin `userId`) o son prueba de moderación (denuncias, 180 días). */
-const KEPT = ["app_suggestions", "friend_reports", "training_templates"];
+/** Las que se conservan a propósito: no son de una persona (plantillas, sugerencias sin `userId`) o son prueba de moderación (denuncias, 180 días). Los códigos promocionales los crea el admin. */
+const KEPT = ["app_suggestions", "friend_reports", "promo_codes", "training_templates"];
 
 /**
  * Borrar la cuenta: se pide (30 días de gracia, se puede recuperar) y pasado el plazo se borra de verdad todo lo de la

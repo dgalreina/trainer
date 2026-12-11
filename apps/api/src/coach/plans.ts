@@ -1,10 +1,10 @@
 import type { AiPlan } from "@trainer/shared";
 
 /**
- * Plan con el que empieza una cuenta nueva (y el de quien no tiene nada guardado). Provisional (2026-12-10): `pro`
- * mientras solo entran amigos invitados; antes de abrir el registro al público, volver a `gratis`.
+ * Plan con el que empieza una cuenta nueva (y el de quien no tiene nada guardado). Los amigos invitados entran con un
+ * código promocional (`legacy`) o se lo pone el administrador.
  */
-export const DEFAULT_AI_PLAN: AiPlan = "pro";
+export const DEFAULT_AI_PLAN: AiPlan = "gratis";
 
 /**
  * Tope mensual de tokens (entrada + salida) por plan. `gratis` no tiene IA. Son valores iniciales: se ajustan
@@ -14,6 +14,8 @@ export const MONTHLY_TOKEN_CAP: Record<AiPlan, number> = {
   gratis: 0,
   prueba: 200_000,
   pro: 2_000_000,
+  // Pro gratis para siempre, con los mismos topes que Pro.
+  legacy: 2_000_000,
 };
 
 /**
@@ -23,6 +25,7 @@ export const MONTHLY_VOICE_CHARS: Record<AiPlan, number> = {
   gratis: 0,
   prueba: 30_000,
   pro: 150_000,
+  legacy: 150_000,
 };
 /**
  * Tope entre todos al mes: Google da 4 millones gratis de WaveNet (después, 4 $ por millón); se deja un margen porque su

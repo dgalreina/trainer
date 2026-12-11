@@ -135,8 +135,10 @@ export function OnboardingScreen() {
       if (w !== null && w >= 20 && w <= 400 && w !== latestWeight?.weightKg) {
         await addWeight({ date: new Date().toISOString(), weightKg: w });
       }
+      // La primera vez sigue «Elige tu plan»; al repetir la bienvenida desde Ajustes, vuelve a la app.
+      const firstTime = settings.onboardedAt === null;
       await finishOnboarding();
-      router.replace('/');
+      router.replace(firstTime ? '/plan?inicio=1' : '/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se han podido guardar tus respuestas');
       setSaving(false);

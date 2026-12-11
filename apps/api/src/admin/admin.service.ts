@@ -103,7 +103,8 @@ export class AdminService {
     const adminIds = new Set(admins.map((u) => attr(u, "sub")));
     const usageById = new Map(usage.map((u) => [u.userId, u]));
 
-    // Cognito manda; si alguien tiene gasto pero ya no está en Cognito, también sale (como «sin cuenta»).
+    // Cognito manda. El gasto de quien ya no está en Cognito (cuentas borradas, que quedan como «deleted», o usuarios de
+    // prueba) cuenta en los totales del mes, pero no sale en la lista: ya no es nadie.
     const known = new Map<string, UserType | null>(cognitoUsers.map((u) => [attr(u, "sub") ?? "", u]));
     for (const u of usage) if (!known.has(u.userId)) known.set(u.userId, null);
     // En un mes pasado solo interesa quien usó la IA entonces (los demás quizá ni existían).
@@ -141,13 +142,14 @@ export class AdminService {
         pendingDeletionAt: states.pending.get(userId) ?? null,
       };
     });
-    users.sort((a, b) => b.costEur - a.costEur || (b.signedUpAt ?? "").localeCompare(a.signedUpAt ?? ""));
+    const accounts = users.filter((u) => known.get(u.userId) != null);
+    accounts.sort((a, b) => b.costEur - a.costEur || (b.signedUpAt ?? "").localeCompare(a.signedUpAt ?? ""));
 
     return {
       month,
       months: monthHistory(history, current),
       totals: {
-        users: users.length,
+        users: accounts.length,
         calls: users.reduce((s, u) => s + u.calls, 0),
         totalTokens: users.reduce((s, u) => s + u.totalTokens, 0),
         costEur: Math.round(users.reduce((s, u) => s + u.costEur, 0) * 10_000) / 10_000,
@@ -157,7 +159,7 @@ export class AdminService {
       },
       voiceCapChars: this.voice.totalCap(),
       aiCreditSince: aiCreditSince()?.toISOString() ?? null,
-      users,
+      users: accounts,
     };
   }
 

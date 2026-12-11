@@ -19,6 +19,7 @@ export function AccountSection() {
 
       <CoachUsageCard />
 
+      <Button title="Cambiar de plan" variant="secondary" onPress={() => router.push('/plan')} />
       <Button title="Ajustes" onPress={() => router.push('/ajustes')} />
       {/* Sin ventana: se mantiene pulsado y una barra se llena. */}
       <HoldButton tone="quiet" title="Cerrar sesión" hint="Mantén pulsado para cerrar sesión" onConfirm={() => void signOut()} />

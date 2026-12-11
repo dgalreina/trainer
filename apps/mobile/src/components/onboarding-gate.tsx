@@ -61,7 +61,13 @@ export function OnboardingGate() {
   }, [isNew, router, showTips]);
 
   const meetCoach =
-    loaded && Boolean(settings.onboardedAt) && !settings.coachWelcomed && (usage?.capTokens ?? 0) > 0 && pathname !== '/bienvenida';
+    loaded &&
+    Boolean(settings.onboardedAt) &&
+    !settings.coachWelcomed &&
+    (usage?.capTokens ?? 0) > 0 &&
+    // En «Elige tu plan» se espera a que siga: si canjea un código, el entrenador se presenta al salir.
+    pathname !== '/bienvenida' &&
+    pathname !== '/plan';
   const welcomed = useRef(false);
   useEffect(() => {
     if (!meetCoach || welcomed.current) return;

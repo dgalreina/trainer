@@ -10,6 +10,7 @@ import { ExercisesModule } from "./exercises/exercises.module.js";
 import { FoodsModule } from "./foods/foods.module.js";
 import { FriendsModule } from "./friends/friends.module.js";
 import { PhotosModule } from "./photos/photos.module.js";
+import { PlanModule } from "./plan/plan.module.js";
 import { HealthController } from "./health.controller.js";
 import { ProfileModule } from "./profile/profile.module.js";
 import { PushModule } from "./push/push.module.js";
@@ -41,6 +42,7 @@ import { WeightsModule } from "./weights/weights.module.js";
     FoodsModule,
     FriendsModule,
     PhotosModule,
+    PlanModule,
     MealLogsModule,
     TrainingsModule,
     TrainingTemplatesModule,
