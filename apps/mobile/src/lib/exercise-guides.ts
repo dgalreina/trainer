@@ -260,6 +260,19 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Coger impulso o balancearte.', 'Subir por encima de los hombros o encogerlos.', 'Llevar las mancuernas hacia delante.'],
   },
+  // Cuerda en la polea alta, un paso atrás, pies a la anchura de los hombros, codos pegados al cuerpo y fijos, solo se mueve
+  // el codo; fallos: arquear la espalda o inclinarse demasiado y demasiado peso: https://www.strengthlog.com/tricep-pushdown-with-rope/ (leída entera).
+  // Polea en lo más alto, rodillas y cadera algo flexionadas, espalda neutra, agarre con las palmas enfrentadas; fallos:
+  // codos abiertos (el hombro hace el trabajo), impulso y recorrido incompleto: https://fitnessvolt.com/rope-tricep-extension/ (leída entera).
+  'extensión de tríceps en polea (cuerda)': {
+    purpose: ['Tríceps, las tres cabezas.'],
+    steps: [
+      'Cuerda en la polea alta. Da un paso atrás, pies a la anchura de los hombros y rodillas algo flexionadas.',
+      'Con los codos pegados al cuerpo y doblados a 90°, agarra los dos extremos con las palmas enfrentadas.',
+      'Estira los codos hasta bajar la cuerda junto a los muslos y sube despacio hasta los 90°, sin mover los brazos.',
+    ],
+    avoid: ['Abrir los codos o adelantarlos: trabaja el hombro.', 'Inclinarte o arquear la espalda para empujar.', 'Poner tanto peso que no estires del todo.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];

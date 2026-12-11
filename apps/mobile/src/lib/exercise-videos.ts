@@ -25,6 +25,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/elevaciones-laterales-con-mancuernas.webp'),
     ratio: 1,
   },
+  'extensión de tríceps en polea (cuerda)': {
+    video: require('../../assets/exercise-videos/extension-de-triceps-en-polea-cuerda.mp4'),
+    poster: require('../../assets/exercise-videos/extension-de-triceps-en-polea-cuerda.webp'),
+    ratio: 1,
+  },
   'cruces en polea media': {
     video: require('../../assets/exercise-videos/cruces-en-polea-media.mp4'),
     poster: require('../../assets/exercise-videos/cruces-en-polea-media.webp'),
