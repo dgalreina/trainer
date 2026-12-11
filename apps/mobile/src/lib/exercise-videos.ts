@@ -25,6 +25,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/elevaciones-laterales-con-mancuernas.webp'),
     ratio: 1,
   },
+  'press de banca inclinado con mancuernas': {
+    video: require('../../assets/exercise-videos/press-de-banca-inclinado-con-mancuernas.mp4'),
+    poster: require('../../assets/exercise-videos/press-de-banca-inclinado-con-mancuernas.webp'),
+    ratio: 1,
+  },
   'sentadilla con barra': {
     video: require('../../assets/exercise-videos/sentadilla-con-barra.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-con-barra.webp'),

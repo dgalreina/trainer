@@ -43,6 +43,20 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Un banco demasiado vertical.', 'Bajar rápido o rebotar la barra en el pecho.', 'Arquear mucho la zona lumbar para subir más peso.'],
   },
+  // Banco a 30-45° (más vertical carga el hombro), empezar con las mancuernas sobre los hombros, escápulas juntas, bajar con
+  // control hasta que queden a la altura del pecho alto y subir hasta estirar los brazos; fallos: recorrido corto por exceso
+  // de peso y doblar las muñecas: https://www.strengthlog.com/dumbbell-incline-press/ (leída entera).
+  // Codos a unos 45° del cuerpo, pies firmes; fallos: banco por encima de 45°, codos muy abiertos o muy pegados, bajar rápido
+  // o rebotar, arquear la lumbar: https://www.nasm.org/resource-center/exercise-library/two-arm-incline-dumbbell-chest-press (leída entera)
+  'press de banca inclinado con mancuernas': {
+    purpose: ['Pecho alto, hombro delantero y tríceps.'],
+    steps: [
+      'Banco a 30-45°, espalda apoyada y pies firmes en el suelo.',
+      'Baja las mancuernas con control hasta los lados del pecho alto, con los codos a unos 45° del cuerpo.',
+      'Empuja hasta estirar los brazos sobre el pecho, con las muñecas rectas.',
+    ],
+    avoid: ['Un banco demasiado vertical.', 'Acortar el recorrido por coger demasiado peso.', 'Bajar rápido o rebotar abajo.'],
+  },
   // Músculos, agarre justo por fuera de los hombros, antebrazos verticales, pies a la anchura de la cadera, barra en vertical
   // pegada a la cara, cierre con los codos estirados, abdomen y glúteos apretados, rodillas sin doblar (si no, es un push press)
   // y arquear de más la lumbar: https://stronglifts.com/overhead-press/ (se leyó casi entera; muñecas y codos atrás solo en su resumen)
