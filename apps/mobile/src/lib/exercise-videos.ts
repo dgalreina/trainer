@@ -25,6 +25,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/elevaciones-laterales-con-mancuernas.webp'),
     ratio: 1,
   },
+  'cruces en polea (cable crossover)': {
+    video: require('../../assets/exercise-videos/cruces-en-polea-cable-crossover.mp4'),
+    poster: require('../../assets/exercise-videos/cruces-en-polea-cable-crossover.webp'),
+    ratio: 1,
+  },
   'press de banca inclinado con mancuernas': {
     video: require('../../assets/exercise-videos/press-de-banca-inclinado-con-mancuernas.mp4'),
     poster: require('../../assets/exercise-videos/press-de-banca-inclinado-con-mancuernas.webp'),

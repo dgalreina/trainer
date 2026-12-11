@@ -43,6 +43,21 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Un banco demasiado vertical.', 'Bajar rápido o rebotar la barra en el pecho.', 'Arquear mucho la zona lumbar para subir más peso.'],
   },
+  // Poleas arriba, en medio y un par de pasos adelante, pie adelantado o paralelos, algo inclinado hacia delante; juntar
+  // las asas delante del cuerpo con los codos algo doblados y siempre igual (si se doblan más se vuelve un press), el
+  // movimiento sale del hombro; desde arriba y hacia abajo trabaja más el pecho bajo; fallos: demasiado peso, balancearse o
+  // coger impulso: https://www.strengthlog.com/standing-cable-chest-fly/ (leída entera).
+  // Mismo peso a los dos lados, pie adelantado, codos algo doblados y no muy abiertos (solo en el resumen del buscador, no se
+  // abrió): https://www.hevyapp.com/lower-chest-workout/
+  'cruces en polea (cable crossover)': {
+    purpose: ['Pecho, sobre todo la parte baja con las poleas arriba.'],
+    steps: [
+      'Poleas arriba y el mismo peso a cada lado. Ponte en medio, un paso adelante, un pie delante del otro y algo inclinado.',
+      'Con los codos un poco doblados, junta las asas en arco delante del pecho bajo.',
+      'Vuelve despacio hasta abrir los brazos, sin cambiar el ángulo de los codos.',
+    ],
+    avoid: ['Doblar más los codos al juntar: se vuelve un press.', 'Coger impulso o balancearte.', 'Poner tanto peso que no abras del todo.'],
+  },
   // Banco a 30-45° (más vertical carga el hombro), empezar con las mancuernas sobre los hombros, escápulas juntas, bajar con
   // control hasta que queden a la altura del pecho alto y subir hasta estirar los brazos; fallos: recorrido corto por exceso
   // de peso y doblar las muñecas: https://www.strengthlog.com/dumbbell-incline-press/ (leída entera).
