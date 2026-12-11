@@ -108,6 +108,7 @@ export function MealLogSection({
             <ThemedText type="small" themeColor="textSecondary">
               {projected ? 'Gasto previsto' : 'Gasto estimado'}: {energy.totals.burn} kcal (basal {energy.totals.basal}
               {energy.totals.workouts > 0 ? ` + entrenos ${energy.totals.workouts}` : ''}
+              {energy.totals.digestion > 0 ? ` + digestión ${energy.totals.digestion}` : ''}
               {energy.totals.activity > 0 ? ` + actividad ${energy.totals.activity}` : ''})
             </ThemedText>
           ) : null}

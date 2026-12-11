@@ -35,7 +35,21 @@ export interface EnergyWorkout {
 export interface EnergyMeal {
   at: number;
   kcal: number;
+  /** Lo que gasta el cuerpo en digerirla (kcal), de {@link thermicKcal}. Sin él, la comida no suma gasto por digestión. */
+  digestion?: number;
 }
+
+/**
+ * Efecto térmico de los alimentos: lo que se gasta al digerir y absorber lo comido. Es una fracción de las calorías de cada
+ * macro (proteína ~25 %, hidratos ~7 %, grasa ~2 %; valores medios de la literatura), así que una dieta alta en proteína
+ * gasta más. Lo calcula el código con los macros de la comida.
+ */
+export function thermicKcal(macros: { protein: number; carbs: number; fat: number }): number {
+  return macros.protein * 4 * 0.25 + macros.carbs * 4 * 0.07 + macros.fat * 9 * 0.02;
+}
+/** La digestión de una comida se reparte a lo largo de este rato desde su hora. */
+export const DIGESTION_SPREAD_MINUTES = 180;
+const DIGESTION_SPREAD_MS = DIGESTION_SPREAD_MINUTES * 60_000;
 
 /** La actividad diaria (moverte, digerir…) se reparte entre estas horas del día (7:00 a 23:00). */
 export const ACTIVITY_FROM_HOUR = 7;
@@ -53,7 +67,7 @@ export interface DayEnergyInput {
   /** Nivel con el que empieza el día (kcal): el que dejó el día anterior. Sin él, 0. */
   startLevel?: number;
   /**
-   * Gasto diario extra (kcal) por moverte y digerir, que el basal y los entrenos no cuentan: sale de comparar el peso con las
+   * Gasto diario extra (kcal) por moverte sin contar pasos ni entrenos (la digestión ya va aparte): sale de comparar el peso con las
    * calorías («Métricas > Peso»). Se reparte por igual entre las {@link ACTIVITY_FROM_HOUR}:00 y las {@link ACTIVITY_TO_HOUR}:00.
    */
   extraBurn?: number;
@@ -90,6 +104,8 @@ export interface DayEnergy {
     workouts: number;
     /** Actividad diaria (la que sale de comparar el peso con las calorías); 0 si no se ha aplicado. */
     activity: number;
+    /** Lo que se gasta digiriendo lo comido ese día (ya incluido en `burn`). */
+    digestion: number;
     burn: number;
     intake: number;
     balance: number;
@@ -166,10 +182,16 @@ export function dayEnergy({ dayStart, bmr, weightKg, workouts, meals, startLevel
       workoutsKcal += spread(burn, dayStart, workout.start, workout.end, extra);
     }
   }
+  let digestionKcal = 0;
   for (const meal of meals) {
     // La ventana de la comida se ajusta para caber en el día: así lo comido a última hora no se pierde.
     const start = Math.min(Math.max(meal.at, dayStart), dayStart + DAY_MS - MEAL_SPREAD_MS);
     spread(intake, dayStart, start, start + MEAL_SPREAD_MS, meal.kcal);
+    // La digestión, igual: si no hay basal no se conoce el gasto y tampoco se cuenta (solo hay consumo).
+    if (hasBurn && meal.digestion && meal.digestion > 0) {
+      const from = Math.min(Math.max(meal.at, dayStart), dayStart + DAY_MS - DIGESTION_SPREAD_MS);
+      digestionKcal += spread(burn, dayStart, from, from + DIGESTION_SPREAD_MS, meal.digestion);
+    }
   }
 
   let running = 0;
@@ -199,6 +221,7 @@ export function dayEnergy({ dayStart, bmr, weightKg, workouts, meals, startLevel
       basal: Math.round(basalPerSlot * ENERGY_SLOTS),
       workouts: Math.round(workoutsKcal),
       activity: Math.round(sum(activity)),
+      digestion: Math.round(digestionKcal),
       burn: Math.round(sum(burn)),
       intake: Math.round(sum(intake)),
       balance: Math.round(running),

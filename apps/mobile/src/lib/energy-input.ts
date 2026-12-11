@@ -1,4 +1,4 @@
-import { calculateTargets, loggedMacros, stepsKcal } from '@trainer/shared';
+import { calculateTargets, loggedMacros, stepsKcal, thermicKcal } from '@trainer/shared';
 import { useCallback } from 'react';
 
 import { startOfDay, todayISO } from '@/lib/dates';
@@ -14,7 +14,7 @@ import type { DayEvent } from '@/lib/week-events';
 export function useEnergyInput() {
   const { profile, latestWeight } = useMe();
   const { settings } = useSettings();
-  // Gasto diario extra por moverte y digerir (lo estima «Métricas > Peso» y se aplica desde ahí).
+  // Gasto diario extra por moverte sin contar pasos ni entrenos (lo estima «Métricas > Peso» y se aplica desde ahí).
   const extraBurn = settings.extraBurnKcal ?? 0;
   const weightKg = latestWeight?.weightKg ?? null;
   const bmr = calculateTargets({ ...profile, weightKg, goal: profile.goal ?? 'mantener', today: todayISO() })?.bmr ?? null;
@@ -35,13 +35,11 @@ export function useEnergyInput() {
       workouts: list
         .filter((e) => e.kind === 'workout' && !e.inProgress)
         .map((e) => ({ start: e.start.getTime(), end: e.end.getTime() })),
-      meals: list.flatMap((e) =>
-        e.kind === 'meal' && e.log
-          ? [{ at: e.start.getTime(), kcal: loggedMacros([e.log]).kcal }]
-          : e.kind === 'plan' && e.macros
-            ? [{ at: e.start.getTime(), kcal: e.macros.kcal }]
-            : [],
-      ),
+      meals: list.flatMap((e) => {
+        // Cada comida suma también lo que cuesta digerirla (según sus macros).
+        const macros = e.kind === 'meal' && e.log ? loggedMacros([e.log]) : e.kind === 'plan' ? e.macros : undefined;
+        return macros ? [{ at: e.start.getTime(), kcal: macros.kcal, digestion: thermicKcal(macros) }] : [];
+      }),
     }),
     [bmr, weightKg, extraBurn],
   );
