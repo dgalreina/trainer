@@ -25,6 +25,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/elevaciones-laterales-con-mancuernas.webp'),
     ratio: 1,
   },
+  'cruces en polea baja': {
+    video: require('../../assets/exercise-videos/cruces-en-polea-baja.mp4'),
+    poster: require('../../assets/exercise-videos/cruces-en-polea-baja.webp'),
+    ratio: 1,
+  },
   'cruces en polea (cable crossover)': {
     video: require('../../assets/exercise-videos/cruces-en-polea-cable-crossover.mp4'),
     poster: require('../../assets/exercise-videos/cruces-en-polea-cable-crossover.webp'),

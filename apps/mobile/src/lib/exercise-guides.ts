@@ -43,6 +43,21 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Un banco demasiado vertical.', 'Bajar rápido o rebotar la barra en el pecho.', 'Arquear mucho la zona lumbar para subir más peso.'],
   },
+  // Poleas en lo más bajo, en medio y un paso o dos adelante, un pie delante del otro y algo inclinado; palmas hacia delante;
+  // subir las manos en arco hasta delante del pecho, a pocos centímetros, sin llegar a la barbilla; codos algo doblados y
+  // siempre igual; trabaja sobre todo el pecho alto; fallos: doblar los codos (se vuelve un press), balancear el tronco, subir
+  // hasta la barbilla y cargar demasiado: https://legionathletics.com/low-to-high-cable-fly/ (leída entera).
+  // Más énfasis en la parte clavicular (pecho alto), codos suaves y hasta las manos a la altura del pecho:
+  // https://puregym.com/exercises/chest/chest-fly/cable-flyes (leída entera).
+  'cruces en polea baja': {
+    purpose: ['Pecho, sobre todo la parte alta.'],
+    steps: [
+      'Poleas abajo del todo y el mismo peso a cada lado. Ponte en medio, un paso adelante, un pie delante del otro.',
+      'Con los codos un poco doblados y las palmas hacia delante, sube las asas en arco hasta juntarlas delante del pecho.',
+      'Baja despacio por el mismo arco, sin cambiar el ángulo de los codos.',
+    ],
+    avoid: ['Doblar los codos para subir: se vuelve un press.', 'Subir las manos hasta la barbilla.', 'Balancear el tronco para acabar la repetición.'],
+  },
   // Poleas arriba, en medio y un par de pasos adelante, pie adelantado o paralelos, algo inclinado hacia delante; juntar
   // las asas delante del cuerpo con los codos algo doblados y siempre igual (si se doblan más se vuelve un press), el
   // movimiento sale del hombro; desde arriba y hacia abajo trabaja más el pecho bajo; fallos: demasiado peso, balancearse o
