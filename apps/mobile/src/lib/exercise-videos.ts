@@ -15,6 +15,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/curl-de-biceps-con-mancuernas.webp'),
     ratio: 576 / 896,
   },
+  'curl martillo': {
+    video: require('../../assets/exercise-videos/curl-martillo.mp4'),
+    poster: require('../../assets/exercise-videos/curl-martillo.webp'),
+    ratio: 576 / 896,
+  },
   'sentadilla con barra': {
     video: require('../../assets/exercise-videos/sentadilla-con-barra.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-con-barra.webp'),

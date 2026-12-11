@@ -174,6 +174,20 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Quedarse corto: sin estirar abajo ni apretar arriba.', 'Ir a rebotes o deprisa.', 'Bloquear las rodillas.'],
   },
+  // Músculos (bíceps, braquial y braquiorradial), palmas a los muslos, codos quietos, subir hasta que las muñecas pasen algo
+  // de los codos, bajar los dos a la vez; fallos: demasiado peso, balancearse, codos que se mueven:
+  // https://www.hevyapp.com/exercises/how-to-hammer-curl-dumbbell/ (leída entera).
+  // Palmas neutras todo el recorrido, pasar de la horizontal sin que el codo se separe, pausa arriba; fallos: impulso con el
+  // cuerpo, ir deprisa, encoger los hombros, codos que se van: https://www.garagegymreviews.com/how-to-do-hammer-curls (leída entera)
+  'curl martillo': {
+    purpose: ['Braquial y braquiorradial (el músculo de fuera del antebrazo), además del bíceps.'],
+    steps: [
+      'De pie, una mancuerna en cada mano con las palmas mirando a los muslos.',
+      'Sube doblando solo los codos, pegados al cuerpo, con las palmas mirándose todo el rato, hasta pasar la horizontal.',
+      'Aguanta un momento arriba y baja despacio hasta estirar.',
+    ],
+    avoid: ['Coger impulso o balancearte.', 'Separar los codos del cuerpo o encoger los hombros.', 'Girar las muñecas.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
