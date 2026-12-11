@@ -58,6 +58,20 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Doblar los codos para subir: se vuelve un press.', 'Subir las manos hasta la barbilla.', 'Balancear el tronco para acabar la repetición.'],
   },
+  // Poleas a la altura del pecho, un paso adelante, pies a la anchura de los hombros, codos algo doblados y siempre igual,
+  // juntar las asas en arco apretando el pecho y volver despacio; fallos: bloquear los codos, demasiado peso, arquear la
+  // espalda, balancearse: https://www.liftosaur.com/exercises/cable-chest-fly (leída entera).
+  // Codos algo doblados y fijos, el movimiento sale del hombro; fallos: doblar tanto los codos que se vuelve un press y
+  // coger impulso: https://www.strengthlog.com/standing-cable-chest-fly/ (leída entera).
+  'cruces en polea media': {
+    purpose: ['Pecho, sobre todo la parte media.'],
+    steps: [
+      'Poleas a la altura del pecho y el mismo peso a cada lado. Ponte en medio y da un paso adelante.',
+      'Con los codos un poco doblados y los brazos en horizontal, junta las asas en arco delante del pecho.',
+      'Abre despacio por el mismo arco, sin cambiar el ángulo de los codos.',
+    ],
+    avoid: ['Doblar los codos al juntar: se vuelve un press.', 'Arquear la espalda o balancearte.', 'Poner tanto peso que no abras del todo.'],
+  },
   // Poleas arriba, en medio y un par de pasos adelante, pie adelantado o paralelos, algo inclinado hacia delante; juntar
   // las asas delante del cuerpo con los codos algo doblados y siempre igual (si se doblan más se vuelve un press), el
   // movimiento sale del hombro; desde arriba y hacia abajo trabaja más el pecho bajo; fallos: demasiado peso, balancearse o
