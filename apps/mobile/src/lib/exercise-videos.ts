@@ -20,6 +20,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/curl-martillo.webp'),
     ratio: 576 / 896,
   },
+  'elevaciones laterales con mancuernas': {
+    video: require('../../assets/exercise-videos/elevaciones-laterales-con-mancuernas.mp4'),
+    poster: require('../../assets/exercise-videos/elevaciones-laterales-con-mancuernas.webp'),
+    ratio: 1,
+  },
   'sentadilla con barra': {
     video: require('../../assets/exercise-videos/sentadilla-con-barra.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-con-barra.webp'),

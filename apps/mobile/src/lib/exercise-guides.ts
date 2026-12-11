@@ -188,6 +188,20 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Coger impulso o balancearte.', 'Separar los codos del cuerpo o encoger los hombros.', 'Girar las muñecas.'],
   },
+  // Deltoides lateral (y algo el frontal), brazos casi rectos con los codos algo doblados, subir hasta que los brazos queden
+  // horizontales sin pasar de los hombros, bajar con control; fallos: mucho peso, balancearse, bloquear los codos:
+  // https://www.strengthlog.com/dumbbell-lateral-raise/ (leída entera).
+  // Palmas hacia dentro al empezar, aguantar un segundo arriba y bajar despacio, sin impulso; no subir muy por encima de los
+  // hombros ni llevar las mancuernas hacia delante: https://www.hevyapp.com/exercises/how-to-lateral-raise-dumbbell/ (leída entera)
+  'elevaciones laterales con mancuernas': {
+    purpose: ['Hombro, sobre todo la parte del lado (deltoides lateral).'],
+    steps: [
+      'De pie, una mancuerna en cada mano a los lados, con las palmas hacia dentro.',
+      'Sube los brazos hacia los lados, con los codos un poco doblados, hasta la altura de los hombros.',
+      'Aguanta un segundo arriba y baja despacio.',
+    ],
+    avoid: ['Coger impulso o balancearte.', 'Subir por encima de los hombros o encogerlos.', 'Llevar las mancuernas hacia delante.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
