@@ -34,6 +34,8 @@ export const Colors = {
     sky: '#8ED3F2',
     /** Azul cielo muy suave: fondo de lo que es gasto (los entrenos en el calendario). */
     skySoft: '#E6F5FC',
+    /** Azul más intenso: aviso de un déficit demasiado rápido en la barra de balance. */
+    skyDeep: '#2F7FBF',
     teal: '#6FD3C8',
     /** Amarillo verdoso suave: una de las ondas del icono del entrenador. */
     lime: '#D4E58A',
@@ -69,6 +71,7 @@ export const Colors = {
     amberDeep: '#FFC04D',
     sky: '#8ED3F2',
     skySoft: '#1E3039',
+    skyDeep: '#5BA3E0',
     teal: '#6FD3C8',
     lime: '#D4E58A',
     butter: '#5C4B1C',

@@ -73,7 +73,7 @@ export function MealLogSection({
             {formatShortDay(day)} · {ready ? `${eaten.kcal} kcal` : '…'}
           </ThemedText>
           {energy?.hasBurn ? (
-            <BalanceLabel balance={energy.totals.balance} burn={energy.totals.burn} projected={projected} inherited={inherited} />
+            <BalanceLabel balance={energy.totals.balance} burn={energy.totals.burn} projected={projected} />
           ) : null}
         </View>
         {/* La flecha mira a la derecha con el resumen cerrado y hacia abajo con él abierto. */}
@@ -129,7 +129,7 @@ export function MealLogSection({
       ) : null}
 
       {energy?.hasBurn ? (
-        <BalanceBar balance={energy.totals.balance} burn={energy.totals.burn} projected={projected} />
+        <BalanceBar balance={energy.totals.balance} projected={projected} goal={profile.goal ?? activeDiet?.goal ?? 'mantener'} />
       ) : null}
     </Card>
   );

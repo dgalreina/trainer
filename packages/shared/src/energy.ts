@@ -1,5 +1,6 @@
 // Balance de energía de un día: lo que se gasta y lo que se come, repartido en tramos de 15 minutos.
 // Lo calcula el código (nunca la IA) y alimenta las gráficas del calendario.
+import type { Goal } from "./profile";
 
 /** Minutos de cada tramo en que se reparte el día. */
 export const ENERGY_SLOT_MINUTES = 15;
@@ -246,4 +247,35 @@ export function maintenanceBand(burn: number): number {
 export function balanceZone(balance: number, burn: number): BalanceZone {
   const band = maintenanceBand(burn);
   return balance < -band ? "deficit" : balance > band ? "surplus" : "maintenance";
+}
+
+/** Calorías de superávit o déficit que equivalen a 1 kg de peso (la misma equivalencia que «Mi peso»). */
+const KCAL_PER_KG_OF_WEIGHT = 7700;
+
+/** Ritmo de peso (kg por semana) si todos los días fueran como este: balance diario × 7 ÷ 7700. Orientativo. */
+export function weeklyPaceKg(dailyBalance: number): number {
+  return (dailyBalance * 7) / KCAL_PER_KG_OF_WEIGHT;
+}
+
+/** Cómo es un ritmo de peso respecto al objetivo: mantenimiento, normal o demasiado rápido, hacia un lado o hacia el otro. */
+export type PaceLevel = "maintenance" | "deficit" | "deficit_high" | "surplus" | "surplus_high";
+
+/** Por debajo de este ritmo (kg por semana, en valor absoluto) se habla de mantenimiento. */
+export const PACE_MAINTENANCE_KG = 0.1;
+
+/**
+ * Ritmo que se busca según el objetivo (kg por semana) y hasta dónde se considera normal en cada sentido: más allá, la barra
+ * avisa («demasiado rápido»). Orientativos, no consejo médico.
+ */
+export const PACE_BY_GOAL: Record<Goal, { target: number; maxGain: number; maxLoss: number }> = {
+  ganar_musculo: { target: 0.5, maxGain: 0.7, maxLoss: 0.3 },
+  mantener: { target: 0, maxGain: 0.3, maxLoss: 0.3 },
+  perder_grasa: { target: -0.5, maxGain: 0.2, maxLoss: 0.9 },
+};
+
+export function paceLevel(kgPerWeek: number, goal: Goal): PaceLevel {
+  const limits = PACE_BY_GOAL[goal];
+  if (Math.abs(kgPerWeek) < PACE_MAINTENANCE_KG) return "maintenance";
+  if (kgPerWeek > 0) return kgPerWeek > limits.maxGain ? "surplus_high" : "surplus";
+  return -kgPerWeek > limits.maxLoss ? "deficit_high" : "deficit";
 }
