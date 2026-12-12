@@ -273,6 +273,35 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Abrir los codos o adelantarlos: trabaja el hombro.', 'Inclinarte o arquear la espalda para empujar.', 'Poner tanto peso que no estires del todo.'],
   },
+  // Barra recta en la polea más baja, agarre con las palmas arriba, un paso atrás, codos pegados al cuerpo, subir hasta los
+  // hombros y estirar del todo abajo; fallos: abrir los codos, impulso y recorrido corto: https://www.healthline.com/health/fitness/cable-curl (leída entera).
+  // Polea abajo del todo, escápulas atrás y pecho arriba, subir la barra lo más cerca posible de los hombros y bajar despacio;
+  // fallos: no pegar los codos, recorrido corto: https://www.garagegymreviews.com/cable-biceps-curl (leída entera).
+  // Pocos pasos atrás para no perder tensión al bajar; la parte alta del brazo quieta, solo se doblan los codos; fallos: demasiado
+  // peso (el brazo se va hacia delante) y quedarse muy cerca de la torre: https://barbend.com/cable-biceps-curl/ (leída entera).
+  'curl en polea': {
+    purpose: ['Bíceps, con tensión constante durante todo el recorrido.'],
+    steps: [
+      'Polea abajo del todo y barra recta. Agárrala con las palmas hacia arriba y da un paso atrás, pies a la anchura de los hombros.',
+      'Con los codos pegados al cuerpo y los brazos estirados, sube la barra hasta los hombros.',
+      'Baja despacio hasta estirar del todo los brazos.',
+    ],
+    avoid: ['Abrir los codos o adelantarlos.', 'Balancear el cuerpo para subir.', 'Cortar el recorrido arriba o abajo.'],
+  },
+  // Barra recta en la parte alta de la polea con agarre por encima (pronado), codos cerca del cuerpo, bajar hasta los muslos,
+  // aguantar un segundo y subir sin mover los codos; fallos: demasiado peso (se levanta el tronco y se arquea la espalda):
+  // https://us.humankinetics.com/blogs/excerpt/cable-push-down (leída entera).
+  // Codos contra las costillas como si hubiera un eje, hombros quietos y extender solo el codo; fallos: demasiado peso, acortar
+  // el recorrido, tirar hacia el cuerpo en lugar de empujar hacia abajo: https://www.garagegymreviews.com/tricep-pushdown (leída entera, con cuerda).
+  'extensión de tríceps en polea (barra)': {
+    purpose: ['Tríceps, las tres cabezas.'],
+    steps: [
+      'Barra recta en la polea alta. Agárrala por encima, con las palmas hacia abajo, pies a la anchura de los hombros.',
+      'Con los codos pegados al cuerpo y doblados a 90°, empuja la barra hacia abajo hasta estirar los brazos junto a los muslos.',
+      'Sube despacio hasta los 90°, sin mover los codos.',
+    ],
+    avoid: ['Abrir o adelantar los codos.', 'Inclinarte o arquear la espalda para empujar.', 'Poner tanto peso que no estires del todo.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
