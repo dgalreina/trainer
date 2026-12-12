@@ -40,6 +40,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/extension-de-triceps-en-polea-barra.webp'),
     ratio: 1,
   },
+  'elevaciones laterales en polea': {
+    video: require('../../assets/exercise-videos/elevaciones-laterales-en-polea.mp4'),
+    poster: require('../../assets/exercise-videos/elevaciones-laterales-en-polea.webp'),
+    ratio: 1,
+  },
   'cruces en polea media': {
     video: require('../../assets/exercise-videos/cruces-en-polea-media.mp4'),
     poster: require('../../assets/exercise-videos/cruces-en-polea-media.webp'),

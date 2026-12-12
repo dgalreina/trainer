@@ -302,6 +302,22 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Abrir o adelantar los codos.', 'Inclinarte o arquear la espalda para empujar.', 'Poner tanto peso que no estires del todo.'],
   },
+  // Polea en el ajuste más bajo, de lado a la máquina, pies a la anchura de los hombros y rodillas algo flexionadas, brazo
+  // junto al cuerpo, subir con una ligera flexión del codo hasta la altura del hombro (paralelo al suelo) y bajar con control;
+  // fallos: impulso y encoger los hombros: https://liftosaur.com/exercises/cable-lateral-raise (leída entera).
+  // Pecho fuera, hombros atrás, codo flexionado 10-30° y sin rotar el brazo al subir, parar un momento arriba y bajar despacio:
+  // https://www.healthline.com/nutrition/cable-lateral-raise (leída entera).
+  // Asa en la polea inferior, subir hasta que el brazo quede horizontal y bajar con control; fallo: peso demasiado alto, mejor
+  // pecar de ligero y sentir el deltoides: https://www.strengthlog.com/cable-lateral-raise/ (leída entera).
+  'elevaciones laterales en polea': {
+    purpose: ['Deltoides lateral, la parte del hombro que da anchura.'],
+    steps: [
+      'Polea abajo del todo. Colócate de lado a la torre, pies a la anchura de los hombros, y agarra el asa con la mano más lejana, cruzando el cable por delante del cuerpo.',
+      'Con el codo algo flexionado, sube el brazo hacia el lateral hasta la altura del hombro, sin rotarlo.',
+      'Baja despacio hasta junto al muslo, sin dejar que el peso tire de ti.',
+    ],
+    avoid: ['Balancear el cuerpo para subir.', 'Encoger los hombros hacia las orejas.', 'Poner tanto peso que ya no sientas el hombro.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
