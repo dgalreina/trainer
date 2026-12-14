@@ -318,6 +318,40 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Balancear el cuerpo para subir.', 'Encoger los hombros hacia las orejas.', 'Poner tanto peso que ya no sientas el hombro.'],
   },
+  // Cuerda en la polea a la altura de los hombros, agarre por encima con los pulgares arriba, tirar hacia la cara con los codos
+  // altos y abiertos, juntar los omóplatos; fallos: encoger los trapecios, demasiado peso, bajar los codos y balancear el tronco:
+  // https://www.garagegymreviews.com/face-pulls (leída entera).
+  // Polea aproximadamente a la altura de los ojos, llevar los codos atrás al tirar y devolver la cuerda con control; fallos:
+  // tirar con los brazos en vez de con los deltoides posteriores, poco recorrido y movimientos bruscos:
+  // https://www.nasm.org/resource-center/exercise-library/face-pull (leída entera).
+  // Puños junto a las sienes y codos a la altura de los hombros al final (resumen de la búsqueda de Breaking Muscle, no leída entera).
+  'face pull': {
+    purpose: ['Deltoides posterior y parte alta de la espalda, que sujetan el hombro.'],
+    steps: [
+      'Cuerda en la polea a la altura de los ojos. Agárrala con las palmas hacia abajo y da un paso atrás con los brazos estirados.',
+      'Tira de la cuerda hacia la cara, llevando los codos atrás, abiertos y altos, a la altura de los hombros, hasta que las manos queden junto a las orejas.',
+      'Aprieta los omóplatos un momento y vuelve despacio hasta estirar los brazos.',
+    ],
+    avoid: ['Bajar los codos: trabajas otra musculatura.', 'Encoger los hombros o balancear el tronco para tirar.', 'Poner tanto peso que acortes el recorrido.'],
+  },
+  // Brazos estirados, tronco quieto, rodillas algo dobladas, de arriba a la parte alta de los muslos con pausa:
+  // https://www.puregym.com/exercises/back/lat-exercises/straight-arm-lat-pulldown/ (leída entera; no da ángulo de inclinación).
+  // Tronco inclinado desde la cadera (unos 35-45°, admite hacerlo más erguido):
+  // https://www.setforset.com/blogs/news/straight-arm-pulldown (leída entera).
+  // Cadera atrás, tronco a 30-45°, codos estirados; más vertical es una versión más fácil:
+  // https://www.onnit.com/academy/straight-arm-pulldown (leída entera).
+  // Manos algo por encima de los hombros al empezar; si el cuerpo se mueve, dobla más las rodillas:
+  // https://breakingmuscle.com/straight-arm-pushdown/ (leída entera).
+  // El recorrido del pecho a los muslos y la inclinación suave (unos 30°) los eligió el usuario.
+  'pullover en polea alta (brazos rectos)': {
+    purpose: ['Dorsal ancho, sin que el bíceps haga el trabajo.'],
+    steps: [
+      'Barra recta en la polea alta. Agárrala con las palmas hacia abajo, algo más abiertas que los hombros, y da un paso atrás.',
+      'Cadera un poco atrás, rodillas algo dobladas y tronco inclinado unos 30°, con la espalda recta y los brazos estirados a la altura del pecho.',
+      'Baja la barra en arco hasta los muslos sin doblar los codos, haz una pausa y vuelve despacio a la altura del pecho.',
+    ],
+    avoid: ['Doblar los codos para tirar.', 'Enderezarte o balancear el tronco para bajar la barra.', 'Encoger o adelantar los hombros.'],
+  },
 };
 
 export const exerciseGuide = (name: string): ExerciseGuide | undefined => GUIDES[exerciseNameKey(name)];
