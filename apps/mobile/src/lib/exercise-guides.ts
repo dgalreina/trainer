@@ -351,6 +351,19 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Bajar la barra tras la nuca.', 'Balancearte o echarte mucho atrás para mover más peso.', 'Encoger los hombros hacia las orejas.'],
   },
+  // Agarre cerrado (maneral en V, palmas enfrentadas): pecho fuera, hombros abajo, codos a los costados, sin impulso:
+  // https://www.nfpt.com/?p=8954, https://www.garagegymreviews.com/close-grip-pulldown y
+  // https://legionathletics.com/close-grip-lat-pulldown (resumen del buscador).
+  'jalon al pecho agarre cerrado': {
+    purpose: ['Dorsal ancho y zona media de la espalda. También trabaja el bíceps.'],
+    steps: [
+      'Sujeta los muslos bajo los rodillos y coge el maneral con las palmas enfrentadas.',
+      'Saca el pecho y baja los hombros antes de tirar.',
+      'Lleva los codos hacia abajo, pegados a los costados, hasta que el maneral llegue a la parte alta del pecho.',
+      'Vuelve despacio hasta estirar los brazos.',
+    ],
+    avoid: ['Tirar con impulso o balancearte hacia atrás.', 'Arquear la zona lumbar.', 'Tirar solo con los brazos.'],
+  },
   // Brazos estirados, tronco quieto, rodillas algo dobladas, de arriba a la parte alta de los muslos con pausa:
   // https://www.puregym.com/exercises/back/lat-exercises/straight-arm-lat-pulldown/ (leída entera; no da ángulo de inclinación).
   // Tronco inclinado desde la cadera (unos 35-45°, admite hacerlo más erguido):
