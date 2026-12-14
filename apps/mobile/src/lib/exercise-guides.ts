@@ -334,6 +334,23 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Bajar los codos: trabajas otra musculatura.', 'Encoger los hombros o balancear el tronco para tirar.', 'Poner tanto peso que acortes el recorrido.'],
   },
+  // Muslos bien sujetos bajo el rodillo, inclinar el tronco atrás como mucho 30°, fijar los omóplatos abajo, llevar los codos
+  // hacia el suelo y junto a los costados hasta que la barra toque o casi toque el pecho, y subir con control:
+  // https://www.acefitness.org/resources/everyone/exercise-library/158/seated-lat-pulldown/ (extractos del buscador).
+  // Postura alta, inclinación de unos 20-30° y varios agarres válidos:
+  // https://blog.nasm.org/biomechanics-of-the-lat-pulldown (resumen del buscador).
+  // Tras la nuca: más deltoides posterior y bíceps y más tensión en el hombro; se recomienda por delante:
+  // https://bodybuilding.com/fun/front-vs-rear-pull-downs-which-is-better.html (resumen del buscador).
+  'jalon al pecho': {
+    purpose: ['Dorsal ancho, la espalda «en V». También trabaja el bíceps.'],
+    steps: [
+      'Sujeta bien los muslos bajo los rodillos y agarra la barra algo más ancho que los hombros, con las palmas al frente.',
+      'Echa el tronco un poco atrás y baja los hombros antes de tirar.',
+      'Lleva los codos hacia abajo, junto a los costados, hasta que la barra llegue a la parte alta del pecho.',
+      'Sube despacio hasta estirar los brazos.',
+    ],
+    avoid: ['Bajar la barra tras la nuca.', 'Balancearte o echarte mucho atrás para mover más peso.', 'Encoger los hombros hacia las orejas.'],
+  },
   // Brazos estirados, tronco quieto, rodillas algo dobladas, de arriba a la parte alta de los muslos con pausa:
   // https://www.puregym.com/exercises/back/lat-exercises/straight-arm-lat-pulldown/ (leída entera; no da ángulo de inclinación).
   // Tronco inclinado desde la cadera (unos 35-45°, admite hacerlo más erguido):
