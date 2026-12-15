@@ -1,5 +1,5 @@
-import type { CoachReview } from '@trainer/shared';
-import { useEffect, useState } from 'react';
+import type { CoachReview, CoachReviewSuggestion } from '@trainer/shared';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -9,11 +9,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 
 /**
- * Las mejoras que el entrenador dejó la última vez que hiciste esta rutina, arriba al empezar el entreno. Son solo
- * texto: las cumples (✓) o las descartas (✕) y desaparecen; si no tocas nada, siguen ahí. Sin mejoras (o sin IA), no sale.
+ * Las mejoras que el entrenador dejó la última vez que hiciste esta rutina. Son solo texto: las quitas con el tic y no
+ * vuelven a salir; si no tocas nada, siguen ahí. El entrenador no necesita saber si las cumpliste: lo ve en tu entreno. Sin mejoras (o sin IA), no hay nada. Las de un ejercicio
+ * salen dentro de ese ejercicio (`ExerciseReview`) y las generales, arriba (`ReviewCard`).
  */
-export function ReviewCard({ routineId }: { routineId: string }) {
-  const theme = useTheme();
+export function useRoutineReview(routineId: string) {
   const [review, setReview] = useState<CoachReview | null>(null);
 
   useEffect(() => {
@@ -21,51 +21,70 @@ export function ReviewCard({ routineId }: { routineId: string }) {
     api
       .get<CoachReview | null>(`/coach/reviews/pending?routineId=${encodeURIComponent(routineId)}`)
       .then((r) => !cancelled && setReview(r))
-      // Sin conexión o sin IA: simplemente no hay tarjeta.
+      // Sin conexión o sin IA: simplemente no hay mejoras.
       .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [routineId]);
 
-  if (!review || review.suggestions.length === 0) return null;
+  const resolve = useCallback(
+    (suggestionId: string, status: 'dismissed') => {
+      if (!review) return;
+      const reviewId = review.id;
+      // Desaparece al instante; si el servidor falla, vuelve a salir la próxima vez que se abra.
+      setReview((r) => (r ? { ...r, suggestions: r.suggestions.filter((s) => s.id !== suggestionId) } : r));
+      api.post(`/coach/reviews/${reviewId}/suggestions/${suggestionId}`, { status }).catch(() => {});
+    },
+    [review],
+  );
 
-  function resolve(suggestionId: string, status: 'done' | 'dismissed') {
-    if (!review) return;
-    const reviewId = review.id;
-    // Desaparece al instante; si el servidor falla, vuelve a salir la próxima vez que se abra.
-    setReview((r) => (r ? { ...r, suggestions: r.suggestions.filter((s) => s.id !== suggestionId) } : r));
-    api.post(`/coach/reviews/${reviewId}/suggestions/${suggestionId}`, { status }).catch(() => {});
-  }
+  return { suggestions: review?.suggestions ?? [], resolve };
+}
 
+type Resolve = (suggestionId: string, status: 'dismissed') => void;
+
+function SuggestionRow({ suggestion, resolve }: { suggestion: CoachReviewSuggestion; resolve: Resolve }) {
+  return (
+    <View style={styles.row}>
+      <ThemedText type="small" style={styles.text}>
+        {suggestion.text}
+      </ThemedText>
+      <Pressable accessibilityRole="button" accessibilityLabel="Quitar" onPress={() => resolve(suggestion.id, 'dismissed')} hitSlop={8} style={styles.button}>
+        <ThemedText type="smallBold" themeColor="primaryText" style={{ fontSize: 13 }}>
+          ✓
+        </ThemedText>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Las mejoras generales (las que no son de un ejercicio concreto), arriba del entreno. */
+export function ReviewCard({ suggestions, resolve }: { suggestions: CoachReviewSuggestion[]; resolve: Resolve }) {
+  const theme = useTheme();
+  if (suggestions.length === 0) return null;
   return (
     <Card tone="skySoft">
       <ThemedText type="smallBold" style={{ color: theme.aiText }}>
         Mejoras de tu entrenador
       </ThemedText>
-      {review.suggestions.map((s) => (
-        <View key={s.id} style={styles.row}>
-          <ThemedText type="small" style={styles.text}>
-            {s.text}
-          </ThemedText>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cumplida"
-            onPress={() => resolve(s.id, 'done')}
-            hitSlop={8}
-            style={[styles.button, { borderColor: theme.aiText }]}>
-            <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-              ✓
-            </ThemedText>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Descartar" onPress={() => resolve(s.id, 'dismissed')} hitSlop={8} style={styles.button}>
-            <ThemedText type="smallBold" themeColor="textSecondary">
-              ✕
-            </ThemedText>
-          </Pressable>
-        </View>
+      {suggestions.map((s) => (
+        <SuggestionRow key={s.id} suggestion={s} resolve={resolve} />
       ))}
     </Card>
+  );
+}
+
+/** Las mejoras de un ejercicio, dentro de su tarjeta: se ven justo cuando vas a hacerlo. */
+export function ExerciseReview({ suggestions, resolve }: { suggestions: CoachReviewSuggestion[]; resolve: Resolve }) {
+  const theme = useTheme();
+  if (suggestions.length === 0) return null;
+  return (
+    <View style={[styles.exercise, { backgroundColor: theme.skySoft }]}>
+      {suggestions.map((s) => (
+        <SuggestionRow key={s.id} suggestion={s} resolve={resolve} />
+      ))}
+    </View>
   );
 }
 
@@ -73,4 +92,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   text: { flex: 1 },
   button: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  exercise: { borderRadius: 16, paddingVertical: Spacing.one, paddingLeft: Spacing.three, paddingRight: Spacing.one, gap: Spacing.one },
 });

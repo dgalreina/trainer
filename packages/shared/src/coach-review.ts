@@ -16,6 +16,8 @@ export type ReviewSuggestionStatus = (typeof REVIEW_SUGGESTION_STATUSES)[number]
 export interface CoachReviewSuggestion {
   id: string;
   text: string;
+  /** El ejercicio al que se refiere la mejora; sin él, es una mejora general de la rutina (y sale arriba). */
+  exerciseId?: string;
   status: ReviewSuggestionStatus;
 }
 

@@ -12,6 +12,10 @@ export class ReviewSuggestionDoc {
 
   @Prop({ type: String, enum: ["open", "done", "dismissed"], default: "open" })
   status!: ReviewSuggestionStatus;
+
+  /** El ejercicio al que se refiere; sin él, es una mejora de toda la rutina. */
+  @Prop({ type: String })
+  exerciseId?: string;
 }
 
 /**

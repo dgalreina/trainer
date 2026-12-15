@@ -47,7 +47,18 @@ const EMIT_REVIEW: Anthropic.Tool = {
       comment: { type: "string", description: "Tu opinión en 2-4 frases." },
       suggestions: {
         type: "array",
-        items: { type: "string" },
+        items: {
+          type: "object",
+          properties: {
+            text: { type: "string", description: "La mejora, concreta y en una frase." },
+            exercise: {
+              type: "string",
+              description: "El nombre del ejercicio al que se refiere, tal cual aparece en el entreno; cadena vacía si es de toda la rutina.",
+            },
+          },
+          required: ["text", "exercise"],
+          additionalProperties: false,
+        },
         description: "De 0 a 3 mejoras concretas para la próxima vez que haga esta rutina.",
       },
     },
@@ -60,8 +71,20 @@ const reviewOutputSchema = z.object({
   headline: z.string().trim().min(1).max(160),
   comment: z.string().trim().min(1).max(1500),
   // El modo estricto no admite `maxItems`: si llegan de más, se recortan.
-  suggestions: z.array(z.string().trim().min(1).max(300)).transform((list) => list.slice(0, COACH_REVIEW_MAX_SUGGESTIONS)),
+  suggestions: z
+    .array(z.object({ text: z.string().trim().min(1).max(300), exercise: z.string().trim().max(120).default("") }))
+    .transform((list) => list.slice(0, COACH_REVIEW_MAX_SUGGESTIONS)),
 });
+
+/** Sin mayúsculas, acentos ni espacios de más: para casar el nombre que escribe la IA con el del ejercicio. */
+const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** El ejercicio del entreno al que se refiere una mejora, por su nombre; sin coincidencia, es una mejora general. */
+function exerciseIdByName(session: WorkoutSession, names: Map<string, string>, name: string): string | undefined {
+  const wanted = plain(name);
+  if (!wanted) return undefined;
+  return session.entries.find((e) => plain(names.get(e.exerciseId) ?? "") === wanted)?.exerciseId;
+}
 
 const kg = (n: number) => String(n).replace(".", ",");
 
@@ -158,7 +181,7 @@ export class CoachReviewService {
       // El comentario queda también en la conversación: así se puede contestar al entrenador desde el chat.
       const message =
         output.comment +
-        (output.suggestions.length > 0 ? `\n\nPara la próxima vez:\n${output.suggestions.map((s) => `- ${s}`).join("\n")}` : "");
+        (output.suggestions.length > 0 ? `\n\nPara la próxima vez:\n${output.suggestions.map((s) => `- ${s.exercise ? `${s.exercise}: ` : ""}${s.text}`).join("\n")}` : "");
       await this.conversation.appendCoachMessage(userId, message);
       await this.model.updateOne(
         { _id: reviewId, status: "running" },
@@ -167,7 +190,10 @@ export class CoachReviewService {
             status: "done",
             headline: output.headline,
             message,
-            suggestions: output.suggestions.map((text) => ({ id: randomUUID(), text, status: "open" })),
+            suggestions: output.suggestions.map((s) => {
+              const exerciseId = exerciseIdByName(session, names, s.exercise);
+              return { id: randomUUID(), text: s.text, status: "open", ...(exerciseId ? { exerciseId } : {}) };
+            }),
           },
         },
       );
@@ -242,7 +268,7 @@ export class CoachReviewService {
       sessionId: doc.sessionId,
       routineId: doc.routineId,
       createdAt: doc.createdAt.toISOString(),
-      suggestions: open.map((s) => ({ id: s.id, text: s.text, status: s.status })),
+      suggestions: open.map((s) => ({ id: s.id, text: s.text, status: s.status, ...(s.exerciseId ? { exerciseId: s.exerciseId } : {}) })),
     };
   }
 

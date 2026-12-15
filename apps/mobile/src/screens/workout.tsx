@@ -14,7 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { COACH_COLUMN } from '@/components/coach/coach-layout';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { ReviewCard } from '@/components/coach/review-card';
+import { ExerciseReview, ReviewCard, useRoutineReview } from '@/components/coach/review-card';
 import { useCoach } from '@/lib/coach';
 import { SupersetMark } from '@/components/superset-mark';
 import { chainBlocks } from '@/lib/superset';
@@ -103,6 +103,8 @@ export function WorkoutScreen() {
   const key = draftKey(id, rid);
 
   const [draft, setDraft] = useState<WorkoutDraft | null>(null);
+  // Las mejoras que el entrenador dejó la última vez que hiciste esta rutina (cada una, en su ejercicio o arriba si es general).
+  const { suggestions: improvements, resolve: resolveImprovement } = useRoutineReview(rid);
   // Lo último hecho de cada ejercicio: en cualquier rutina (para precargar) y solo en esta (para comparar).
   const [lastByExercise, setLast] = useState<Map<string, PerformedSet[]>>(new Map());
   const [lastInRoutine, setLastInRoutine] = useState<Map<string, PerformedSet[]>>(new Map());
@@ -459,8 +461,11 @@ export function WorkoutScreen() {
   return (
     <Screen title={title} subtitle={training.name} stacked fade onBack={goBack} footer={footer}>
       {/* En marcha, el tiempo va en el botón «Finalizar» de abajo: aquí arriba ya no hace falta nada. */}
-      {/* Las mejoras que el entrenador dejó la última vez que hiciste esta rutina: las cumples o no. */}
-      <ReviewCard routineId={rid} />
+      {/* Las mejoras generales del entrenador; las de un ejercicio salen dentro de su tarjeta. */}
+      <ReviewCard
+        suggestions={improvements.filter((s) => !s.exerciseId || !draft.entries.some((e) => e.exerciseId === s.exerciseId))}
+        resolve={resolveImprovement}
+      />
 
       {draft.startedAt === null ? <Button title="Comenzar" onPress={start} /> : null}
 
@@ -520,6 +525,11 @@ export function WorkoutScreen() {
                 {entry.restSeconds === 0 ? 'Sin descanso en este ejercicio' : `Descanso de este ejercicio: ${entry.restSeconds} s`}
               </ThemedText>
             ) : null}
+            {/* Lo que el entrenador te propuso mejorar en este ejercicio la última vez. */}
+            <ExerciseReview
+              suggestions={improvements.filter((s) => s.exerciseId === entry.exerciseId)}
+              resolve={resolveImprovement}
+            />
             {/* Terminado: las series no se tocan hasta «Retomar». */}
             <View pointerEvents={entry.finished || entry.skipped ? 'none' : 'auto'} style={styles.setsBlock}>
             {/* Cabecera de las columnas: mismos huecos que una fila de serie, para que cada título quede sobre su campo. */}
@@ -536,12 +546,16 @@ export function WorkoutScreen() {
             </View>
 
             {entry.sets.map((set, setIndex) => {
-              // Las diferencias con la última vez solo salen en lo que ya es de hoy: lo escrito o la serie marcada como hecha.
-              // Lo que viene puesto de la rutina es el plan, no algo que se haya hecho.
-              const delta = set.done || set.typed?.weightKg ? numberDelta(set.weightKg, last?.[setIndex]?.weightKg) : null;
-              const repsDelta = set.done || set.typed?.reps ? numberDelta(set.reps, last?.[setIndex]?.reps || undefined) : null;
+              // «antes N» sale siempre que lo de esa serie sea distinto a la última vez en esta rutina (también lo precargado, para
+              // que se entienda de dónde viene la diferencia). La diferencia (+2) y el filo oscuro solo salen en lo que ya es de
+              // hoy: lo escrito o la serie marcada como hecha; lo que viene puesto de la rutina es el plan, no algo que se haya hecho.
+              const lastSet = last?.[setIndex];
+              const weightDiff = numberDelta(set.weightKg, lastSet?.weightKg);
+              const repsDiff = numberDelta(set.reps, lastSet?.reps || undefined);
+              const delta = set.done || set.typed?.weightKg ? weightDiff : null;
+              const repsDelta = set.done || set.typed?.reps ? repsDiff : null;
               return (
-              <View key={setIndex} style={styles.setRow}>
+              <View key={setIndex} style={[styles.setRow, (repsDiff !== null || weightDiff !== null || set.fromReps !== undefined) && styles.setRowNote]}>
                 <Pressable
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: set.done }}
@@ -560,9 +574,10 @@ export function WorkoutScreen() {
                     highlight={repsDelta !== null}
                     onChangeText={(text) => changeSet(entryIndex, setIndex, 'reps', text)}
                   />
-                  {repsDelta !== null && (
-                    <ThemedText type="small" themeColor="primaryText" style={styles.delta}>
-                      {formatDelta(repsDelta)} {Math.abs(repsDelta) === 1 ? 'rep' : 'reps'}
+                  {repsDiff !== null && (
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.delta}>
+                      antes {lastSet?.reps?.toLocaleString('es-ES')}
+                      {repsDelta !== null && <ThemedText type="small" themeColor="primaryText" style={styles.deltaNum}> ({formatDelta(repsDelta)})</ThemedText>}
                     </ThemedText>
                   )}
                 </View>
@@ -575,13 +590,14 @@ export function WorkoutScreen() {
                     highlight={delta !== null}
                     onChangeText={(text) => changeSet(entryIndex, setIndex, 'weightKg', text)}
                   />
-                  {/* Diferencia con esa serie la última vez (también en las repeticiones): así se ve la progresión sin otro texto. */}
-                  {delta !== null && (
-                    <ThemedText type="small" themeColor="primaryText" style={styles.delta}>
-                      {formatDelta(delta)} kg
+                  {/* Lo que se hizo en esa serie la última vez, con la diferencia entre paréntesis (también en las repeticiones): se entiende de dónde sale el +/−. */}
+                  {weightDiff !== null && (
+                    <ThemedText type="small" themeColor="textSecondary" style={styles.delta}>
+                      antes {lastSet?.weightKg?.toLocaleString('es-ES')} kg
+                      {delta !== null && <ThemedText type="small" themeColor="primaryText" style={styles.deltaNum}> ({formatDelta(delta)})</ThemedText>}
                     </ThemedText>
                   )}
-                  {delta === null && set.fromReps !== undefined && (
+                  {weightDiff === null && set.fromReps !== undefined && (
                     <ThemedText type="small" themeColor="textSecondary" style={styles.delta}>
                       antes: × {set.fromReps}
                     </ThemedText>
@@ -695,6 +711,7 @@ export function WorkoutScreen() {
           <ErrorText message={error} />
           <HoldButton
             title={`Finalizar · ${formatClock((now - draft.startedAt) / 1000)}`}
+            caption="Mantén pulsado"
             hint="Mantén pulsado para finalizar"
             onConfirm={finish}
             loading={saving}
@@ -746,6 +763,9 @@ const styles = StyleSheet.create({
   },
   // El margen deja sitio debajo del peso para la diferencia con la última vez (+5 kg).
   setRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginBottom: 6 },
+  // Deja sitio a la línea «antes N», que va en el hueco entre filas.
+  deltaNum: { fontSize: 10, lineHeight: 10 },
+  setRowNote: { marginBottom: 16 },
   check: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.3 },
   checkSpace: { width: 36 },
