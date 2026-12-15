@@ -97,12 +97,15 @@ function exerciseIdByName(session: WorkoutSession, names: Map<string, string>, n
 const kg = (n: number) => String(n).replace(".", ",");
 
 /** Un entreno como lo ve el entrenador: cada ejercicio con sus series (kg × repeticiones) y la nota del usuario. */
-function formatSession(session: WorkoutSession, names: Map<string, string>): string {
+function formatSession(session: WorkoutSession, names: Map<string, string>, before?: WorkoutSession): string {
   const lines = session.entries.map((e) => {
     const technique = e.technique ? ` [${TECHNIQUE_LABELS[e.technique] ?? e.technique}]` : "";
     const sets = e.sets.map((s) => (s.reps > 0 ? `${kg(s.weightKg)} kg × ${s.reps}` : `${kg(s.weightKg)} kg × (repeticiones sin anotar)`)).join(", ");
     const note = e.notes ? ` (nota del usuario: «${e.notes}»)` : "";
-    return `- ${names.get(e.exerciseId) ?? "Ejercicio"}${technique}: ${sets}${note}`;
+    // Más series que la vez anterior en esta rutina: algo que añadió él (la app no las arrastra a la siguiente vez).
+    const prev = before?.entries.find((p) => p.exerciseId === e.exerciseId);
+    const more = prev && e.sets.length > prev.sets.length ? ` [${e.sets.length - prev.sets.length} serie(s) MÁS que la vez anterior]` : "";
+    return `- ${names.get(e.exerciseId) ?? "Ejercicio"}${technique}${more}: ${sets}${note}`;
   });
   return lines.join("\n");
 }
@@ -165,7 +168,7 @@ export class CoachReviewService {
       const parts = [
         `Entreno que acaba de terminar: «${routineName}»${training ? ` (del entrenamiento «${training.name}»)` : ""}, ${session.date.slice(0, 10)}` +
           (session.durationSeconds ? `, ${Math.round(session.durationSeconds / 60)} min` : "") +
-          `.\n${formatSession(session, names)}`,
+          `.\n${formatSession(session, names, previous[0])}`,
         previous.length === 0
           ? "Es la primera vez que hace esta rutina: no hay con qué compararla."
           : `Las últimas veces que hizo esta rutina (de la más reciente a la más antigua):\n` +
