@@ -364,6 +364,20 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Tirar con impulso o balancearte hacia atrás.', 'Arquear la zona lumbar.', 'Tirar solo con los brazos.'],
   },
+  // Agarre inverso (palmas hacia ti) a la anchura de los hombros, sin arquear la zona lumbar, sin impulso y sin bajar de más:
+  // https://www.puregym.com/exercises/back/lat-exercises/reverse-grip-lat-pulldown/,
+  // https://barbend.com/reverse-grip-lat-pulldown/ y
+  // https://www.muscleandstrength.com/exercises/reverse-grip-lat-pull-down.html (resumen del buscador).
+  'jalon al pecho agarre inverso': {
+    purpose: ['Dorsal ancho, con más trabajo del bíceps.'],
+    steps: [
+      'Sujeta los muslos bajo los rodillos y agarra la barra a la anchura de los hombros, con las palmas hacia ti.',
+      'Saca el pecho y baja los hombros antes de tirar.',
+      'Lleva los codos hacia abajo, pegados a los costados, hasta que la barra llegue a la parte alta del pecho.',
+      'Sube despacio hasta estirar los brazos.',
+    ],
+    avoid: ['Tirar con impulso o balancearte hacia atrás.', 'Arquear la zona lumbar.', 'Bajar la barra más allá del pecho.'],
+  },
   // Brazos estirados, tronco quieto, rodillas algo dobladas, de arriba a la parte alta de los muslos con pausa:
   // https://www.puregym.com/exercises/back/lat-exercises/straight-arm-lat-pulldown/ (leída entera; no da ángulo de inclinación).
   // Tronco inclinado desde la cadera (unos 35-45°, admite hacerlo más erguido):
