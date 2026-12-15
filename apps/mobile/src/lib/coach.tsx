@@ -50,6 +50,8 @@ export interface CoachMessage {
   imageUrl?: string;
   /** Mandó un PDF (su nombre, o «PDF» si ya no se sabe). */
   pdf?: string;
+  /** Respuestas cortas que propone el propio entrenador (solo se enseñan las del último mensaje). */
+  replies?: string[];
 }
 
 /** Cada cuánto se pregunta al servidor si ya hay respuesta, y cuánto se espera como máximo (ms). */
@@ -203,6 +205,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
                 text: m.content,
                 proposal: m.proposal,
                 imageUrl: m.imageUrl,
+                replies: m.replies,
                 ...(m.pdf ? { pdf: 'PDF' } : {}),
               })),
         );
@@ -218,7 +221,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
           setMessages((current) => {
             const known = new Set(current.map((m) => m.id));
             if (stored.every((m) => known.has(m.id))) return current;
-            return stored.map((m) => ({ id: m.id, role: m.role === 'user' ? 'user' : 'coach', text: m.content, proposal: m.proposal, imageUrl: m.imageUrl, ...(m.pdf ? { pdf: 'PDF' } : {}) }));
+            return stored.map((m) => ({ id: m.id, role: m.role === 'user' ? 'user' : 'coach', text: m.content, proposal: m.proposal, imageUrl: m.imageUrl, replies: m.replies, ...(m.pdf ? { pdf: 'PDF' } : {}) }));
           });
         })
         .catch(() => {});
@@ -275,7 +278,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   // Sigue un mensaje que el servidor está contestando en segundo plano, hasta pintar la respuesta en `replyId`.
   const follow = useCallback(
     async (start: () => Promise<string>, replyId: string, controller: AbortController) => {
-      let result: { text: string; error?: boolean; proposal?: CoachProposal };
+      let result: { text: string; error?: boolean; proposal?: CoachProposal; replies?: string[] };
       try {
         // El chat es asíncrono: se envía el mensaje, el servidor lo trabaja en segundo plano y aquí se pregunta por él.
         const jobId = await start();
@@ -322,7 +325,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
           notifySessionsChanged();
           void refreshWeights();
         }
-        if (job.status === 'done') result = { text: job.reply ?? '', proposal: job.proposal };
+        if (job.status === 'done') result = { text: job.reply ?? '', proposal: job.proposal, replies: job.replies };
         else if (job.status === 'error') result = { text: job.error?.message ?? 'No he podido responder.', error: true };
         else result = { text: 'Está tardando más de lo normal. Vuelve a abrir el chat en un momento.', error: true };
       } catch (e) {
@@ -339,7 +342,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
         setMessages((prev) =>
           prev.map((m) =>
             m.id === replyId
-              ? { ...m, text: result.text, error: result.error, proposal: result.proposal, activity: undefined, streaming: false }
+              ? { ...m, text: result.text, error: result.error, proposal: result.proposal, replies: result.replies, activity: undefined, streaming: false }
               : next && m.proposal?.kind === 'meals' && m.proposal.status === 'pending' && replacesMealCard(next, m.proposal.meals)
                 ? { ...m, proposal: { ...m.proposal, status: 'rejected' as const } }
                 : m,
@@ -435,6 +438,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
         speak({ text: REVIEW_WAIT_PHRASES[Math.floor(Math.random() * REVIEW_WAIT_PHRASES.length)], thinking: true });
 
         let result: string | null = null;
+        let replies: string[] | undefined;
         let failed = false;
         const startedAt = Date.now();
         let answeredAt = startedAt;
@@ -453,6 +457,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
             }
             if (job.status === 'done') {
               result = job.message ?? null;
+              replies = job.replies;
               failed = result === null;
               break;
             }
@@ -467,7 +472,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
         // La respuesta va al final de la conversación (en el servidor también queda ahí).
         setMessages((prev) => [
           ...prev.filter((m) => m.id !== pendingId),
-          { id: newId(), role: 'coach', text: outcome, error: result === null },
+          { id: newId(), role: 'coach', text: outcome, error: result === null, replies },
         ]);
         speak({ text: outcome });
         void refreshUsage();

@@ -61,7 +61,11 @@ export function useCoachSuggestions(messages: CoachMessage[], busy: boolean) {
   const last = messages[messages.length - 1];
   const quiet = !busy && (!last || (last.role === 'coach' && !last.streaming && !last.review && last.proposal?.status !== 'pending'));
 
+  // Si el entrenador ha propuesto respuestas a lo que acaba de decir, son esas (las del código solo son el respaldo).
+  const fromCoach = quiet && last?.role === 'coach' && !last.error && last.replies && last.replies.length > 0 ? last.replies : null;
+
   const suggestions = useMemo(() => {
+    if (fromCoach) return fromCoach;
     if (!loaded || !quiet) return [];
     const now = Date.now();
     const facts: Facts = {
@@ -73,7 +77,7 @@ export function useCoachSuggestions(messages: CoachMessage[], busy: boolean) {
     return RULES.filter((r) => r.when(facts) && !(now - (used[r.text] ?? 0) < USED_DAYS * DAY_MS))
       .slice(0, MAX_SHOWN)
       .map((r) => r.text);
-  }, [loaded, quiet, settings.activeTrainingId, settings.activeDietId, sessions, latestWeight, used]);
+  }, [fromCoach, loaded, quiet, settings.activeTrainingId, settings.activeDietId, sessions, latestWeight, used]);
 
   /** Se ha usado una: no vuelve a salir en unos días. */
   function markUsed(text: string) {
@@ -82,5 +86,5 @@ export function useCoachSuggestions(messages: CoachMessage[], busy: boolean) {
     void setItem(STORE_KEY, JSON.stringify(next));
   }
 
-  return { suggestions, markUsed };
+  return { suggestions, markUsed, fromCoach: fromCoach !== null };
 }

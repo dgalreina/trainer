@@ -15,6 +15,7 @@ const toStored = (doc: CoachMessageDocument): StoredWithProposal => ({
   proposalId: doc.proposalId ?? null,
   ...(doc.imageKey ? { imageKey: doc.imageKey } : {}),
   ...(doc.pdf ? { pdf: true } : {}),
+  ...(doc.replies && doc.replies.length > 0 ? { replies: doc.replies } : {}),
 });
 
 /** La conversación del usuario con el entrenador, guardada en Mongo. */
@@ -71,18 +72,19 @@ export class CoachConversationService {
     actions: string[] = [],
     imageKey?: string,
     pdfKey?: string,
+    replies: string[] = [],
   ): Promise<void> {
     const now = Date.now();
     await this.model.insertMany([
       { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now), ...(imageKey ? { imageKey } : {}), ...(pdfKey ? { pdf: true, pdfKey } : {}) },
-      { userId, role: "assistant", content: reply, usedTools, proposalId, actions, createdAt: new Date(now + 1) },
+      { userId, role: "assistant", content: reply, usedTools, proposalId, actions, replies, createdAt: new Date(now + 1) },
     ]);
     await this.prune(userId);
   }
 
   /** Guarda un mensaje que el entrenador dice por su cuenta (por ejemplo, tras analizar un entreno). */
-  async appendCoachMessage(userId: string, content: string): Promise<void> {
-    await this.model.create({ userId, role: "assistant", content, createdAt: new Date() });
+  async appendCoachMessage(userId: string, content: string, replies: string[] = []): Promise<void> {
+    await this.model.create({ userId, role: "assistant", content, replies, createdAt: new Date() });
     await this.prune(userId);
   }
 

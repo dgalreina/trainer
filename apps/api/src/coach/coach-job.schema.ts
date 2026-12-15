@@ -24,6 +24,10 @@ export class CoachJobDoc {
   @Prop({ type: String, default: null })
   proposalId!: string | null;
 
+  /** Respuestas cortas que propone el entrenador. */
+  @Prop({ type: [String], default: [] })
+  replies?: string[];
+
   /** Se guardó peso o pasos mientras contestaba. */
   @Prop({ type: Boolean, default: false })
   changed?: boolean;

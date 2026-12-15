@@ -44,6 +44,10 @@ export class CoachReviewDoc {
   @Prop({ type: String, default: null })
   message!: string | null;
 
+  /** Respuestas cortas que propone el entrenador al usuario. */
+  @Prop({ type: [String], default: [] })
+  replies?: string[];
+
   @Prop({ type: [{ type: Object }], default: [] })
   suggestions!: ReviewSuggestionDoc[];
 

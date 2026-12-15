@@ -46,6 +46,8 @@ export interface CoachReviewJob {
   headline?: string;
   /** El mensaje completo que ya está en la conversación. */
   message?: string;
+  /** Respuestas cortas que propone el entrenador al usuario. */
+  replies?: string[];
 }
 
 /** El usuario marca una mejora como cumplida o la descarta. */

@@ -40,6 +40,10 @@ export class CoachMessageDoc {
   @Prop({ type: String })
   pdfKey?: string;
 
+  /** Respuestas cortas que el propio entrenador propone al usuario tras este mensaje. */
+  @Prop({ type: [String], default: [] })
+  replies?: string[];
+
   /** Un aviso de la app que abre la conversación (la presentación): Claude lo lee, el usuario no lo ve. */
   @Prop({ type: Boolean, default: false })
   hidden?: boolean;

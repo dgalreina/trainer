@@ -50,6 +50,43 @@ export interface CoachStoredMessage {
   imageUrl?: string;
   /** Mandó un PDF con este mensaje (no se guarda: solo se le enseñó a la IA en ese momento). */
   pdf?: boolean;
+  /** Respuestas cortas que el propio entrenador propone al usuario (solo cuentan en el último mensaje). */
+  replies?: string[];
+}
+
+/**
+ * Respuestas propuestas por el entrenador: al final de su mensaje escribe `[[respuestas: Muy bien | Cansado | Flojo]]`.
+ * El servidor lo separa del texto (el usuario nunca ve la marca) y lo guarda aparte.
+ */
+export const COACH_REPLIES_MAX = 3;
+export const COACH_REPLY_MAX_CHARS = 40;
+const REPLIES_MARK = /\[\[\s*respuestas\s*:([^\]]*)\]\]/gi;
+
+export function splitReplies(text: string): { text: string; replies: string[] } {
+  let replies: string[] = [];
+  const clean = text.replace(REPLIES_MARK, (_all, list: string) => {
+    replies = cleanReplies(list.split("|"));
+    return "";
+  });
+  return { text: clean.trim(), replies };
+}
+
+/** Lo que se ve de un texto a medio escribir: sin la marca de respuestas, ni siquiera empezada. */
+export function hideRepliesMark(partial: string): string {
+  const start = partial.indexOf("[[");
+  return (start >= 0 ? partial.slice(0, start) : partial.replace(/\[$/, "")).trimEnd();
+}
+
+export function cleanReplies(list: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list) {
+    const text = raw.trim().replace(/\s+/g, " ");
+    if (!text || text.length > COACH_REPLY_MAX_CHARS || seen.has(text.toLowerCase())) continue;
+    seen.add(text.toLowerCase());
+    out.push(text);
+  }
+  return out.slice(0, COACH_REPLIES_MAX);
 }
 
 /** Cuántos mensajes se guardan por usuario; al pasarse, se van borrando los más antiguos. */
@@ -82,6 +119,8 @@ export interface CoachJob {
   proposal?: CoachProposal;
   /** El entrenador ha apuntado algo por su cuenta (peso o pasos): la app recarga sus datos. */
   changed?: boolean;
+  /** Respuestas cortas que propone al usuario. */
+  replies?: string[];
   error?: { message: string; code?: string };
 }
 

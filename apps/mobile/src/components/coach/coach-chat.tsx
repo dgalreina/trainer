@@ -237,7 +237,7 @@ export function CoachChat() {
   const iconBottom = useCoachIconBottom();
   const keyboard = useKeyboardInset(open && expanded);
   const [draft, setDraft] = useState('');
-  const { suggestions, markUsed } = useCoachSuggestions(messages, busy);
+  const { suggestions, markUsed, fromCoach } = useCoachSuggestions(messages, busy);
   // La foto adjunta (de la comida, por ejemplo) que irá con el próximo mensaje.
   const [photo, setPhoto] = useState<ChatPhoto | null>(null);
   const [pdf, setPdf] = useState<{ name: string; data: string } | null>(null);
@@ -571,9 +571,9 @@ export function CoachChat() {
                     key={text}
                     accessibilityRole="button"
                     onPress={() => {
-                      markUsed(text);
+                      if (!fromCoach) markUsed(text);
                       // «Hoy peso…» necesita el número: se deja escrito para completarlo.
-                      if (text.endsWith('…')) {
+                      if (!fromCoach && text.endsWith('…')) {
                         setDraft(`${text.slice(0, -1)} `);
                         inputRef.current?.focus();
                         return;

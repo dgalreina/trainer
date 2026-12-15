@@ -53,9 +53,9 @@ export class CoachJobsService {
     await this.model.updateOne({ _id: id, status: "running" }, { $set: { partial, activity } }).maxTimeMS(PROGRESS_TIMEOUT_MS);
   }
 
-  async complete(id: string, reply: string, proposalId: string | null, changed = false): Promise<void> {
+  async complete(id: string, reply: string, proposalId: string | null, changed = false, replies: string[] = []): Promise<void> {
     // Solo si sigue en marcha: uno que ya se dio por perdido no se «resucita». Se reintenta una vez por si Mongo parpadea.
-    const update = () => this.model.updateOne({ _id: id, status: "running" }, { $set: { status: "done", reply, proposalId, changed, partial: null, activity: null } });
+    const update = () => this.model.updateOne({ _id: id, status: "running" }, { $set: { status: "done", reply, proposalId, changed, replies, partial: null, activity: null } });
     await update().catch(update);
   }
 

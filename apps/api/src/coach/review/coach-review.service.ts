@@ -3,6 +3,7 @@ import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import {
   COACH_REVIEW_MAX_SUGGESTIONS,
+  cleanReplies,
   TECHNIQUE_LABELS,
   type CoachReview,
   type CoachReviewJob,
@@ -45,6 +46,12 @@ const EMIT_REVIEW: Anthropic.Tool = {
     properties: {
       headline: { type: "string", description: "Frase corta para el bocadillo del icono (máximo 70 caracteres)." },
       comment: { type: "string", description: "Tu opinión en 2-4 frases." },
+      replies: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "De 2 a 3 respuestas cortas (1-4 palabras, primera persona, como las diría el usuario) a la pregunta con la que cierras el comentario; vacío si no preguntas nada.",
+      },
       suggestions: {
         type: "array",
         items: {
@@ -62,7 +69,7 @@ const EMIT_REVIEW: Anthropic.Tool = {
         description: "De 0 a 3 mejoras concretas para la próxima vez que haga esta rutina.",
       },
     },
-    required: ["headline", "comment", "suggestions"],
+    required: ["headline", "comment", "suggestions", "replies"],
     additionalProperties: false,
   },
 };
@@ -71,6 +78,7 @@ const reviewOutputSchema = z.object({
   headline: z.string().trim().min(1).max(160),
   comment: z.string().trim().min(1).max(1500),
   // El modo estricto no admite `maxItems`: si llegan de más, se recortan.
+  replies: z.array(z.string()).default([]).transform((list) => cleanReplies(list)),
   suggestions: z
     .array(z.object({ text: z.string().trim().min(1).max(300), exercise: z.string().trim().max(120).default("") }))
     .transform((list) => list.slice(0, COACH_REVIEW_MAX_SUGGESTIONS)),
@@ -182,7 +190,7 @@ export class CoachReviewService {
       const message =
         output.comment +
         (output.suggestions.length > 0 ? `\n\nPara la próxima vez:\n${output.suggestions.map((s) => `- ${s.exercise ? `${s.exercise}: ` : ""}${s.text}`).join("\n")}` : "");
-      await this.conversation.appendCoachMessage(userId, message);
+      await this.conversation.appendCoachMessage(userId, message, output.replies);
       await this.model.updateOne(
         { _id: reviewId, status: "running" },
         {
@@ -190,6 +198,7 @@ export class CoachReviewService {
             status: "done",
             headline: output.headline,
             message,
+            replies: output.replies,
             suggestions: output.suggestions.map((s) => {
               const exerciseId = exerciseIdByName(session, names, s.exercise);
               return { id: randomUUID(), text: s.text, status: "open", ...(exerciseId ? { exerciseId } : {}) };
@@ -243,7 +252,7 @@ export class CoachReviewService {
       this.logger.warn(`Análisis incompleto (intento ${attempt} de ${REVIEW_ATTEMPTS}, ${response.stop_reason}): ${fields}`);
       if (attempt >= REVIEW_ATTEMPTS) {
         const input = (block?.input ?? {}) as Record<string, unknown>;
-        return reviewOutputSchema.parse({ ...input, suggestions: input.suggestions ?? [] });
+        return reviewOutputSchema.parse({ ...input, suggestions: input.suggestions ?? [], replies: input.replies ?? [] });
       }
     }
   }
@@ -253,7 +262,7 @@ export class CoachReviewService {
     const doc = isValidObjectId(id) ? await this.model.findOne({ _id: id, userId }) : null;
     if (!doc) throw new NotFoundException("Análisis no encontrado");
     if (doc.status === "running" && Date.now() - doc.createdAt.getTime() > REVIEW_STALE_MS) return { status: "error" };
-    if (doc.status === "done") return { status: "done", headline: doc.headline ?? undefined, message: doc.message ?? undefined };
+    if (doc.status === "done") return { status: "done", headline: doc.headline ?? undefined, message: doc.message ?? undefined, ...(doc.replies && doc.replies.length > 0 ? { replies: doc.replies } : {}) };
     return { status: doc.status };
   }
 

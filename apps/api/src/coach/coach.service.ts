@@ -10,7 +10,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { COACH_PDF_MAX_BYTES, COACH_PDF_MAX_PAGES, type AiPlan, type CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, CoachWelcomeStarted } from "@trainer/shared";
-import { aiTier } from "@trainer/shared";
+import { aiTier, splitReplies } from "@trainer/shared";
 import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import type { AuthUser } from "../auth/current-user.decorator.js";
 import { randomUUID } from "node:crypto";
@@ -186,10 +186,10 @@ export class CoachService {
   private async runJob(jobId: string, user: AuthUser, text: string, welcome = false, photo?: Attachment): Promise<void> {
     const progress = new JobProgress(({ partial, activity }) => this.jobs.progress(jobId, partial, activity));
     try {
-      const { reply, proposalId, changed } = await this.chat(user, text, progress, welcome, photo);
+      const { reply, proposalId, changed, replies } = await this.chat(user, text, progress, welcome, photo);
       if (welcome) await this.settings.markCoachWelcomed(user.userId);
       await progress.close();
-      await this.jobs.complete(jobId, reply, proposalId, changed);
+      await this.jobs.complete(jobId, reply, proposalId, changed, replies);
     } catch (error) {
       await progress.close();
       const { message, code } = describeError(error);
@@ -211,7 +211,13 @@ export class CoachService {
       return { status: "running", partial: job.partial ?? undefined, activity: job.activity ?? undefined };
     }
     const proposal = job.proposalId ? (await this.proposals.views(userId, [job.proposalId])).get(job.proposalId) : undefined;
-    return { status: "done", reply: job.reply ?? "", proposal, ...(job.changed ? { changed: true } : {}) };
+    return {
+      status: "done",
+      reply: job.reply ?? "",
+      proposal,
+      ...(job.changed ? { changed: true } : {}),
+      ...(job.replies && job.replies.length > 0 ? { replies: job.replies } : {}),
+    };
   }
 
   /** Borra la conversación y las propuestas del usuario. Si hay un mensaje en marcha, no: reaparecería al terminar. */
@@ -252,7 +258,7 @@ export class CoachService {
     progress: JobProgress,
     hideText = false,
     photo?: Attachment,
-  ): Promise<{ reply: string; proposalId: string | null; changed: boolean }> {
+  ): Promise<{ reply: string; proposalId: string | null; changed: boolean; replies: string[] }> {
     const { userId } = user;
     const [baseCard, past, done] = await Promise.all([
       this.context.buildCard(userId),
@@ -393,7 +399,12 @@ export class CoachService {
     if (!answer && actions.length > 0) answer = `He apuntado ${actions.join(" y ")}.`;
     // Una respuesta vacía no se guarda: ensuciaría la conversación y el siguiente mensaje partiría de ella.
     if (!answer) throw new ServiceUnavailableException("No he podido terminar la consulta. Inténtalo de nuevo.");
-    const reply = refused ? answer : [...preambles, answer].join("\n\n");
+    const joined = refused ? answer : [...preambles, answer].join("\n\n");
+    // Las respuestas que propone el entrenador van en una marca al final: se separan del texto. Con una tarjeta esperando
+    // respuesta (sus botones ya lo dicen) no se enseñan.
+    const split = splitReplies(joined);
+    const reply = split.text || joined;
+    const replies = proposalId ? [] : split.replies;
 
     await this.conversation.appendExchange(
       userId,
@@ -405,8 +416,9 @@ export class CoachService {
       actions,
       photo?.kind === "image" ? photo.key : undefined,
       photo?.kind === "pdf" ? photo.key : undefined,
+      replies,
     );
-    return { reply, proposalId, changed };
+    return { reply, proposalId, changed, replies };
   }
 
   /**
