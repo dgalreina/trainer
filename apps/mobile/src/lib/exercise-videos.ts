@@ -140,6 +140,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/jalon-al-pecho-agarre-inverso.webp'),
     ratio: 1,
   },
+  'jalon tras nuca': {
+    video: require('../../assets/exercise-videos/jalon-tras-nuca.mp4'),
+    poster: require('../../assets/exercise-videos/jalon-tras-nuca.webp'),
+    ratio: 1,
+  },
   'sentadilla hack': {
     video: require('../../assets/exercise-videos/sentadilla-hack.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-hack.webp'),

@@ -378,6 +378,20 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Tirar con impulso o balancearte hacia atrás.', 'Arquear la zona lumbar.', 'Bajar la barra más allá del pecho.'],
   },
+  // Tras la nuca pide más movilidad y carga más el hombro; las fuentes recomiendan por delante:
+  // https://livestrong.com/article/13769639-behind-the-neck-lat-pulldown,
+  // https://bodybuilding.com/fun/front-vs-rear-pull-downs-which-is-better.html y
+  // https://brookbushinstitute.com/articles/lat-pull-down (resumen del buscador).
+  'jalon tras nuca': {
+    purpose: ['Espalda (dorsal). Exige más al hombro que el jalón por delante, que es la opción más segura.'],
+    steps: [
+      'Sujeta los muslos bajo los rodillos y agarra la barra ancho, con las palmas al frente.',
+      'Inclina un poco la cabeza y baja los hombros antes de tirar.',
+      'Baja la barra despacio por detrás hasta la base del cuello, con peso ligero.',
+      'Sube despacio hasta estirar los brazos.',
+    ],
+    avoid: ['Hacerlo con dolor de hombro o poca movilidad.', 'Usar mucho peso o dar tirones.', 'Forzar el cuello hacia delante o golpearlo con la barra.'],
+  },
   // Brazos estirados, tronco quieto, rodillas algo dobladas, de arriba a la parte alta de los muslos con pausa:
   // https://www.puregym.com/exercises/back/lat-exercises/straight-arm-lat-pulldown/ (leída entera; no da ángulo de inclinación).
   // Tronco inclinado desde la cadera (unos 35-45°, admite hacerlo más erguido):
