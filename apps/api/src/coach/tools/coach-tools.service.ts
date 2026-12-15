@@ -38,6 +38,7 @@ import {
   dayLogInput,
   dietDesignSchema,
   logStepsInput,
+  fixSessionInput,
   logWeightInput,
   mealLogDesignSchema,
   dietTargetsInput,
@@ -126,7 +127,7 @@ export class CoachToolsService {
       if (name === "proposeTraining") return await this.proposeTraining(userId, input);
       if (name === "proposeDiet") return await this.proposeDiet(userId, input);
       if (name === "proposePlan") return await this.proposePlan(userId, input);
-      if (name === "proposeMealLog" || name === "getDayLog" || name === "logWeight" || name === "logSteps") {
+      if (name === "proposeMealLog" || name === "getDayLog" || name === "logWeight" || name === "logSteps" || name === "fixSession") {
         return await this.runLog(userId, name, input);
       }
       return { content: await this.runRead(userId, name, input) };
@@ -142,6 +143,10 @@ export class CoachToolsService {
       if (name === "logWeight") {
         const content = await this.log.logWeight(userId, logWeightInput.parse(input));
         return { content, changed: true, action: "saved" in content && content.saved ? `un peso de ${content.saved.kg} kg del ${content.saved.day}` : undefined };
+      }
+      if (name === "fixSession") {
+        const content = await this.log.fixSession(userId, fixSessionInput.parse(input));
+        return { content, changed: true, action: `la duración/hora del entreno del ${content.saved.day}` };
       }
       if (name === "logSteps") {
         const content = await this.log.logSteps(userId, logStepsInput.parse(input));
@@ -492,7 +497,9 @@ export class CoachToolsService {
     if (sessions.length === 0) return { message: `No hay entrenos registrados en los últimos ${days} días.` };
     return {
       sessions: sessions.map((s) => ({
+        sessionId: s.id,
         date: s.date.slice(0, 10),
+        startTime: localParts(new Date(s.date)).time,
         minutes: s.durationSeconds === undefined ? null : Math.round(s.durationSeconds / 60),
         exercises: s.entries.map((e) => ({
           name: names.get(e.exerciseId) ?? "Ejercicio",

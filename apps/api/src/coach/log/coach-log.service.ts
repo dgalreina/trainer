@@ -3,6 +3,7 @@ import { dietIdOn, foodMacros, mealLogDays, type MealLog, type MealLogChange, ty
 import { DietsService } from "../../diets/diets.service.js";
 import { FoodsService } from "../../foods/foods.service.js";
 import { MealLogsService } from "../../meal-logs/meal-logs.service.js";
+import { SessionsService } from "../../sessions/sessions.service.js";
 import { SettingsService } from "../../settings/settings.service.js";
 import { StepsService } from "../../steps/steps.service.js";
 import { WeightsService } from "../../weights/weights.service.js";
@@ -31,6 +32,7 @@ export class CoachLogService {
     private readonly settings: SettingsService,
     private readonly steps: StepsService,
     private readonly weights: WeightsService,
+    private readonly sessions: SessionsService,
   ) {}
 
   private async dayData(userId: string, day: string) {
@@ -112,6 +114,22 @@ export class CoachLogService {
       ok: true,
       saved: { day, kg: input.weightKg },
       ...(previous ? { previousWeighIn: { day: localParts(new Date(previous.date)).day, kg: previous.weightKg } } : {}),
+    };
+  }
+
+  async fixSession(userId: string, input: { sessionId: string; minutes?: number; startTime?: string }) {
+    if (input.minutes === undefined && !input.startTime) throw new LogError("Dime la duración o la hora de inicio nuevas.");
+    const before = await this.sessions.get(userId, input.sessionId).catch(() => null);
+    if (!before) throw new LogError("No encuentro ese entreno. Mira getRecentSessions.");
+    const day = localParts(new Date(before.date)).day;
+    await this.sessions.update(userId, input.sessionId, {
+      ...(input.minutes !== undefined && { durationSeconds: input.minutes * 60 }),
+      ...(input.startTime && { date: momentOf(day, input.startTime, input.startTime).toISOString() }),
+    });
+    return {
+      ok: true,
+      saved: { day, ...(input.minutes !== undefined && { minutes: input.minutes }), ...(input.startTime && { startTime: input.startTime }) },
+      was: { minutes: before.durationSeconds === undefined ? null : Math.round(before.durationSeconds / 60), startTime: localParts(new Date(before.date)).time },
     };
   }
 

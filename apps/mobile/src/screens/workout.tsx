@@ -10,6 +10,7 @@ import { ExerciseThumb } from '@/components/exercise-thumb';
 import { Button, Chip, ErrorText, LinkButton, NumberInput } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
 import { Screen } from '@/components/screen';
+import { Sheet } from '@/components/sheet';
 import { ThemedText } from '@/components/themed-text';
 import { COACH_COLUMN } from '@/components/coach/coach-layout';
 import { Spacing } from '@/constants/theme';
@@ -109,6 +110,9 @@ export function WorkoutScreen() {
   const [lastByExercise, setLast] = useState<Map<string, PerformedSet[]>>(new Map());
   const [lastInRoutine, setLastInRoutine] = useState<Map<string, PerformedSet[]>>(new Map());
   const [saving, setSaving] = useState(false);
+  // Si al finalizar han pasado más de 2 h, se pregunta cuánto se ha entrenado de verdad (por si se olvidó finalizar).
+  const [longAsk, setLongAsk] = useState(false);
+  const [longMinutes, setLongMinutes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState<WorkoutSummary | null>(null);
   // Ejercicios con el campo de nota abierto (por posición).
@@ -313,9 +317,15 @@ export function WorkoutScreen() {
     }));
   }
 
-  async function finish() {
+  async function finish(realMinutes?: number) {
     if (!draft) return;
     setError(null);
+    if (realMinutes === undefined && draft.startedAt !== null && Date.now() - draft.startedAt > LONG_WORKOUT_MS) {
+      setLongMinutes('');
+      setLongAsk(true);
+      return;
+    }
+    setLongAsk(false);
     // Marcar las series es opcional: si no se marca ninguna, se acaba igual y cuentan todas (con las repeticiones que tengan).
     const result = toSessionPayload(draft, Date.now(), true);
     if (!result) {
@@ -323,6 +333,10 @@ export function WorkoutScreen() {
     }
 
     // (Un toque sin querer no cierra el entreno: el botón hay que mantenerlo pulsado.)
+    if (realMinutes !== undefined) {
+      result.payload.durationSeconds = realMinutes * 60;
+      result.summary.durationSeconds = realMinutes * 60;
+    }
     setSaving(true);
     try {
       const saved = await api.post<WorkoutSession>('/sessions', result.payload);
@@ -713,9 +727,34 @@ export function WorkoutScreen() {
             title={`Finalizar · ${formatClock((now - draft.startedAt) / 1000)}`}
             caption="Mantén pulsado"
             hint="Mantén pulsado para finalizar"
-            onConfirm={finish}
+            onConfirm={() => finish()}
             loading={saving}
           />
+          {draft.startedAt !== null ? (
+            // Sin cerrar tocando fuera: al soltar el dedo tras mantener pulsado, el «clic» cae sobre el fondo y la cerraría al instante.
+            <Sheet visible={longAsk} onClose={() => undefined}>
+              <ThemedText type="smallBold">
+                Han pasado {formatLong((now - draft.startedAt) / 1000)} desde que pulsaste Comenzar
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                ¿Es lo que has entrenado o ha sido menos? Si se te olvidó finalizar, di cuánto fue de verdad (de eso salen las calorías).
+              </ThemedText>
+              <View style={styles.longRow}>
+                <View style={{ flex: 1 }}>
+                  <NumberInput field accessibilityLabel="Minutos entrenados" placeholder="minutos" value={longMinutes} onChangeText={setLongMinutes} />
+                </View>
+                <View style={{ width: 120 }}>
+                  <Button
+                    title="Guardar"
+                    disabled={!(Number(longMinutes.replace(',', '.')) >= 1 && Number(longMinutes.replace(',', '.')) <= 600)}
+                    onPress={() => finish(Math.round(Number(longMinutes.replace(',', '.'))))}
+                  />
+                </View>
+              </View>
+              <LinkButton title={`Fue así: ${formatLong((now - draft.startedAt) / 1000)}`} onPress={() => finish(Math.min(1440, Math.round((now - draft.startedAt!) / 60_000)))} />
+            <LinkButton title="Volver al entreno" onPress={() => setLongAsk(false)} />
+            </Sheet>
+          ) : null}
         </View>
       ) : (
         <ErrorText message={error} />
@@ -738,7 +777,15 @@ function numberDelta(current: string, previous: number | undefined): number | nu
 
 const formatDelta = (diff: number) => `${diff > 0 ? '+' : '−'}${Math.abs(diff).toLocaleString('es-ES')}`;
 
+/** Más de 2 h desde «Comenzar» hasta «Finalizar»: se pregunta si es correcto. */
+const LONG_WORKOUT_MS = 120 * 60_000;
+const formatLong = (seconds: number) => {
+  const m = Math.round(seconds / 60);
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+};
+
 const styles = StyleSheet.create({
+  longRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   exercise: { gap: Spacing.two + 2 },
   chain: { borderLeftWidth: 4, paddingLeft: Spacing.two, borderRadius: 4, gap: Spacing.one },
   chainItem: { gap: 0 },

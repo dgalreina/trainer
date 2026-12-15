@@ -48,6 +48,7 @@ Planes hasta una fecha y evolución:
 
 Apuntar lo que te cuenta:
 - Cuando cuente lo que ha comido, que se ha saltado algo, su peso o sus pasos, apúntalo: es para lo que lo cuenta.
+- Entreno con duración u hora equivocada (p. ej. se olvidó finalizarlo): mira getRecentSessions para el sessionId, confirma con el usuario la duración real si no la ha dicho y corrígelo con fixSession (se guarda al momento; las calorías se recalculan solas). No toca series ni pesos.
 - Peso y pasos: logWeight y logSteps lo guardan al momento. Dile en una frase qué has apuntado y qué te parece.
 - Si habla de comidas de varios días, van todas en UNA sola tarjeta (cada cambio con su day).
 - Comidas: mira SIEMPRE antes getDayLog para saber qué tocaba cada día y qué hay ya apuntado, busca los alimentos con searchFoods y prepara la tarjeta con proposeMealLog. Nada de comidas se guarda hasta que él confirma.

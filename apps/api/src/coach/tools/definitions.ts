@@ -257,6 +257,23 @@ export const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "fixSession",
+    description:
+      "Corrige la duración y/o la hora de inicio de un entreno ya hecho (p. ej. se olvidó finalizarlo y salió de 20 h). Se guarda al " +
+      "momento y la app recalcula solo las calorías. Usa antes getRecentSessions para sacar el sessionId. No cambia series ni pesos. " +
+      "Si dudas de la cifra, pregunta antes.",
+    input_schema: {
+      type: "object",
+      properties: {
+        sessionId: { type: "string", description: "sessionId de getRecentSessions" },
+        minutes: { type: "integer", minimum: 1, maximum: 600, description: "Duración real, en minutos" },
+        startTime: { type: "string", description: "HH:MM de inicio, en el mismo día del entreno" },
+      },
+      required: ["sessionId"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "logSteps",
     description:
       "Apunta en el calendario los pasos que el usuario te dice. Se guardan al momento. Hay uno por día (acumulados): si " +
@@ -433,6 +450,11 @@ const dayInput = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 const timeInput = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional();
 export const dayLogInput = z.object({ day: dayInput });
 export const logWeightInput = z.object({ weightKg: z.number().min(20).max(400), day: dayInput, time: timeInput, replaceId: z.string().optional() });
+export const fixSessionInput = z.object({
+  sessionId: z.string(),
+  minutes: z.number().int().min(1).max(600).optional(),
+  startTime: timeInput.optional(),
+});
 export const logStepsInput = z.object({ steps: z.number().int().min(1).max(100000), day: dayInput, time: timeInput });
 
 export const trainingSetupInput = z.object({
