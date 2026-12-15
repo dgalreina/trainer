@@ -173,6 +173,25 @@ export function TodayScreen() {
       params: { id: trainingId },
     });
 
+  // Con todas las rutinas hechas, el botón va arriba (es lo que toca); si no, abajo.
+  const newWeekBlock = (
+    <View style={styles.newWeek}>
+      {allDone ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.newWeekText}>
+          Ya has hecho todas las rutinas. ¿Quieres empezar una nueva semana?
+        </ThemedText>
+      ) : null}
+      {/* Sin ventana: se mantiene pulsado y una barra se llena. Quita los tics de las rutinas; no se borra ningún entreno. */}
+      <HoldButton
+        title="Nueva semana"
+        hint="Mantén pulsado para empezar"
+        tone={allDone ? 'primary' : 'quiet'}
+        disabled={done.size === 0}
+        onConfirm={() => void resetRoutines().then(() => setDone(new Set()), () => {})}
+      />
+    </View>
+  );
+
   return (
     <Screen
       title="¿Qué vas a entrenar hoy?"
@@ -239,6 +258,7 @@ export function TodayScreen() {
             </Card>
           ) : (
             <>
+              {allDone ? newWeekBlock : null}
               {/* Arriba, las rutinas libres (sin «Día N»: no hay un orden fijo); abajo, las ya hechas esta semana, más tenues, y
                   numeradas «Día 1, 2, 3…» en el orden en que se entrenaron (sale de los entrenos guardados, como el calendario). */}
               {(() => {
@@ -296,22 +316,7 @@ export function TodayScreen() {
                   </>
                 );
               })()}
-              {/* Los tics solo se quitan aquí, cuando el usuario decide. Sin tics no procede: el botón sale apagado. */}
-              <View style={styles.newWeek}>
-                {allDone ? (
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.newWeekText}>
-                    Ya has hecho todas las rutinas. ¿Quieres empezar una nueva semana?
-                  </ThemedText>
-                ) : null}
-                {/* Sin ventana: se mantiene pulsado y una barra se llena. Quita los tics de las rutinas; no se borra ningún entreno. */}
-                <HoldButton
-                  title="Nueva semana"
-                  hint="Mantén pulsado para empezar"
-                  tone={allDone ? 'primary' : 'quiet'}
-                  disabled={done.size === 0}
-                  onConfirm={() => void resetRoutines().then(() => setDone(new Set()), () => {})}
-                />
-              </View>
+              {!allDone ? newWeekBlock : null}
             </>
           )}
         </>
