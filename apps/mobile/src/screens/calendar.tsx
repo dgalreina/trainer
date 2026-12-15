@@ -1,9 +1,9 @@
-import { calculateTargets, dayEnergy, loggedMacros, routineTitle, workoutExtraKcal } from '@trainer/shared';
+import { calculateTargets, dayEnergy, loggedMacros, planDaysBetween, planMarks, routineTitle, workoutExtraKcal } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { DayList, type DayListHandle, type DayModel, type DragPreview } from '@/components/day-timeline';
+import { DayList, type DayListHandle, type DayMark, type DayModel, type DragPreview } from '@/components/day-timeline';
 import { Button, ErrorText, LinkButton } from '@/components/form';
 import { MealEditor, type MealDraft, type MealForm } from '@/components/meal-editor';
 import { MealLogSection } from '@/components/meal-log-section';
@@ -20,6 +20,9 @@ import { confirmAction } from '@/lib/confirm';
 import { addDays, formatTime, isoOf, mondayOf, startOfDay, todayISO } from '@/lib/dates';
 import { useEnergyInput } from '@/lib/energy-input';
 import { useMe } from '@/lib/me';
+import { useCoachPlan } from '@/lib/coach-plan';
+import { requestMeSection } from '@/lib/me-section';
+import { usePlanStudyPhotos } from '@/lib/study-photos';
 import { useSettings } from '@/lib/settings';
 import { useTrainings } from '@/lib/trainings';
 import { useWeekEvents, type DayEvent } from '@/lib/week-events';
@@ -74,6 +77,13 @@ export function CalendarScreen() {
   const list = useRef<DayListHandle>(null);
   const { profile, latestWeight } = useMe();
   const { settings, dietOn, activeTraining } = useSettings();
+  const { plan } = useCoachPlan();
+  const studyPhotos = usePlanStudyPhotos();
+  // Del control al Estudio (Yo > Estudio).
+  const openStudy = useCallback(() => {
+    requestMeSection('estudio');
+    router.navigate('/yo');
+  }, [router]);
   const { trainings } = useTrainings();
   const today = todayISO();
   // El día que se está mostrando (el del centro de la pantalla): la tarjeta de abajo habla de él y de él
@@ -132,13 +142,27 @@ export function CalendarScreen() {
     (day: string, preview?: DragPreview): DayModel & { planned: DayEvent[]; logs: ReturnType<typeof mealsOf> } => {
       // Marcas discretas al principio del día: cuándo empieza una dieta (rige sin fin desde que se activa) o un
       // entrenamiento. Solo se guarda el día, no la hora, así que van al principio.
-      const marks: string[] = [];
+      const marks: DayMark[] = [];
       if (settings.dietSchedule.some((e) => e.from === day && e.dietId)) {
         const diet = dietOn(day);
-        if (diet) marks.push(`Comienza la dieta «${diet.name}»`);
+        if (diet) marks.push({ label: `Comienza la dieta «${diet.name}»` });
       }
       for (const training of trainings) {
-        if (training.startDate === day) marks.push(`Comienza el entrenamiento «${training.name}»`);
+        if (training.startDate === day) marks.push({ label: `Comienza el entrenamiento «${training.name}»` });
+      }
+      // Los días señalados del plan hasta una fecha (inicio, cambio de fase, control de fotos y fin).
+      if (plan) {
+        for (const m of planMarks(plan)) {
+          if (m.day !== day) continue;
+          if (m.kind !== 'control') {
+            marks.push({ label: m.label });
+            continue;
+          }
+          // El control: si ya hay fotos de esos días (±3), «Control» con las fotos muy pequeñas; si no, la invitación a subirlas.
+          // Tocarlo lleva al Estudio.
+          const near = studyPhotos.filter((p) => Math.abs(planDaysBetween(p.day, day)) <= 3);
+          marks.push({ label: near.length > 0 ? 'Control' : m.label, photos: near, onPress: openStudy });
+        }
       }
       // Fuera de lo cargado no se sabe qué hay: ni se dice que esté vacío ni se suma la dieta (podría haber
       // comidas editadas o quitadas ese día).
@@ -169,7 +193,7 @@ export function CalendarScreen() {
       const energy = chainedEnergy(day, counted);
       return { events, planned, logs: mealsOf(day), energy, scale, marks, loaded: true };
     },
-    [eventsOf, plannedOf, mealsOf, isLoaded, chainedEnergy, scale, weightKg, settings.dietSchedule, dietOn, trainings],
+    [eventsOf, plannedOf, mealsOf, isLoaded, chainedEnergy, scale, weightKg, settings.dietSchedule, dietOn, trainings, plan, studyPhotos, openStudy],
   );
   const visible = useMemo(() => modelOf(visibleDay), [modelOf, visibleDay]);
 

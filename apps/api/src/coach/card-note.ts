@@ -8,7 +8,7 @@ const STATE: Record<ProposalStatus, string> = {
 
 function cardLine(proposal: CoachProposal): string {
   const state = STATE[proposal.status];
-  if (proposal.kind !== "meals") return `Tarjeta de ${proposal.kind === "diet" ? "dieta" : "entrenamiento"} (${state}).`;
+  if (proposal.kind !== "meals") return `Tarjeta de ${proposal.kind === "diet" ? "dieta" : proposal.kind === "plan" ? "plan hasta una fecha" : "entrenamiento"} (${state}).`;
   const changes = proposal.meals.changes
     // Con la acción, la hora y los ids: si rehace la tarjeta, que no cambie ni pierda nada de la anterior.
     .map((c) => {

@@ -1,7 +1,8 @@
 import { CognitoIdentityProviderClient, ListUsersInGroupCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import { doneRoutineIds, type WorkoutSession } from "@trainer/shared";
+import { PLAN_PHASE_LABELS, doneRoutineIds, planProgress, splitReplies, type CoachPlan, type PlanMark, type WorkoutSession } from "@trainer/shared";
+import { CoachPlanService } from "../plan/coach-plan.service.js";
 import type { Model } from "mongoose";
 import { AccountService } from "../../account/account.service.js";
 import { ExercisesService } from "../../exercises/exercises.service.js";
@@ -17,7 +18,7 @@ import { CoachUsageService } from "../coach-usage.service.js";
 import { CoachService } from "../coach.service.js";
 import { localDate, localParts } from "../local-time.js";
 import { SYSTEM_PROMPT, cardPrompt } from "../prompts/index.js";
-import { NUDGE_PROMPT } from "../prompts/nudge.js";
+import { NUDGE_PROMPT, PLAN_NUDGE_PROMPT } from "../prompts/nudge.js";
 
 /** Cada cuánto mira el servidor si a alguien le toca el mensaje (una consulta con índice). */
 const TICK_MS = 15 * 60 * 1000;
@@ -35,6 +36,8 @@ const MIN_SESSIONS = 3;
 const LOOKBACK_DAYS = 56;
 const ADMIN_CACHE_MS = 30 * 60 * 1000;
 const MAX_CHARS = 180;
+/** Los avisos del plan (control, cambio de fase, meta) salen a partir de esta hora. */
+const PLAN_NUDGE_FROM = "09:30";
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const median = (values: number[]) => {
@@ -78,6 +81,7 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
     private readonly usage: CoachUsageService,
     private readonly coach: CoachService,
     private readonly accounts: AccountService,
+    private readonly planService: CoachPlanService,
   ) {}
 
   onModuleInit(): void {
@@ -118,6 +122,7 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
         this.plannedDay = now.day;
       }
       if (now.time < EARLIEST || now.time > LATEST) return;
+      await this.planChecks(now);
       // Cada vuelta es UNA consulta con índice: quién tiene su hora en los últimos 30 minutos. Casi siempre, nadie.
       const due = await this.settings.nudgesDue(new Date(Date.now() - WINDOW_MINUTES * 60_000), new Date(), now.day);
       for (const userId of due) {
@@ -133,6 +138,80 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
     } finally {
       this.running = false;
     }
+  }
+
+  /** Días señalados del plan hasta una fecha: control de fotos, cambio de fase o fin. Una consulta con índice por vuelta. */
+  private async planChecks(now: { day: string; time: string }): Promise<void> {
+    if (now.time < PLAN_NUDGE_FROM) return;
+    for (const due of await this.planService.dueOn(now.day)) {
+      try {
+        await this.sendPlan(due.userId, due.plan, due.mark, now.day);
+      } catch (error) {
+        this.logger.warn(`Aviso del plan no enviado: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
+
+  private async sendPlan(userId: string, plan: CoachPlan, mark: PlanMark, day: string): Promise<void> {
+    // Solo a quien tiene avisos del móvil, el ajuste encendido y plan con IA; nunca a cuentas en borrado o suspendidas.
+    if (!(await this.subscriptions.exists({ userId }))) return;
+    if ((await this.accounts.pendingDeleteAt(userId)) || (await this.accounts.isSuspended(userId))) return;
+    const settings = await this.settings.get(userId);
+    if (!settings.coachNudges) return;
+    const isAdmin = (await this.adminIds()).has(userId);
+    if (!isAdmin && (await this.settings.aiPlan(userId)) === "gratis") return;
+    try {
+      await this.coach.assertQuota({ userId, isAdmin });
+    } catch {
+      return;
+    }
+    // Se reserva antes de llamar a la IA: dos servidores a la vez no mandan dos avisos.
+    if (!(await this.planService.claimNudge(userId, day))) return;
+
+    const progress = planProgress(plan, day);
+    const what =
+      mark.kind === "control"
+        ? `Hoy es día de CONTROL del plan (cada ${plan.checkEveryWeeks} semanas), en la fase «${progress.phase.name}» (${PLAN_PHASE_LABELS[progress.phase.kind].toLowerCase()}), semana ${progress.phase.week} de ${progress.phase.totalWeeks}.`
+        : mark.kind === "fase"
+          ? `Hoy EMPIEZA la fase «${mark.phase}».`
+          : "Hoy es el ÚLTIMO día del plan.";
+    const raw = await this.writeFree(userId, PLAN_NUDGE_PROMPT, `${what} Objetivo: «${plan.goal}». Quedan ${progress.daysLeft} días.`);
+    if (!raw) return;
+    const { text, replies } = splitReplies(raw);
+    if (!text) return;
+    await this.conversation.appendCoachMessage(userId, text, replies);
+    await this.push.notify(userId, { title: "Tu entrenador", body: text, path: "/?coach=1", tag: "coach-plan" }, 0);
+  }
+
+  /** Una llamada corta a Haiku con un prompt de tarea y un texto de datos. */
+  private async writeFree(userId: string, task: string, info: string): Promise<string | null> {
+    const card = await this.context.buildCard(userId);
+    const response = await anthropic().messages.create({
+      model: CHAT_MODEL,
+      max_tokens: 300,
+      ...reasoningFor(CHAT_MODEL),
+      system: [
+        { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
+        { type: "text", text: cardPrompt(card) },
+        { type: "text", text: task },
+      ],
+      messages: [{ role: "user", content: info }],
+    });
+    await this.usage.record(
+      userId,
+      CHAT_MODEL,
+      {
+        inputTokens: response.usage.input_tokens,
+        outputTokens: response.usage.output_tokens,
+        cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
+        cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
+      },
+      response.stop_reason,
+    );
+    const block = response.content.find((b) => b.type === "text");
+    if (!block || block.type !== "text" || response.stop_reason === "refusal") return null;
+    const text = block.text.trim();
+    return text || null;
   }
 
   /** Para cada persona con avisos activados, apunta la hora de hoy a la que le tocaría el mensaje (o ninguna). */

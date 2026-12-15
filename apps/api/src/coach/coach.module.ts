@@ -35,6 +35,9 @@ import { PhotosModule } from "../photos/photos.module.js";
 import { PushModule } from "../push/push.module.js";
 import { PushSubscriptionDoc, PushSubscriptionSchema } from "../push/push-subscription.schema.js";
 import { CoachLogService } from "./log/coach-log.service.js";
+import { CoachPlanDoc, CoachPlanSchema } from "./plan/coach-plan.schema.js";
+import { CoachPlanService } from "./plan/coach-plan.service.js";
+import { StudyComparisonDoc, StudyComparisonSchema, StudyConsentDoc, StudyConsentSchema, StudyPhotoDoc, StudyPhotoSchema } from "../study/study.schema.js";
 import { CreditAlertService } from "./credit-alert.service.js";
 import { CoachController } from "./coach.controller.js";
 import { CoachService } from "./coach.service.js";
@@ -51,6 +54,10 @@ import { CoachService } from "./coach.service.js";
       { name: CoachReviewDoc.name, schema: CoachReviewSchema },
       { name: VoiceUsageDoc.name, schema: VoiceUsageSchema },
       { name: PushSubscriptionDoc.name, schema: PushSubscriptionSchema },
+      { name: CoachPlanDoc.name, schema: CoachPlanSchema },
+      { name: StudyComparisonDoc.name, schema: StudyComparisonSchema },
+      { name: StudyPhotoDoc.name, schema: StudyPhotoSchema },
+      { name: StudyConsentDoc.name, schema: StudyConsentSchema },
     ]),
     DietsModule,
     PhotosModule,
@@ -74,6 +81,7 @@ import { CoachService } from "./coach.service.js";
     CoachJobsService,
     CoachLogService,
     CoachNudgeService,
+    CoachPlanService,
     CoachModelPolicy,
     CoachProposalsService,
     CoachReviewService,
@@ -85,6 +93,6 @@ import { CoachService } from "./coach.service.js";
     VoiceService,
   ],
   // Sin dependencia de HTTP.
-  exports: [CoachService, CoachUsageService, VoiceService],
+  exports: [CoachService, CoachUsageService, VoiceService, CoachPlanService],
 })
 export class CoachModule {}

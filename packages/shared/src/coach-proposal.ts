@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_MEAL_GRAMS, mealTimeSchema } from "./diet";
+import type { CoachPlan } from "./coach-plan";
 import { GOALS } from "./profile";
 import { createRoutineSchema, MAX_REST_SECONDS, routineSlotSchema } from "./routine";
 import { MAX_TRAINING_WEEKS } from "./training";
@@ -215,7 +216,15 @@ export interface MealsProposal {
   meals: MealLogPayload;
 }
 
-export type CoachProposal = TrainingProposal | DietProposal | MealsProposal;
+/** El plan hasta una fecha que el entrenador propone; no existe hasta que el usuario lo acepta. */
+export interface PlanProposal {
+  kind: "plan";
+  id: string;
+  status: ProposalStatus;
+  plan: CoachPlan;
+}
+
+export type CoachProposal = TrainingProposal | DietProposal | MealsProposal | PlanProposal;
 
 /** Lo que manda la app al aceptar una propuesta: desde cuándo empieza y si pasa a ser el entrenamiento actual. */
 export const acceptProposalSchema = z.object({

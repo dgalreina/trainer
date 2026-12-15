@@ -8,6 +8,8 @@ import {
   type DietProposal,
   type MealLogDesign,
   type MealsProposal,
+  type PlanDesign,
+  type PlanProposal,
   type Limitation,
   type Training,
   type TrainingDesign,
@@ -17,6 +19,8 @@ import {
   availableEquipment,
   canDoWith,
   foodMacros,
+  planFromDesign,
+  planProblem,
   replacesMealCard,
   searchExercises,
   searchFoods,
@@ -36,6 +40,8 @@ import { CoachProposalDoc, type CoachProposalDocument } from "./coach-proposal.s
 import { NutritionTargetsService } from "../nutrition-targets.service.js";
 import { DietTranslator } from "./diet-translator.js";
 import { TrainingTranslator } from "./training-translator.js";
+import { CoachPlanService } from "../plan/coach-plan.service.js";
+import { localParts } from "../local-time.js";
 
 /** Cuántos ejemplos de cada sugerencia se guardan (los más recientes). */
 const MAX_EXAMPLES = 5;
@@ -58,7 +64,9 @@ export interface FoodSubstitution {
 export class ProposalError extends Error {}
 
 const toView = (doc: CoachProposalDocument): CoachProposal =>
-  doc.kind === "meals"
+  doc.kind === "plan"
+    ? { kind: "plan", id: doc.id, status: doc.status, plan: doc.plan! }
+    : doc.kind === "meals"
     ? { kind: "meals", id: doc.id, status: doc.status, meals: doc.meals! }
     : doc.kind === "diet"
     ? {
@@ -98,7 +106,20 @@ export class CoachProposalsService {
     private readonly targets: NutritionTargetsService,
     private readonly profile: ProfileService,
     private readonly log: CoachLogService,
+    private readonly plans: CoachPlanService,
   ) {}
+
+  /** La tarjeta del plan hasta una fecha. Las fechas las valida el código; si no valen, el motivo vuelve al entrenador. Sustituye a otra pendiente. */
+  async createPlan(userId: string, design: PlanDesign): Promise<PlanProposal> {
+    // Al cambiar un plan que ya empezó, la primera fase conserva su día de inicio (los controles cuentan desde él).
+    const today = localParts(new Date()).day;
+    const current = await this.plans.get(userId);
+    const problem = planProblem(design, today, current && current.phases[0].startDate < today ? current.phases[0].startDate : today);
+    if (problem) throw new ProposalError(problem);
+    await this.model.updateMany({ userId, kind: "plan", status: "pending" }, { $set: { status: "rejected" } });
+    const doc = await this.model.create({ userId, kind: "plan", status: "pending", plan: planFromDesign(design) });
+    return toView(doc) as PlanProposal;
+  }
 
   /** La tarjeta con lo comido que se va a apuntar. Sustituye a las pendientes cuyos días cubre enteros. */
   async createMealLog(userId: string, design: MealLogDesign): Promise<MealsProposal> {
@@ -323,10 +344,21 @@ export class CoachProposalsService {
   }
 
   /** El usuario acepta: se crea de verdad el entrenamiento o la dieta (y, si quiere, pasa a ser el actual). */
-  async accept(userId: string, id: string, dto: AcceptProposal): Promise<Training | Diet | MealsProposal> {
+  async accept(userId: string, id: string, dto: AcceptProposal): Promise<Training | Diet | MealsProposal | PlanProposal> {
     const doc = await this.claim(userId, id, "accepted");
+    if (doc.kind === "plan") return this.acceptPlan(userId, doc);
     if (doc.kind === "meals") return this.acceptMeals(userId, doc);
     return doc.kind === "diet" ? this.acceptDiet(userId, doc, dto) : this.acceptTraining(userId, doc, dto);
+  }
+
+  private async acceptPlan(userId: string, doc: CoachProposalDocument): Promise<PlanProposal> {
+    try {
+      await this.plans.save(userId, doc.plan!);
+    } catch (error) {
+      await this.model.updateOne({ _id: doc.id, userId }, { $set: { status: "pending" } });
+      throw error;
+    }
+    return toView(doc) as PlanProposal;
   }
 
   private async acceptMeals(userId: string, doc: CoachProposalDocument): Promise<MealsProposal> {

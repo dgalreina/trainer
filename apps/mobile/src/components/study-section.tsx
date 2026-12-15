@@ -20,6 +20,7 @@ import { HOLD_CRITICAL_MS, HOLD_LIGHT_MS, HoldButton } from '@/components/hold-b
 import { Sheet } from '@/components/sheet';
 import { StudyCompare } from '@/components/study-compare';
 import { FramedPhoto, FrameEditor } from '@/components/study-frame';
+import { notifyStudyChanged } from '@/lib/study-events';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -110,6 +111,7 @@ export function StudySection() {
     setError(null);
     try {
       setData(await request);
+      notifyStudyChanged();
       return true;
     } catch (e) {
       setError(messageOf(e));

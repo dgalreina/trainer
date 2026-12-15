@@ -321,7 +321,7 @@ export class CoachService {
     let refused = false;
     let usedTools = false;
     let proposalId: string | null = null;
-    let proposalKind: "training" | "diet" | "meals" = "training";
+    let proposalKind: "training" | "diet" | "meals" | "plan" = "training";
     let changed = false;
     // El modelo depende del tramo de uso del mes: con margen (A) el chat va con Sonnet; al pasar el 80 % (B) con Haiku y solo
     // los diseños con Sonnet; pasado el 90 % (C), todo con Haiku. Cambia entre mensajes, nunca a mitad de uno.
@@ -362,7 +362,7 @@ export class CoachService {
           if (block.type !== "tool_use") continue;
           progress.setActivity(activityFor(block.name));
           let content: unknown;
-          if ((block.name === "proposeTraining" || block.name === "proposeDiet" || block.name === "proposeMealLog") && proposalId) {
+          if ((block.name === "proposeTraining" || block.name === "proposeDiet" || block.name === "proposeMealLog" || block.name === "proposePlan") && proposalId) {
             // Solo una propuesta por mensaje: la segunda no se prepara.
             content = {
               error:
@@ -390,7 +390,9 @@ export class CoachService {
 
     if (!answer && proposalId) {
       answer =
-        proposalKind === "meals"
+        proposalKind === "plan"
+          ? "Te he preparado el plan. Revísalo en la tarjeta de abajo."
+          : proposalKind === "meals"
           ? "Te he preparado lo que voy a apuntar. Revísalo en la tarjeta de abajo."
           : proposalKind === "diet"
           ? "Te he preparado la dieta. Debajo tienes la tarjeta para guardarla o pedirme cambios."

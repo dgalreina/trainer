@@ -17,6 +17,7 @@ export * from "./weight-trend";
 export * from "./coach";
 export * from "./admin";
 export * from "./exercise-search";
+export * from "./coach-plan";
 export * from "./coach-proposal";
 export * from "./coach-review";
 export * from "./session-stats";

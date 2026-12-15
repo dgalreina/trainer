@@ -14,6 +14,8 @@ import {
   type CoachWelcomeStarted,
   type Diet,
   type MealsProposal,
+  type PlanProposal,
+  type CoachPlan,
   type Training,
   type StartReview,
   type UpdateSuggestion,
@@ -29,6 +31,7 @@ import { CoachService } from "./coach.service.js";
 import { CoachProposalsService } from "./proposals/coach-proposals.service.js";
 import { CoachReviewService } from "./review/coach-review.service.js";
 import { VoiceService } from "./voice/voice.service.js";
+import { CoachPlanService } from "./plan/coach-plan.service.js";
 
 @Controller("coach")
 export class CoachController {
@@ -37,6 +40,7 @@ export class CoachController {
     private readonly proposals: CoachProposalsService,
     private readonly reviews: CoachReviewService,
     private readonly voice: VoiceService,
+    private readonly plans: CoachPlanService,
   ) {}
 
   /** Empieza a contestar un mensaje (en segundo plano) y devuelve el `jobId` por el que preguntar. */
@@ -110,7 +114,7 @@ export class CoachController {
     @CurrentUser() user: AuthUser,
     @Param("id") id: string,
     @Body(new ZodPipe(acceptProposalSchema)) body: AcceptProposal,
-  ): Promise<Training | Diet | MealsProposal> {
+  ): Promise<Training | Diet | MealsProposal | PlanProposal> {
     return this.proposals.accept(user.userId, id, body);
   }
 
@@ -126,6 +130,19 @@ export class CoachController {
   @HttpCode(200)
   speech(@CurrentUser() user: AuthUser, @Body(new ZodPipe(speechRequestSchema)) body: SpeechRequest): Promise<SpeechResponse> {
     return this.voice.speak(user, body.text);
+  }
+
+  /** El plan hasta una fecha del usuario (o null). */
+  @Get("plan")
+  async plan(@CurrentUser() user: AuthUser): Promise<{ plan: CoachPlan | null }> {
+    return { plan: await this.plans.get(user.userId) };
+  }
+
+  /** Quita el plan. */
+  @Delete("plan")
+  @HttpCode(204)
+  async removePlan(@CurrentUser() user: AuthUser): Promise<void> {
+    await this.plans.remove(user.userId);
   }
 
   @Get("usage")

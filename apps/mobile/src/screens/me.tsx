@@ -1,19 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
 import { AccountSection } from '@/components/account-section';
 import { AdminSection } from '@/components/admin-section';
 import { MetricsSection } from '@/components/metrics-section';
+import { PlanSection } from '@/components/plan-section';
 import { ProfileForm } from '@/components/profile-form';
 import { Screen } from '@/components/screen';
 import { SectionTabs } from '@/components/section-tabs';
 import { StudySection } from '@/components/study-section';
+import { Spacing } from '@/constants/theme';
 import { useCoach } from '@/lib/coach';
+import { clearMeSectionRequest, useRequestedMeSection } from '@/lib/me-section';
 
 type Section = 'datos' | 'metricas' | 'estudio' | 'cuenta' | 'admin';
 
 /** «Yo»: la ficha, las métricas (peso y ejercicios), el estudio y la cuenta. */
 export function MeScreen() {
   const [section, setSection] = useState<Section>('datos');
+  // Otra pantalla (el calendario) puede pedir abrir una sección, por ejemplo el Estudio.
+  const requested = useRequestedMeSection();
+  useEffect(() => {
+    if (requested === 'estudio') {
+      setSection('estudio');
+      clearMeSectionRequest();
+    }
+  }, [requested]);
   // El botón «Admin» solo existe para los administradores (el servidor lo comprueba además en cada petición).
   const { usage } = useCoach();
   const isAdmin = usage?.isAdmin === true;
@@ -36,7 +48,10 @@ export function MeScreen() {
         />
       }>
       {section === 'datos' ? (
-        <ProfileForm />
+        <View style={{ gap: Spacing.four }}>
+          <PlanSection />
+          <ProfileForm />
+        </View>
       ) : section === 'metricas' ? (
         <MetricsSection />
       ) : section === 'estudio' ? (

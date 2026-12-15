@@ -1,5 +1,7 @@
 
-import { hideRepliesMark } from "@trainer/shared";/**
+import { hideRepliesMark } from "@trainer/shared";
+
+/**
  * Lo que lleva escrito el entrenador mientras contesta (y qué está haciendo), para que la app lo vaya enseñando. El
  * texto llega de Claude en trozos muy pequeños: aquí se junta y se guarda como mucho cada `everyMs`, y nunca hay dos
  * escrituras a la vez (si la base de datos va lenta, se guarda lo último, sin acumular una cola).

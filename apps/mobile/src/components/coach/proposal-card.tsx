@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { DietProposalCard } from '@/components/coach/diet-proposal-card';
 import { MealLogCard } from '@/components/coach/meal-log-card';
+import { PlanProposalCard } from '@/components/coach/plan-proposal-card';
 import { ActionButton } from '@/components/coach/proposal-button';
 import { SupersetMark } from '@/components/superset-mark';
 import { ThemedText } from '@/components/themed-text';
@@ -223,6 +224,9 @@ export function ProposalCard({
   proposal: CoachProposal;
   onRequestChanges: () => void;
 }) {
+  if (proposal.kind === 'plan') {
+    return <PlanProposalCard messageId={messageId} proposal={proposal} onRequestChanges={onRequestChanges} />;
+  }
   if (proposal.kind === 'meals') {
     return <MealLogCard messageId={messageId} proposal={proposal} onRequestChanges={onRequestChanges} />;
   }

@@ -7,12 +7,18 @@ import {
   dietIdOn,
   dietMacros,
   mondayOfIso,
+  planProgress,
+  STUDY_ZONE_LABELS,
   searchExercises,
   searchFoods,
   sumMacros,
   trainingProgress,
 } from "@trainer/shared";
+import { InjectModel } from "@nestjs/mongoose";
+import type { Model } from "mongoose";
 import type { z } from "zod";
+import { StudyComparisonDoc, StudyConsentDoc, StudyPhotoDoc } from "../../study/study.schema.js";
+import { CoachPlanService } from "../plan/coach-plan.service.js";
 import { DietsService } from "../../diets/diets.service.js";
 import { ExercisesService } from "../../exercises/exercises.service.js";
 import { FoodsService } from "../../foods/foods.service.js";
@@ -37,7 +43,9 @@ import {
   dietTargetsInput,
   exerciseProgressInput,
   nutritionSummaryInput,
+  planDesignSchema,
   recentSessionsInput,
+  studyAnalysesInput,
   searchExercisesInput,
   searchFoodsInput,
   trainingDesignSchema,
@@ -78,7 +86,7 @@ const plannedSetText = (s: { reps?: number; weightKg?: number }) =>
 export interface ToolOutcome {
   content: unknown;
   proposalId?: string;
-  proposalKind?: "training" | "diet" | "meals";
+  proposalKind?: "training" | "diet" | "meals" | "plan";
   /** Se ha guardado algo del usuario: la app tiene que recargarlo. */
   changed?: boolean;
   /** Qué se ha guardado, en una frase. */
@@ -106,6 +114,10 @@ export class CoachToolsService {
     private readonly nutrition: NutritionTargetsService,
     private readonly profile: ProfileService,
     private readonly log: CoachLogService,
+    private readonly plans: CoachPlanService,
+    @InjectModel(StudyComparisonDoc.name) private readonly studyComparisons: Model<StudyComparisonDoc>,
+    @InjectModel(StudyPhotoDoc.name) private readonly studyPhotos: Model<StudyPhotoDoc>,
+    @InjectModel(StudyConsentDoc.name) private readonly studyConsents: Model<StudyConsentDoc>,
   ) {}
 
   /** Ejecuta la herramienta `name`. Un fallo no rompe el chat: se devuelve `{ error }` para que Claude lo explique. */
@@ -113,6 +125,7 @@ export class CoachToolsService {
     try {
       if (name === "proposeTraining") return await this.proposeTraining(userId, input);
       if (name === "proposeDiet") return await this.proposeDiet(userId, input);
+      if (name === "proposePlan") return await this.proposePlan(userId, input);
       if (name === "proposeMealLog" || name === "getDayLog" || name === "logWeight" || name === "logSteps") {
         return await this.runLog(userId, name, input);
       }
@@ -183,6 +196,10 @@ export class CoachToolsService {
         return await this.nutritionSummary(userId, nutritionSummaryInput.parse(input));
       case "getActiveDiet":
         return await this.activeDiet(userId);
+      case "getPlan":
+        return await this.currentPlan(userId);
+      case "getStudyAnalyses":
+        return await this.studyAnalyses(userId, studyAnalysesInput.parse(input));
       default:
         return { error: `Herramienta desconocida: ${name}` };
     }
@@ -264,6 +281,55 @@ export class CoachToolsService {
   }
 
   /** Fase 1 → fase 2 de una dieta (ver `CoachProposalsService.createDiet`). Los topes los comprueba el código. */
+  private async proposePlan(userId: string, input: unknown): Promise<ToolOutcome> {
+    const design = planDesignSchema.safeParse(input);
+    if (!design.success) {
+      const problem = design.error.issues[0];
+      return { content: { error: `El plan no es válido (${problem?.path.join(".") ?? ""}: ${problem?.message ?? ""}). Corrígelo y vuelve a llamar.` } };
+    }
+    try {
+      const proposal = await this.proposals.createPlan(userId, design.data);
+      return {
+        proposalId: proposal.id,
+        proposalKind: "plan" as const,
+        content: {
+          ok: true,
+          endDate: proposal.plan.endDate,
+          checkEveryWeeks: proposal.plan.checkEveryWeeks,
+          note:
+            "El usuario ve una tarjeta debajo de tu mensaje con las fases y los controles, con «Guardar mi plan» y «Pedir cambios». Aún NO está guardado: no digas que lo está. " +
+            "Resúmele en pocas líneas la idea (qué hará en cada fase y por qué) y dile que cada " +
+            `${proposal.plan.checkEveryWeeks} semanas le avisarás para subir fotos en el Estudio. El entrenamiento y la dieta de cada fase los diseñarás cuando empiece.`,
+        },
+      };
+    } catch (error) {
+      return { content: { error: error instanceof ProposalError ? error.message : "No he podido preparar el plan ahora mismo." } };
+    }
+  }
+
+  private async currentPlan(userId: string) {
+    const plan = await this.plans.get(userId);
+    if (!plan) return { plan: null, message: "No tiene ningún plan hasta una fecha." };
+    return { plan, progress: planProgress(plan, localParts(new Date()).day) };
+  }
+
+  /** Los análisis de fotos ya hechos (solo texto; nunca se le enseñan las fotos). Sin consentimiento del Estudio, nada. */
+  private async studyAnalyses(userId: string, { limit }: z.infer<typeof studyAnalysesInput>) {
+    if (!(await this.studyConsents.exists({ userId }))) return { analyses: [], message: "No usa el Estudio de fotos." };
+    const docs = await this.studyComparisons.find({ userId, status: "done" }).sort({ createdAt: -1 }).limit(limit);
+    const ids = docs.flatMap((d) => [d.beforeId, d.afterId]);
+    const photos = new Map((await this.studyPhotos.find({ userId, _id: { $in: ids } })).map((p) => [p.id, p]));
+    const analyses = docs.map((d) => ({
+      pose: photos.get(d.beforeId)?.pose ?? null,
+      before: photos.get(d.beforeId)?.day ?? null,
+      after: photos.get(d.afterId)?.day ?? null,
+      summary: d.summary ?? "",
+      zones: (d.zones ?? []).map((z) => ({ zone: STUDY_ZONE_LABELS[z.zone] ?? z.zone, change: z.change, note: z.note })),
+      ...(d.caveat ? { caveat: d.caveat } : {}),
+    }));
+    return analyses.length > 0 ? { analyses } : { analyses: [], message: "Aún no hay análisis de fotos. Puede subir fotos en Yo > Estudio y pulsar «Comparación»." };
+  }
+
   private async proposeDiet(userId: string, input: unknown): Promise<ToolOutcome> {
     const design = dietDesignSchema.safeParse(input);
     if (!design.success) {

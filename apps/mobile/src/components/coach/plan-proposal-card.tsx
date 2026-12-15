@@ -1,0 +1,87 @@
+import type { PlanProposal } from '@trainer/shared';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { ActionButton } from '@/components/coach/proposal-button';
+import { PlanView } from '@/components/plan-view';
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { api } from '@/lib/api';
+import { useCoach } from '@/lib/coach';
+import { useCoachPlan } from '@/lib/coach-plan';
+import { todayISO } from '@/lib/dates';
+
+/**
+ * El plan hasta una fecha que propone el entrenador. Nada se guarda hasta pulsar «Guardar mi plan»; las fechas las ha
+ * comprobado el código. Una vez guardado, vive en Yo > Ficha técnica y sus días señalados salen en el calendario.
+ */
+export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { messageId: string; proposal: PlanProposal; onRequestChanges: () => void }) {
+  const theme = useTheme();
+  const { updateProposal } = useCoach();
+  const { reload } = useCoachPlan();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { plan, status } = proposal;
+
+  async function resolve(action: 'accept' | 'reject') {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post(`/coach/proposals/${proposal.id}/${action}`, action === 'accept' ? { startDate: todayISO() } : {});
+      updateProposal(messageId, { ...proposal, status: action === 'accept' ? 'accepted' : 'rejected' });
+      if (action === 'accept') await reload();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido completar.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (status === 'rejected') {
+    return (
+      <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
+        Plan descartado.
+      </ThemedText>
+    );
+  }
+
+  return (
+    <View style={[styles.card, { borderColor: theme.skySoft, backgroundColor: theme.background }]}>
+      <ThemedText type="smallBold" style={{ color: theme.aiText }}>
+        {status === 'accepted' ? 'Plan guardado' : 'Plan propuesto'}
+      </ThemedText>
+      <ThemedText type="smallBold">{plan.goal}</ThemedText>
+      <PlanView plan={plan} />
+      <ThemedText type="small" themeColor="textSecondary">
+        Control con fotos del Estudio cada {plan.checkEveryWeeks} {plan.checkEveryWeeks === 1 ? 'semana' : 'semanas'}.
+      </ThemedText>
+      {error ? (
+        <ThemedText type="small" style={{ color: theme.danger }}>
+          {error}
+        </ThemedText>
+      ) : null}
+      {status === 'pending' ? (
+        <>
+          <View style={styles.row}>
+            <ActionButton label="Guardar mi plan" disabled={busy} onPress={() => void resolve('accept')} />
+          </View>
+          <View style={styles.row}>
+            <ActionButton label="Pedir cambios" kind="secondary" disabled={busy} onPress={onRequestChanges} />
+            <ActionButton label="Descartar" kind="secondary" disabled={busy} onPress={() => void resolve('reject')} />
+          </View>
+        </>
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          Lo tienes en Yo &gt; Ficha técnica y en el calendario.
+        </ThemedText>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two, maxWidth: '96%', minWidth: '80%' },
+  note: { paddingHorizontal: Spacing.two },
+  row: { flexDirection: 'row', gap: Spacing.two },
+});

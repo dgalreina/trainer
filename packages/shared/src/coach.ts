@@ -68,7 +68,8 @@ export function splitReplies(text: string): { text: string; replies: string[] } 
     replies = cleanReplies(list.split("|"));
     return "";
   });
-  return { text: clean.trim(), replies };
+  // Una marca cortada a medias (respuesta truncada) tampoco debe verse.
+  return { text: clean.replace(/\[\[respuestas[^\]]*$/i, "").trim(), replies };
 }
 
 /** Lo que se ve de un texto a medio escribir: sin la marca de respuestas, ni siquiera empezada. */

@@ -16,6 +16,7 @@ import { AllSessionsProvider } from '@/lib/all-sessions';
 import { AccountProvider } from '@/lib/account';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CoachProvider } from '@/lib/coach';
+import { CoachPlanProvider } from '@/lib/coach-plan';
 import { DietsProvider } from '@/lib/diets';
 import { ExercisesProvider } from '@/lib/exercises';
 import { FoodsProvider } from '@/lib/foods';
@@ -130,10 +131,12 @@ function ThemedApp() {
               <MeProvider>
                 <SettingsProvider>
                   <FriendsProvider>
+                  <CoachPlanProvider>
                   <CoachProvider>
                     <AnimatedSplashOverlay />
                     <RootNavigator />
                   </CoachProvider>
+                  </CoachPlanProvider>
                   </FriendsProvider>
                 </SettingsProvider>
               </MeProvider>

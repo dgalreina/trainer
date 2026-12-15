@@ -25,10 +25,11 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
-import { loggedMacros, type DayEnergy } from '@trainer/shared';
+import { loggedMacros, STUDY_FRAME_RATIO, type DayEnergy, type StudyPhoto } from '@trainer/shared';
 
 import { DayEnergyChart } from '@/components/day-energy-chart';
 import { EnergyLabels, ScrubReadout, type ReadoutMeal } from '@/components/energy-readout';
+import { FramedPhoto } from '@/components/study-frame';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -128,6 +129,18 @@ function DayCell({
   );
 }
 
+/** Una marca del principio del día. Con `onPress` es un botón; con `photos` enseña las fotos muy pequeñas debajo. */
+export interface DayMark {
+  label: string;
+  onPress?: () => void;
+  photos?: StudyPhoto[];
+}
+
+const MARK_PHOTO_WIDTH = 22;
+const MARK_PHOTO_HEIGHT = MARK_PHOTO_WIDTH / STUDY_FRAME_RATIO;
+const MAX_MARK_PHOTOS = 6;
+const markHeight = (m: DayMark) => MARK_HEIGHT + (m.photos && m.photos.length > 0 ? MARK_PHOTO_HEIGHT + 4 : 0);
+
 /** Lo que se dibuja en un día: sus tarjetas, sus gráficas y las marcas del principio. */
 export interface DayModel {
   events: DayEvent[];
@@ -135,8 +148,8 @@ export interface DayModel {
   energy: DayEnergy | null;
   /** Escala de las gráficas (kcal que llegan al borde): una sola para todos los días; sin energía, null. */
   scale: number | null;
-  /** Marcas discretas del principio del día («Comienza la dieta…»). */
-  marks: string[];
+  /** Marcas discretas del principio del día («Comienza la dieta…»); algunas se pueden tocar y llevar fotos pequeñas. */
+  marks: DayMark[];
   /** Si ya hay datos de ese día: hasta entonces no se dice que esté vacío. */
   loaded: boolean;
 }
@@ -585,7 +598,8 @@ const DayColumn = memo(function DayColumn({
   // Lo que aún no ha pasado se dibuja tenue: hoy, desde ahora; un día futuro, entero.
   const dimFrom = day > today ? 0 : isToday ? nowTop : DAY_HEIGHT;
   // Debajo de la tarjeta «Día X» y de las marcas, si las hay.
-  const labelsBottom = DAY_CARD_HEIGHT + marks.length * MARK_HEIGHT;
+  const markTops = marks.reduce<number[]>((tops, m, i) => [...tops, i === 0 ? DAY_CARD_HEIGHT : tops[i - 1] + markHeight(marks[i - 1])], []);
+  const labelsBottom = marks.length === 0 ? DAY_CARD_HEIGHT : markTops[marks.length - 1] + markHeight(marks[marks.length - 1]);
 
   return (
     <View style={styles.day}>
@@ -627,16 +641,41 @@ const DayColumn = memo(function DayColumn({
             {isToday ? ' · Hoy' : ''}
           </ThemedText>
         </View>
-        {marks.map((label, i) => (
-          <View key={label} pointerEvents="none" style={[styles.mark, { top: DAY_CARD_HEIGHT + i * MARK_HEIGHT }]}>
+        {marks.map((mark, i) => (
+          <View
+            key={mark.label}
+            pointerEvents={mark.onPress ? 'box-none' : 'none'}
+            style={[styles.mark, { top: markTops[i], height: markHeight(mark), justifyContent: 'flex-start', zIndex: mark.onPress ? 5 : 0 }]}>
             <View style={[styles.markLine, { backgroundColor: theme.primary }]} />
-            <ThemedText
-              type="small"
-              themeColor="primaryText"
-              numberOfLines={1}
-              style={[styles.markLabel, { backgroundColor: theme.background, borderColor: theme.primary }]}>
-              {label}
-            </ThemedText>
+            <View style={styles.markRow}>
+              <Pressable
+                accessibilityRole={mark.onPress ? 'button' : undefined}
+                disabled={!mark.onPress}
+                onPress={mark.onPress}
+                style={styles.markPress}>
+                <ThemedText
+                  type="small"
+                  themeColor="primaryText"
+                  numberOfLines={1}
+                  style={[styles.markLabel, { backgroundColor: theme.background, borderColor: theme.primary, maxWidth: 340 }]}>
+                  {mark.label}
+                </ThemedText>
+              </Pressable>
+            </View>
+            {mark.photos && mark.photos.length > 0 ? (
+              <Pressable accessibilityLabel="Ver las fotos del control" onPress={mark.onPress} disabled={!mark.onPress} style={styles.markPhotos}>
+                {mark.photos.slice(0, MAX_MARK_PHOTOS).map((photo) => (
+                  <View key={photo.id} style={{ borderRadius: 3, overflow: 'hidden' }}>
+                    <FramedPhoto photo={photo} crop={photo.crop} width={MARK_PHOTO_WIDTH} />
+                  </View>
+                ))}
+                {mark.photos.length > MAX_MARK_PHOTOS ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    +{mark.photos.length - MAX_MARK_PHOTOS}
+                  </ThemedText>
+                ) : null}
+              </Pressable>
+            ) : null}
           </View>
         ))}
 
@@ -945,6 +984,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   markLine: { position: 'absolute', left: 0, right: 0, top: MARK_HEIGHT / 2, height: 1, opacity: 0.45 },
+  markRow: { height: MARK_HEIGHT, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
+  markPress: { flexShrink: 1, maxWidth: '92%' },
+  markPhotos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, paddingTop: 4 },
   markLabel: {
     maxWidth: '92%',
     paddingHorizontal: Spacing.two + 2,

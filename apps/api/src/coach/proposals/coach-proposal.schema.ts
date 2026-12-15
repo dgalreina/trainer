@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import type { DietProposalPayload, MealLogPayload, ProposalStatus, TrainingProposalPayload } from "@trainer/shared";
+import type { CoachPlan, DietProposalPayload, MealLogPayload, ProposalStatus, TrainingProposalPayload } from "@trainer/shared";
 import type { HydratedDocument } from "mongoose";
 
 /** Un entrenamiento o una dieta que el entrenador ha propuesto en el chat. No existe de verdad hasta que el usuario lo acepta. */
@@ -12,8 +12,8 @@ export class CoachProposalDoc {
   status!: ProposalStatus;
 
   /** Qué se propone. Las propuestas de antes de las dietas no lo llevan: son entrenamientos. */
-  @Prop({ type: String, enum: ["training", "diet", "meals"], default: "training" })
-  kind!: "training" | "diet" | "meals";
+  @Prop({ type: String, enum: ["training", "diet", "meals", "plan"], default: "training" })
+  kind!: "training" | "diet" | "meals" | "plan";
 
   /** Ya traducido al formato de la app y validado con los esquemas de `@trainer/shared` (si es un entrenamiento). */
   @Prop({ type: Object })
@@ -26,6 +26,10 @@ export class CoachProposalDoc {
   /** O lo comido que se va a apuntar en el calendario. */
   @Prop({ type: Object })
   meals?: MealLogPayload;
+
+  /** O el plan hasta una fecha. */
+  @Prop({ type: Object })
+  plan?: CoachPlan;
 
   /** La dieta creada al aceptar. */
   @Prop({ type: String, default: null })

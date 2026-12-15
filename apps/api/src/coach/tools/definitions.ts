@@ -313,6 +313,56 @@ export const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "proposePlan",
+    description:
+      "Propone al usuario un PLAN hasta una fecha (por ejemplo «llegar definido al verano»): un objetivo y unas fases SEGUIDAS " +
+      "(volumen, definición, mantenimiento…), cada una con su primer y último día. Si te dice la fecha o el tiempo que le queda, " +
+      "usa esas fechas; si no, pregúntaselo. Empieza hoy o más adelante (si es un CAMBIO de un plan que ya empezó, conserva el inicio y las fases ya pasadas tal como estaban en la ficha y modifica solo lo que queda), máximo 18 meses, sin huecos entre fases (cada una empieza el " +
+      "día siguiente a que acabe la anterior). La app pone un control con fotos del Estudio cada checkEveryWeeks semanas (4 por defecto). " +
+      "Se le enseña una tarjeta para guardarlo; no se guarda sin que la acepte. Llámala UNA vez con el plan entero. El entrenamiento " +
+      "y la dieta de cada fase se diseñan después, cuando toque.",
+    input_schema: {
+      type: "object",
+      properties: {
+        goal: { type: "string", description: "El objetivo con sus palabras, por ejemplo «Llegar al verano definido»" },
+        checkEveryWeeks: { type: "integer", minimum: 1, maximum: 12, description: "Cada cuántas semanas hay control de fotos (por defecto 4)" },
+        phases: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string", description: "Por ejemplo «Volumen» o «Definición»" },
+              kind: { type: "string", enum: ["volumen", "definicion", "mantenimiento", "otro"] },
+              startDate: { type: "string", description: "AAAA-MM-DD, primer día de la fase" },
+              endDate: { type: "string", description: "AAAA-MM-DD, último día de la fase (incluido)" },
+            },
+            required: ["name", "kind", "startDate", "endDate"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["goal", "phases"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "getPlan",
+    description: "El plan hasta una fecha que tiene el usuario (fases, fase actual, controles y días que quedan), o que no tiene ninguno.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "getStudyAnalyses",
+    description:
+      "Los análisis que ya se han hecho de sus fotos de progreso del Estudio (resumen y zonas por postura, con las fechas de las dos fotos). " +
+      "Úsala para hablar de su evolución física con lo que ya se vio. Indicios y tendencias, nunca juicios estéticos. No ves las fotos: si no hay " +
+      "análisis o quiere uno nuevo, dile que suba fotos en Yo > Estudio y pulse «Comparación» en la postura.",
+    input_schema: {
+      type: "object",
+      properties: { limit: { type: "integer", minimum: 1, maximum: 6, description: "Cuántos análisis, los más recientes (por defecto 3)" } },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "proposeDiet",
     description:
       "Propone al usuario una dieta completa (un día tipo) que acabas de diseñar. Diseña las comidas con su hora y, en " +
@@ -377,6 +427,7 @@ export const searchExercisesInput = z.object({
 });
 export const searchFoodsInput = searchExercisesInput;
 export const dietTargetsInput = z.object({ goal: z.enum(["perder_grasa", "mantener", "ganar_musculo"]).optional() });
+export const studyAnalysesInput = z.object({ limit: z.number().int().min(1).max(6).default(3) });
 export const nutritionSummaryInput = z.object({ days: z.number().int().min(1).max(28).default(7) });
 const dayInput = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 const timeInput = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional();
@@ -393,4 +444,4 @@ export const trainingSetupInput = z.object({
   addNote: z.string().trim().min(1).max(300).optional(),
 });
 // El diseño libre lo valida el esquema compartido: es el mismo que usa el traductor.
-export { dietDesignSchema, mealLogDesignSchema, trainingDesignSchema } from "@trainer/shared";
+export { dietDesignSchema, mealLogDesignSchema, planDesignSchema, trainingDesignSchema } from "@trainer/shared";

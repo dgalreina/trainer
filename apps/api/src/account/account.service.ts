@@ -26,6 +26,7 @@ const DELETE_BY_USER_ID = [
   "coach_jobs",
   "coach_messages",
   "coach_proposals",
+  "coach_plans",
   "coach_reviews",
   "diets",
   "meal_logs",
