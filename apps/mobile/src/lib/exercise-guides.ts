@@ -392,6 +392,19 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Hacerlo con dolor de hombro o poca movilidad.', 'Usar mucho peso o dar tirones.', 'Forzar el cuello hacia delante o golpearlo con la barra.'],
   },
+  // De rodillas, goma anclada arriba, agarre algo más ancho que los hombros, codos a las costillas:
+  // https://fitbod.me/exercises/handle-band-lat-pulldown, https://www.rehabhero.ca/exercise/banded-lat-pulldown y
+  // https://livestrong.com/article/13729268-resistance-band-workout-mistakes (resumen del buscador).
+  'jalon con goma': {
+    purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
+    steps: [
+      'Sujeta la goma en un punto alto y firme y arrodíllate unos pasos detrás, de frente, con el tronco erguido.',
+      'Agarra los extremos algo más anchos que los hombros y aprieta abdomen y glúteos.',
+      'Lleva los codos hacia abajo y un poco atrás, pegados a las costillas, hasta que las manos lleguen a las clavículas.',
+      'Aprieta la espalda abajo y vuelve despacio con los brazos estirados hacia el anclaje.',
+    ],
+    avoid: ['Dejar la goma mal sujeta o usar una gastada.', 'Usar una goma tan dura que pierdas la postura.', 'Arquear la espalda, encoger los hombros o tirar con impulso.'],
+  },
   // Brazos estirados, tronco quieto, rodillas algo dobladas, de arriba a la parte alta de los muslos con pausa:
   // https://www.puregym.com/exercises/back/lat-exercises/straight-arm-lat-pulldown/ (leída entera; no da ángulo de inclinación).
   // Tronco inclinado desde la cadera (unos 35-45°, admite hacerlo más erguido):
