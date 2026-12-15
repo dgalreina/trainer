@@ -560,11 +560,8 @@ export function CoachChat() {
               {messages.map((m) => (
                 <Bubble key={m.id} message={m} onRequestChanges={requestChanges} onSpeak={dictation.stop} />
               ))}
-            </FadingScroll>
-
-            {/* El cuadro de texto, pegado abajo: crece con lo que escribes y lleva dentro el botón de enviar. */}
-            {/* Sugerencias de conversación: enseñan lo que se le puede pedir. Con algo escrito o adjunto, sobran. */}
-            {suggestions.length > 0 && !draft && !photo && !pdf ? (
+              {/* Sugerencia de conversación: va al final de la conversación y se desplaza con ella. Con algo escrito o adjunto, sobra. */}
+              {suggestions.length > 0 && !draft && !photo && !pdf ? (
               <View style={styles.suggestions}>
                 {suggestions.map((text) => (
                   <Pressable
@@ -588,7 +585,10 @@ export function CoachChat() {
                   </Pressable>
                 ))}
               </View>
-            ) : null}
+              ) : null}
+            </FadingScroll>
+
+            {/* El cuadro de texto, pegado abajo: crece con lo que escribes y lleva dentro el botón de enviar. */}
             {dictation.error ? (
               <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center', paddingBottom: Spacing.one }}>
                 {dictation.error}
@@ -751,7 +751,7 @@ const styles = StyleSheet.create({
   speakNotice: { flexShrink: 1 },
   // Las que no caben en una línea bajan a la siguiente: nunca se salen de la pantalla.
   // Mismo margen que el cuadro de texto y los mensajes.
-  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, paddingBottom: Spacing.two, paddingHorizontal: Spacing.three },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, alignItems: 'flex-start' },
   suggestion: { borderWidth: 1, borderRadius: Radius.pill, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   // El cuadro del chat: la foto adjunta (si la hay) arriba, dentro, y debajo la fila de cámara, texto, micrófono y enviar.
   inputBox: {

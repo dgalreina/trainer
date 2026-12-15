@@ -12,7 +12,7 @@ import { getItem, setItem } from '@/lib/storage';
  * hacer uno; si el entrenador acaba de hacerlo, ya hay uno actual y deja de sugerirlo.
  */
 
-const MAX_SHOWN = 3;
+const MAX_SHOWN = 1;
 /** Una sugerencia que se ha usado no vuelve a salir en estos días. */
 const USED_DAYS = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -65,7 +65,7 @@ export function useCoachSuggestions(messages: CoachMessage[], busy: boolean) {
   const fromCoach = quiet && last?.role === 'coach' && !last.error && last.replies && last.replies.length > 0 ? last.replies : null;
 
   const suggestions = useMemo(() => {
-    if (fromCoach) return fromCoach;
+    if (fromCoach) return fromCoach.slice(0, MAX_SHOWN);
     if (!loaded || !quiet) return [];
     const now = Date.now();
     const facts: Facts = {
