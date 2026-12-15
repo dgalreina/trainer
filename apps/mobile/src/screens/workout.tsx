@@ -737,11 +737,14 @@ export function WorkoutScreen() {
                 Han pasado {formatLong((now - draft.startedAt) / 1000)} desde que pulsaste Comenzar
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                ¿Es lo que has entrenado o ha sido menos? Si se te olvidó finalizar, di cuánto fue de verdad (de eso salen las calorías).
+                ¿Es lo que has entrenado o ha sido menos? Si se te olvidó finalizar, escribe cuántos minutos entrenaste de verdad (de eso salen las calorías).
               </ThemedText>
               <View style={styles.longRow}>
-                <View style={{ flex: 1 }}>
-                  <NumberInput field accessibilityLabel="Minutos entrenados" placeholder="minutos" value={longMinutes} onChangeText={setLongMinutes} />
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
+                  <View style={{ flex: 1 }}>
+                    <NumberInput field accessibilityLabel="Minutos entrenados" placeholder="ej. 90" value={longMinutes} onChangeText={setLongMinutes} />
+                  </View>
+                  <ThemedText type="smallBold">min</ThemedText>
                 </View>
                 <View style={{ width: 120 }}>
                   <Button
