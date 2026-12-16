@@ -3,6 +3,7 @@ import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, u
 
 import { AccountPending, AccountSuspended } from '@/components/account-pending';
 import { LegalGate } from '@/components/legal-gate';
+import { appReady } from '@/lib/splash';
 import { api, setAccountPendingListener } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -64,6 +65,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({ requestDeletion }), [requestDeletion]);
+
+  // Las pantallas que sustituyen a la app (suspendida, pendiente de borrado, normas) también quitan la de arranque.
+  const blocked =
+    signedIn &&
+    checked &&
+    Boolean(status?.suspended || status?.pendingDeletion || (status?.legalVersion ?? LEGAL_VERSION) < LEGAL_VERSION);
+  useEffect(() => {
+    if (blocked) appReady();
+  }, [blocked]);
 
   if (signedIn && !checked) return null;
   if (signedIn && status?.suspended) return <AccountSuspended />;

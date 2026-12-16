@@ -1,4 +1,4 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Platform } from 'react-native';
@@ -23,6 +23,7 @@ import { FoodsProvider } from '@/lib/foods';
 import { FriendsProvider } from '@/lib/friends';
 import { MeProvider } from '@/lib/me';
 import { SettingsProvider } from '@/lib/settings';
+import { appReady } from '@/lib/splash';
 import { ThemePreferenceProvider, useThemePreference } from '@/lib/theme-preference';
 import { TrainingsProvider } from '@/lib/trainings';
 
@@ -30,6 +31,11 @@ SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { status } = useAuth();
+  const pathname = usePathname();
+  // La pantalla de arranque: con sesión y en «Hoy» la quita «Hoy» cuando está completa; en lo demás, ya.
+  useEffect(() => {
+    if (status === 'signedOut' || (status === 'signedIn' && pathname !== '/')) appReady();
+  }, [status, pathname]);
   // Mientras se recupera la sesión guardada no se decide a qué pantalla ir.
   if (status === 'loading') return null;
   const signedIn = status === 'signedIn';

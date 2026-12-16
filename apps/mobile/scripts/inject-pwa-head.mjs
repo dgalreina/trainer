@@ -7,6 +7,8 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { splashHtml } from "./splash.mjs";
+
 const app = JSON.parse(readFileSync("app.json", "utf8"));
 const base = app.expo.experiments?.baseUrl ?? "";
 
@@ -45,12 +47,15 @@ function* htmlFiles(dir) {
   }
 }
 
+const splash = splashHtml();
+
 let count = 0;
 for (const file of htmlFiles("dist")) {
   const html = readFileSync(file, "utf8");
   if (html.includes('rel="manifest"')) continue;
   if (!html.includes("</head>")) throw new Error(`${file} no tiene </head>`);
-  writeFileSync(file, html.replace("</head>", `${tags}</head>`));
+  if (!html.includes("<body>")) throw new Error(`${file} no tiene <body>`);
+  writeFileSync(file, html.replace("</head>", () => `${tags}</head>`).replace("<body>", () => `<body>${splash}`));
   count++;
 }
 console.log(`PWA: etiquetas añadidas a ${count} HTML`);

@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { FadeIn } from '@/components/fade-in';
+import { appReady } from '@/lib/splash';
 import { Button, ErrorText } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
 import { LiveDot } from '@/components/live-dot';
@@ -163,6 +164,11 @@ export function TodayScreen() {
     const timer = setTimeout(() => setReady(true), MAX_WAIT_MS);
     return () => clearTimeout(timer);
   }, []);
+
+  // La pantalla de arranque se quita cuando «Hoy» ya tiene todo lo que enseñar.
+  useEffect(() => {
+    if (ready) appReady();
+  }, [ready]);
 
   const openWorkout = (trainingId: string, routineId: string) =>
     router.push({ pathname: '/entreno/[id]/[rid]', params: { id: trainingId, rid: routineId } });
