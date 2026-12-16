@@ -39,6 +39,10 @@ Tamaños relativos al trabajo de Claude: **S** horas, **M** medio día o un día
 | Vibración | `expo-haptics` | S |
 | Copiar | `expo-clipboard` | S |
 
+## Disimulos de la web que en nativo sobran
+
+- Chat de amigos: la cabecera en chips se esconde mientras el teclado sube o baja (`useHiddenWhileMoving` en `screens/friend-chat.tsx`), porque Safari desplaza la página y avisa tarde. Queda un poco raro (aceptado así mientras sea PWA): en nativo, quitarlo y dejar los chips fijos. El mismo apaño resolvería la ✕ del chat del entrenador.
+
 ## Más adelante
 
 Pasos de Salud (HealthKit en iOS, Health Connect en Android), RevenueCat, entorno de producción separado y lo legal (ver «Camino a la App Store» en `CLAUDE.md`).

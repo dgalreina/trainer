@@ -2,6 +2,7 @@ import type { PlanProposal } from '@trainer/shared';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { askForPlanPhotos, PlanPhotosPrompt } from '@/components/coach/plan-photos-prompt';
 import { ActionButton } from '@/components/coach/proposal-button';
 import { PlanView } from '@/components/plan-view';
 import { ThemedText } from '@/components/themed-text';
@@ -29,6 +30,7 @@ export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { me
     setError(null);
     try {
       await api.post(`/coach/proposals/${proposal.id}/${action}`, action === 'accept' ? { startDate: todayISO() } : {});
+      if (action === 'accept') await askForPlanPhotos(proposal.id);
       updateProposal(messageId, { ...proposal, status: action === 'accept' ? 'accepted' : 'rejected' });
       if (action === 'accept') await reload();
     } catch (e) {
@@ -72,9 +74,12 @@ export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { me
           </View>
         </>
       ) : (
-        <ThemedText type="small" themeColor="textSecondary">
-          Lo tienes en Yo &gt; Ficha técnica y en el calendario.
-        </ThemedText>
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            Lo tienes en Yo &gt; Ficha técnica y en el calendario.
+          </ThemedText>
+          <PlanPhotosPrompt proposalId={proposal.id} />
+        </>
       )}
     </View>
   );
