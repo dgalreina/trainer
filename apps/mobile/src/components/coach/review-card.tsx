@@ -45,13 +45,14 @@ export function useRoutineReview(routineId: string) {
 type Resolve = (suggestionId: string, status: 'dismissed') => void;
 
 function SuggestionRow({ suggestion, resolve }: { suggestion: CoachReviewSuggestion; resolve: Resolve }) {
+  const theme = useTheme();
   return (
     <View style={styles.row}>
       <ThemedText type="small" style={styles.text}>
         {suggestion.text}
       </ThemedText>
       <Pressable accessibilityRole="button" accessibilityLabel="Quitar" onPress={() => resolve(suggestion.id, 'dismissed')} hitSlop={8} style={styles.button}>
-        <ThemedText type="smallBold" themeColor="primaryText" style={{ fontSize: 13 }}>
+        <ThemedText type="smallBold" style={{ fontSize: 13, color: theme.skyDeep }}>
           ✓
         </ThemedText>
       </Pressable>
