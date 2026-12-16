@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Avatar } from '@/components/avatar';
 import { FadingScroll } from '@/components/fading-scroll';
+import { GLASS } from '@/components/glass';
 import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
 import { useKeyboardInset } from '@/components/coach/coach-layout';
 import { LongPressView } from '@/components/long-press-view';
@@ -151,6 +152,9 @@ export function FriendChatScreen() {
   // En iPhone, al salir el teclado lo visible se desplaza hacia arriba y la cabecera (flecha, foto y nombre) se perdía:
   // el chat se coloca exactamente en la parte visible, así la cabecera siempre está arriba del todo.
   const viewport = useVisualViewport();
+  // El cuadro de texto flota sobre la conversación (que acaba donde empieza el teclado): se mide para dejarle sitio.
+  const [dockHeight, setDockHeight] = useState(60);
+  const dockGap = keyboard > 0 ? Spacing.two : insets.bottom + Spacing.three;
   const { overview: mine, reload, block, setMuted } = useFriends();
   const [inboxOverview, setInboxOverview] = useState<FriendsOverview | null>(null);
   useEffect(() => {
@@ -405,7 +409,7 @@ export function FriendChatScreen() {
       {viewport && viewport.top > 8 ? (
         <FloatingHeader top={viewport.top + insets.top + Spacing.one} name={friend?.username} photoUrl={friend?.photoUrl} official={friend?.official} onBack={back} />
       ) : null}
-      <View style={[styles.column, { paddingTop: insets.top, paddingBottom: keyboard > 0 ? keyboard + Spacing.two : insets.bottom + Spacing.three }]}>
+      <View style={[styles.column, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <BackButton onPress={back} />
           <View style={styles.title}>
@@ -439,9 +443,10 @@ export function FriendChatScreen() {
           fadeBottom={false}
           fadeTop={36}
           scrollRef={scroller}
-          containerStyle={styles.messagesBox}
+          containerStyle={[styles.messagesBox, { marginBottom: keyboard }]}
           style={styles.list}
-          contentContainerStyle={styles.messages}
+          contentContainerStyle={[styles.messages, { paddingBottom: dockHeight + dockGap + Spacing.three }]}
+          underlay={dockHeight + dockGap}
           keyboardShouldPersistTaps="handled"
           scrollEventThrottle={100}
           onScroll={({ nativeEvent: e }) => {
@@ -543,13 +548,15 @@ export function FriendChatScreen() {
           ) : null}
         </FadingScroll>
 
+        {/* Lo de abajo flota sobre la conversación, que pasa por detrás del cristal. */}
+        <View pointerEvents="box-none" style={[styles.dock, { bottom: keyboard + dockGap }]} onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}>
         {error ? (
-          <ThemedText type="small" style={[styles.centered, { color: theme.danger }]}>
+          <ThemedText type="small" style={[styles.centered, styles.pill, { color: theme.danger, backgroundColor: theme.background }]}>
             {error}
           </ThemedText>
         ) : null}
         {notice ? (
-          <Pressable accessibilityRole={notice.undo ? 'button' : undefined} disabled={!notice.undo} onPress={notice.undo} style={styles.noticeRow}>
+          <Pressable accessibilityRole={notice.undo ? 'button' : undefined} disabled={!notice.undo} onPress={notice.undo} style={[styles.noticeRow, styles.pill, { backgroundColor: theme.background }]}>
             <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
               {notice.text}
             </ThemedText>
@@ -561,7 +568,7 @@ export function FriendChatScreen() {
           </Pressable>
         ) : null}
         {replyingTo && !closed ? (
-          <View style={[styles.replyBar, { backgroundColor: theme.backgroundElement, borderLeftColor: replyingTo.mine ? theme.primary : theme.butterEdge }]}>
+          <View style={[styles.replyBar, GLASS, { borderColor: theme.chatGlassEdge, backgroundColor: theme.chatGlass, borderLeftColor: replyingTo.mine ? theme.primary : theme.butterEdge }]}>
             <View style={styles.replyText}>
               <ThemedText type="smallBold" numberOfLines={1}>
                 Respondiendo a {replyingTo.mine ? 'ti' : (friendName ?? 'su mensaje')}
@@ -578,7 +585,7 @@ export function FriendChatScreen() {
           </View>
         ) : null}
         {closed ? null : (
-          <View style={[styles.inputBox, { backgroundColor: theme.backgroundElement }]}>
+          <View style={[styles.inputBox, GLASS, { backgroundColor: theme.chatGlass, borderColor: theme.chatGlassEdge }]}>
             {/* Mandar una foto (de la galería o hecha en el momento). */}
             {photoSupported ? (
               <Pressable ref={keepKeyboard} accessibilityRole="button" accessibilityLabel="Enviar una foto" onPress={() => void choosePhoto()} hitSlop={6} style={styles.attach}>
@@ -617,6 +624,7 @@ export function FriendChatScreen() {
             </Pressable>
           </View>
         )}
+        </View>
       </View>
       {/* La foto elegida, antes de enviarla. */}
       {picked ? (
@@ -714,12 +722,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.two, paddingTop: Spacing.two },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   titleText: { flexShrink: 1 },
-  messagesBox: { flex: 1, marginBottom: Spacing.three },
+  messagesBox: { flex: 1 },
+  dock: { position: 'absolute', left: 0, right: 0 },
   list: { flex: 1 },
   // Los primeros mensajes quedan abajo, junto al cuadro de texto.
-  messages: { flexGrow: 1, justifyContent: 'flex-end', padding: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.two },
+  messages: { flexGrow: 1, justifyContent: 'flex-end', padding: Spacing.three, gap: Spacing.two },
   item: { gap: Spacing.two },
   centered: { textAlign: 'center' },
+  pill: { alignSelf: 'center', borderRadius: Radius.pill, paddingHorizontal: Spacing.three, marginBottom: Spacing.one },
   wrapMine: { alignSelf: 'flex-end', maxWidth: '82%' },
   wrapTheirs: { alignSelf: 'flex-start', maxWidth: '82%' },
   bubble: { borderRadius: Radius.card, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },

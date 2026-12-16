@@ -49,6 +49,11 @@ export const Colors = {
     tealSoft: '#E4F7F4',
     /** ...y azul verdoso oscuro para el texto y los enlaces de la IA (el color base no tiene contraste sobre blanco). */
     aiText: '#1F7C8A',
+    // El cristal de los cuadros de texto de los chats: translúcido, con un filo fino.
+    chatGlass: 'rgba(255, 244, 242, 0.62)',
+    chatGlassEdge: 'rgba(120, 60, 70, 0.14)',
+    chatGlassAi: 'rgba(230, 245, 252, 0.62)',
+    chatGlassAiEdge: 'rgba(47, 127, 191, 0.22)',
     danger: '#D93B3B',
     dangerSoft: '#FDE4E4',
     /** Blanco translúcido, para elementos que dejan ver las ondas de detrás. */
@@ -79,6 +84,10 @@ export const Colors = {
     light: '#FFFFFF',
     tealSoft: '#1E3A38',
     aiText: '#7FD9E0',
+    chatGlass: 'rgba(48, 36, 40, 0.66)',
+    chatGlassEdge: 'rgba(255, 255, 255, 0.14)',
+    chatGlassAi: 'rgba(28, 46, 56, 0.66)',
+    chatGlassAiEdge: 'rgba(127, 217, 224, 0.24)',
     danger: '#FF6B6B',
     dangerSoft: '#3F2224',
     glass: 'rgba(255, 255, 255, 0.10)',

@@ -33,6 +33,7 @@ export function FadingScroll({
   mask = false,
   fadeTop = FADE_HEIGHT,
   fadeBottom = true,
+  underlay,
   containerStyle,
   ...props
 }: ScrollViewProps & {
@@ -43,6 +44,8 @@ export function FadingScroll({
   fadeTop?: number;
   /** false: sin difuminado abajo (p. ej. si lo de debajo es una tarjeta fija y el contenido debe cortarse limpio contra ella). */
   fadeBottom?: boolean;
+  /** Con `mask`: alto (px) de un cuadro que flota sobre el final del scroll; lo que pasa por detrás se va apagando. */
+  underlay?: number;
   /** Estilo del contenedor (por defecto ocupa todo el alto disponible: `flex: 1`). */
   containerStyle?: StyleProp<ViewStyle>;
 }) {
@@ -76,7 +79,7 @@ export function FadingScroll({
   const masked = mask && Platform.OS === 'web';
 
   return (
-    <View style={[styles.root, containerStyle, masked ? maskStyle(top, bottom && fadeBottom, fadeTop) : null]}>
+    <View style={[styles.root, containerStyle, masked ? maskStyle(top, bottom && fadeBottom, fadeTop, underlay) : null]}>
       <ScrollView
         {...props}
         ref={scrollRef}
@@ -88,15 +91,20 @@ export function FadingScroll({
         {children}
       </ScrollView>
       {!masked && fadeTop > 0 && <Fade edge="top" visible={top} color={theme.background} />}
-      {!masked && fadeBottom && <Fade edge="bottom" visible={bottom} color={theme.background} />}
+      {!masked && fadeBottom && underlay === undefined && <Fade edge="bottom" visible={bottom} color={theme.background} />}
     </View>
   );
 }
 
 /** Máscara CSS: transparente en los bordes con más contenido detrás, opaca en el resto. */
-function maskStyle(top: boolean, bottom: boolean, fadeTop: number) {
+function maskStyle(top: boolean, bottom: boolean, fadeTop: number, underlay?: number) {
   const from = top ? `transparent 0, #000 ${fadeTop}px` : '#000 0';
-  const to = bottom ? `#000 calc(100% - ${FADE_HEIGHT}px), transparent 100%` : '#000 100%';
+  const to =
+    underlay !== undefined
+      ? `#000 calc(100% - ${underlay}px), rgba(0, 0, 0, 0.6) calc(100% - ${Math.round(underlay * 0.55)}px), transparent 100%`
+      : bottom
+        ? `#000 calc(100% - ${FADE_HEIGHT}px), transparent 100%`
+        : '#000 100%';
   const image = `linear-gradient(to bottom, ${from}, ${to})`;
   return { maskImage: image, WebkitMaskImage: image } as object;
 }

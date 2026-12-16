@@ -29,6 +29,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTypedText } from '@/hooks/use-typed-text';
 import { useCoach, type CoachMessage } from '@/lib/coach';
 import { useCoachSuggestions } from '@/lib/coach-suggestions';
+import { GLASS } from '@/components/glass';
 import { tidyPartial } from '@/lib/rich-text';
 import { COACH_IMAGE_MAX_BYTES, COACH_PDF_MAX_BYTES } from '@trainer/shared';
 import { chatPhoto, fileToBase64, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
@@ -168,13 +169,8 @@ function Bubble({
   return (
     <>
     <View style={[styles.row, mine ? styles.rowMine : styles.rowCoach]}>
-      <View
-        style={[
-          styles.bubble,
-          mine
-            ? { backgroundColor: theme.skySoft, borderBottomRightRadius: Spacing.one }
-            : { backgroundColor: theme.tealSoft, borderBottomLeftRadius: Spacing.one },
-        ]}>
+      {/* Lo tuyo va en bocadillo; lo del entrenador, como texto a todo el ancho. */}
+      <View style={mine ? [styles.bubble, { backgroundColor: theme.skySoft, borderBottomRightRadius: Spacing.one }] : styles.answer}>
         {mine ? (
           <>
             {message.imageUrl ? <Image source={{ uri: message.imageUrl }} resizeMode="cover" style={styles.photo} /> : null}
@@ -236,6 +232,9 @@ export function CoachChat() {
   const insets = useSafeAreaInsets();
   const iconBottom = useCoachIconBottom();
   const keyboard = useKeyboardInset(open && expanded);
+  // El cuadro de texto flota sobre la conversación: se mide para dejarle sitio al final.
+  const [dockHeight, setDockHeight] = useState(100);
+  const dockBottom = keyboard > 0 ? Spacing.two : insets.bottom;
   const [draft, setDraft] = useState('');
   const { suggestions, markUsed, fromCoach } = useCoachSuggestions(messages, busy);
   // La foto adjunta (de la comida, por ejemplo) que irá con el próximo mensaje.
@@ -508,7 +507,6 @@ export function CoachChat() {
             {
               backgroundColor: theme.background,
               bottom: keyboard,
-              paddingBottom: keyboard > 0 ? Spacing.two : insets.bottom,
               opacity: appear,
             },
           ]}>
@@ -532,11 +530,12 @@ export function CoachChat() {
             <FadingScroll
               mask
               fadeBottom={false}
+              underlay={dockHeight + dockBottom}
               fadeTop={insets.top + 28}
               scrollRef={scroller}
               containerStyle={[styles.messagesBox, { opacity: positioned ? 1 : 0 }]}
               style={styles.messages}
-              contentContainerStyle={[styles.messagesContent, { paddingTop: insets.top + HEADER_HEIGHT + Spacing.three * 2 }]}
+              contentContainerStyle={[styles.messagesContent, { paddingTop: insets.top + HEADER_HEIGHT + Spacing.three * 2, paddingBottom: dockHeight + dockBottom + Spacing.three }]}
               keyboardShouldPersistTaps="handled"
               onScroll={trackScroll}
               onTouchStart={() => {
@@ -588,18 +587,19 @@ export function CoachChat() {
               ) : null}
             </FadingScroll>
 
-            {/* El cuadro de texto, pegado abajo: crece con lo que escribes y lleva dentro el botón de enviar. */}
+            {/* El cuadro de texto flota abajo sobre la conversación, que pasa por detrás: crece con lo que escribes y lleva dentro el botón de enviar. */}
+            <View pointerEvents="box-none" style={[styles.dock, { bottom: dockBottom }]} onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}>
             {dictation.error ? (
-              <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center', paddingBottom: Spacing.one }}>
+              <ThemedText type="small" style={[styles.floatingText, { color: theme.textSecondary, backgroundColor: theme.background }]}>
                 {dictation.error}
               </ThemedText>
             ) : null}
             {photoError ? (
-              <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center', paddingBottom: Spacing.one }}>
+              <ThemedText type="small" style={[styles.floatingText, { color: theme.textSecondary, backgroundColor: theme.background }]}>
                 {photoError}
               </ThemedText>
             ) : null}
-            <View style={[styles.inputBox, { backgroundColor: theme.skySoft }]}>
+            <View style={[styles.inputBox, GLASS, { backgroundColor: theme.chatGlassAi, borderColor: theme.chatGlassAiEdge }]}>
               {pdf ? (
                 <View style={[styles.pdfChip, { backgroundColor: theme.background }]}>
                   <ThemedText type="smallBold" numberOfLines={1} style={styles.pdfName}>
@@ -687,6 +687,7 @@ export function CoachChat() {
               </Pressable>
               </View>
             </View>
+            </View>
           </View>
         </Animated.View>
       )}
@@ -737,14 +738,18 @@ const styles = StyleSheet.create({
   // El contenedor se ajusta al contenido y solo encoge si no cabe (el bocadillo tiene un alto máximo).
   // Un margen arriba: la conversación no toca el borde de la pantalla (la parte de arriba de lo que se desplaza se corta ahí).
   // Un hueco debajo para que el texto no quede pegado al cuadro de escritura al hacer scroll.
-  messagesBox: { flex: 1, marginTop: Spacing.three, marginBottom: Spacing.three },
+  messagesBox: { flex: 1, marginTop: Spacing.three },
+  dock: { position: 'absolute', left: 0, right: 0 },
+  floatingText: { alignSelf: 'center', textAlign: 'center', borderRadius: Radius.pill, paddingVertical: Spacing.one, paddingHorizontal: Spacing.three, marginBottom: Spacing.one },
   messages: { flex: 1 },
   // El hueco de abajo deja sitio para que un renglón nuevo se vea entero mientras la conversación se desliza hacia él.
-  messagesContent: { padding: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.two },
+  messagesContent: { padding: Spacing.three, gap: Spacing.two },
   row: { flexDirection: 'row' },
-  rowMine: { justifyContent: 'flex-end' },
+  // Sin bocadillo en las respuestas, el aire es lo que separa un turno del siguiente.
+  rowMine: { justifyContent: 'flex-end', marginVertical: Spacing.two },
   rowCoach: { justifyContent: 'flex-start' },
   bubble: { maxWidth: '88%', borderRadius: Radius.card, paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three },
+  answer: { flex: 1, paddingHorizontal: Spacing.one },
   activityBelow: { marginTop: Spacing.two },
   speakRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
   speak: { alignSelf: 'center' },
