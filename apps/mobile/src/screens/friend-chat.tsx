@@ -1,14 +1,14 @@
 import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendsOverview, type FriendMessage, type FriendReceipts, type OpenedOnce, type ReportReason } from '@trainer/shared';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Avatar } from '@/components/avatar';
 import { FadingScroll } from '@/components/fading-scroll';
 import { GLASS } from '@/components/glass';
-import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
+import { BACK_BUTTON_SIZE } from '@/components/back-button';
 import { useKeyboardInset } from '@/components/coach/coach-layout';
 import { LongPressView } from '@/components/long-press-view';
 import { Button } from '@/components/form';
@@ -30,6 +30,8 @@ const POLL_MS = 3000;
 /** A menos de esto (px) del final se considera que se está abajo: los mensajes nuevos bajan solos. */
 const AT_END_PX = 80;
 const INPUT_MIN_HEIGHT = 44;
+/** Lo que ocupa la cabecera flotante, para que los primeros mensajes no queden debajo. */
+const HEADER_SPACE = 60;
 const OVERLAP_MS = 5000;
 /** Los que manda el servidor de una vez. */
 const PAGE_MESSAGES = 100;
@@ -45,34 +47,70 @@ function statusOf(message: FriendMessage, receipts: FriendReceipts | null): Tick
   return 'sent';
 }
 
+/** Tras el último movimiento de la pantalla, lo que se espera para volver a enseñar la cabecera (ms). */
+const SETTLE_MS = 350;
+
 /**
- * La cabecera flotante: flecha, foto y nombre cada uno sobre su fondo blanco, por encima del resto. Entra con un fundido
- * (sin deslizarse), así no se nota el desfase entre lo que sube el sistema y lo que tarda la app en enterarse.
+ * Safari avisa tarde de cuánto ha desplazado la página al salir o esconderse el teclado: si la cabecera intentara seguirlo,
+ * se la vería subir y saltar. Así que mientras se mueve se esconde, y vuelve cuando la pantalla se queda quieta.
  */
-function FloatingHeader({ top, name, photoUrl, official, onBack }: { top: number; name?: string; photoUrl?: string | null; official?: boolean; onBack: () => void }) {
-  const theme = useTheme();
-  const opacity = useRef(new Animated.Value(0)).current;
+function useHiddenWhileMoving(): Animated.Value {
+  const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    Animated.timing(opacity, { toValue: 1, duration: 140, useNativeDriver: false }).start();
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    // Solo donde hay teclado en pantalla: en el ordenador no se mueve nada.
+    if (!window.matchMedia?.('(pointer: coarse)').matches) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const moved = () => {
+      opacity.stopAnimation();
+      opacity.setValue(0);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: false }).start(), SETTLE_MS);
+    };
+    // El foco avisa antes de que la pantalla empiece a moverse; `visualViewport`, mientras se mueve.
+    const focus = (e: FocusEvent) => {
+      if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) moved();
+    };
+    document.addEventListener('focusin', focus);
+    document.addEventListener('focusout', focus);
+    window.visualViewport?.addEventListener('resize', moved);
+    window.visualViewport?.addEventListener('scroll', moved);
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener('focusin', focus);
+      document.removeEventListener('focusout', focus);
+      window.visualViewport?.removeEventListener('resize', moved);
+      window.visualViewport?.removeEventListener('scroll', moved);
+    };
   }, [opacity]);
+  return opacity;
+}
+
+/** La cabecera del chat: tres piezas de cristal que flotan sobre la conversación (atrás, quién es y, si toca, silenciar). */
+function FloatingHeader({ top, name, photoUrl, official, onBack, right }: { top: number; name?: string; photoUrl?: string | null; official?: boolean; onBack: () => void; right?: ReactNode }) {
+  const theme = useTheme();
+  const opacity = useHiddenWhileMoving();
+  const glass = [styles.floatingChip, GLASS, { backgroundColor: theme.chatGlass, borderColor: theme.chatGlassEdge }];
   return (
     <Animated.View pointerEvents="box-none" style={[styles.floating, { top, opacity }]}>
-      {/* La flecha, dibujada y centrada en su círculo blanco. */}
-      <Pressable accessibilityRole="button" accessibilityLabel="Atrás" onPress={onBack} hitSlop={6} style={[styles.floatingChip, styles.floatingBack, { backgroundColor: theme.background }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Atrás" onPress={onBack} hitSlop={6} style={[glass, styles.floatingBack]}>
         <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
           <Path d="M14.5 5.5L8 12l6.5 6.5" stroke={theme.primaryText} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       </Pressable>
-      {/* La foto (o la inicial) va suelta, sin fondo, y a su derecha el nombre sobre blanco. */}
+      {/* La foto (o la inicial) va suelta, sin fondo, y a su derecha el nombre. */}
       <View style={styles.floatingWho}>
-        <Avatar name={name ?? '?'} photoUrl={photoUrl} official={official} size={40} />
-        <View style={[styles.floatingChip, styles.floatingName, { backgroundColor: theme.background }]}>
+        {/* La foto o la inicial, en un círculo con el mismo filo y relieve que los demás chips (y con fondo, para que el texto no se cuele). */}
+        <View style={[glass, styles.floatingBack, { backgroundColor: theme.background }]}>
+          <Avatar name={name ?? '?'} photoUrl={photoUrl} official={official} size={40} plain />
+        </View>
+        <View style={[glass, styles.floatingName]}>
           <ThemedText type="smallBold" numberOfLines={1}>
             {name ? (official ? name : `@${name}`) : 'Chat'}
           </ThemedText>
         </View>
       </View>
-      <View style={styles.floatingBack} />
+      {right ? <View style={[glass, styles.floatingBack]}>{right}</View> : <View style={styles.floatingSpace} />}
     </Animated.View>
   );
 }
@@ -152,6 +190,7 @@ export function FriendChatScreen() {
   // En iPhone, al salir el teclado lo visible se desplaza hacia arriba y la cabecera (flecha, foto y nombre) se perdía:
   // el chat se coloca exactamente en la parte visible, así la cabecera siempre está arriba del todo.
   const viewport = useVisualViewport();
+  const viewportTop = viewport?.top ?? 0;
   // El cuadro de texto flota sobre la conversación (que acaba donde empieza el teclado): se mide para dejarle sitio.
   const [dockHeight, setDockHeight] = useState(60);
   const dockGap = keyboard > 0 ? Spacing.two : insets.bottom + Spacing.three;
@@ -404,48 +443,39 @@ export function FriendChatScreen() {
 
   return (
     <ThemedView style={styles.root}>
-      {/* Con el teclado abierto, iPhone desplaza todo hacia arriba y la cabecera se sale de la pantalla: aparece flotando
-          arriba (sin moverse hacia abajo) con la flecha, la foto y el nombre. */}
-      {viewport && viewport.top > 8 ? (
-        <FloatingHeader top={viewport.top + insets.top + Spacing.one} name={friend?.username} photoUrl={friend?.photoUrl} official={friend?.official} onBack={back} />
-      ) : null}
-      <View style={[styles.column, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <BackButton onPress={back} />
-          <View style={styles.title}>
-            {/* Su foto (si la tiene aprobada) o su inicial, y a su lado el nombre. */}
-            {friend ? <Avatar name={friend.username} photoUrl={friend.photoUrl} official={friend.official} size={32} /> : null}
-            <ThemedText type="smallBold" numberOfLines={1} style={styles.titleText}>
-              {friendName ?? 'Chat'}
-            </ThemedText>
-          </View>
-          {/* La conversación del equipo no se bloquea, pero sí se silencia. */}
-          {friend?.official ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={friend.muted ? 'Activar los avisos' : 'Silenciar'}
-              onPress={() => void setMuted(id, !friend.muted).then(() => flash(friend.muted ? 'Avisos activados' : 'Silenciado: no te llegarán avisos'))}
-              hitSlop={6}
-              style={styles.bell}>
-              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-                <Path d="M6 17V11a6 6 0 1112 0v6l1.5 1.5h-15L6 17zM10 21h4" stroke={theme.textSecondary} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-                {friend.muted ? <Path d="M4 4l16 16" stroke={theme.textSecondary} strokeWidth={1.8} strokeLinecap="round" /> : null}
-              </Svg>
-            </Pressable>
-          ) : (
-            <View style={{ width: BACK_BUTTON_SIZE }} />
-          )}
-        </View>
-
+      <FloatingHeader
+        top={viewportTop + insets.top + Spacing.one}
+        name={friend?.username}
+        photoUrl={friend?.photoUrl}
+        official={friend?.official}
+        onBack={back}
+        // La conversación del equipo no se bloquea, pero sí se silencia.
+        right={
+          friend?.official ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={friend.muted ? 'Activar los avisos' : 'Silenciar'}
+            onPress={() => void setMuted(id, !friend.muted).then(() => flash(friend.muted ? 'Avisos activados' : 'Silenciado: no te llegarán avisos'))}
+            hitSlop={6}
+            style={styles.bell}>
+            <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+              <Path d="M6 17V11a6 6 0 1112 0v6l1.5 1.5h-15L6 17zM10 21h4" stroke={theme.textSecondary} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+              {friend.muted ? <Path d="M4 4l16 16" stroke={theme.textSecondary} strokeWidth={1.8} strokeLinecap="round" /> : null}
+            </Svg>
+          </Pressable>
+          ) : undefined
+        }
+      />
+      <View style={styles.column}>
         {/* Como en el chat con el entrenador: el texto se desvanece suavemente arriba y queda un margen antes del cuadro de texto. */}
         <FadingScroll
           mask
           fadeBottom={false}
-          fadeTop={36}
+          fadeTop={insets.top + HEADER_SPACE + Spacing.four}
           scrollRef={scroller}
-          containerStyle={[styles.messagesBox, { marginBottom: keyboard }]}
+          containerStyle={[styles.messagesBox, { marginTop: viewportTop, marginBottom: keyboard }]}
           style={styles.list}
-          contentContainerStyle={[styles.messages, { paddingBottom: dockHeight + dockGap + Spacing.three }]}
+          contentContainerStyle={[styles.messages, { paddingTop: insets.top + HEADER_SPACE, paddingBottom: dockHeight + dockGap + Spacing.three }]}
           underlay={dockHeight + dockGap}
           keyboardShouldPersistTaps="handled"
           scrollEventThrottle={100}
@@ -719,9 +749,6 @@ export function FriendChatScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, alignItems: 'center' },
   column: { flex: 1, width: '100%', maxWidth: 720 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.two, paddingTop: Spacing.two },
-  title: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
-  titleText: { flexShrink: 1 },
   messagesBox: { flex: 1 },
   dock: { position: 'absolute', left: 0, right: 0 },
   list: { flex: 1 },
@@ -745,8 +772,9 @@ const styles = StyleSheet.create({
   onceCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: Spacing.two, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, marginBottom: Spacing.one },
   onceCardText: { flexShrink: 1 },
   floating: { position: 'absolute', left: Spacing.two, right: Spacing.two, zIndex: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  floatingChip: { borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  floatingChip: { borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   floatingBack: { width: 44, height: 44 },
+  floatingSpace: { width: 44 },
   floatingWho: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexShrink: 1 },
   floatingName: { paddingVertical: 8, paddingHorizontal: Spacing.three, flexShrink: 1 },
   attach: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
