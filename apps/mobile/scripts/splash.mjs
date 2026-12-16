@@ -136,10 +136,13 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.sw,.sl,#splash-text{animation:none!important}}
 `.replace(/\n/g, "");
 
+// Instalada en el móvil, la altura sale de la pantalla y no de la ventana: al abrirse, iOS tarda un instante en dar la
+// definitiva y las ondas (que se estiran a esa altura) pegaban un salto.
 // Se quita cuando la app avisa (nunca antes de que se haya leído el nombre) o, si algo falla, a los 6 s. En las páginas
 // legales, que se abren desde fuera, no sale.
 const SCRIPT = `(function(){var s=document.getElementById('splash');if(!s)return;
 if(/\\/(normas|privacidad)\\/?$/.test(location.pathname)){s.remove();return}
+if((navigator.standalone||matchMedia('(display-mode: standalone)').matches)&&innerHeight>innerWidth){s.style.bottom='auto';s.style.height=screen.height+'px'}
 var metas=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),colors=metas.map(function(m){return m.content});
 metas.forEach(function(m){m.content='#63BACF'});
 var start=Date.now(),min=matchMedia('(prefers-reduced-motion: reduce)').matches?500:1700,gone=false;
