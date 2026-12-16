@@ -399,7 +399,7 @@ const GUIDES: Record<string, ExerciseGuide> = {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
       'Sujeta la goma en un punto alto y firme y arrodíllate unos pasos detrás, de frente, con el tronco erguido.',
-      'Agarra los extremos algo más anchos que los hombros y aprieta abdomen y glúteos.',
+      'Coge un extremo con cada mano, palmas mirándose y el pulgar rodeando la goma, y aprieta abdomen y glúteos.',
       'Lleva los codos hacia abajo y un poco atrás, pegados a las costillas, hasta que las manos lleguen a las clavículas.',
       'Aprieta la espalda abajo y vuelve despacio con los brazos estirados hacia el anclaje.',
     ],
