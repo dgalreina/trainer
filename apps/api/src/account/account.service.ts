@@ -11,7 +11,7 @@ import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { ACCOUNT_DELETION_GRACE_DAYS, type AccountStatus } from "@trainer/shared";
 import type { Connection, Model } from "mongoose";
 import { PhotoStorage } from "../photos/photo-storage.js";
-import { AccountDeletionDoc, AccountSuspensionDoc } from "./account.schema.js";
+import { AccountDeletionDoc, AccountSuspensionDoc, LegalConsentDoc } from "./account.schema.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Lo que sabe la guarda sobre quién está pendiente se guarda este rato: la guarda corre en cada petición. */
@@ -29,6 +29,7 @@ const DELETE_BY_USER_ID = [
   "coach_plans",
   "coach_reviews",
   "diets",
+  "legal_consents",
   "meal_logs",
   "profile_photos",
   "profiles",
@@ -68,6 +69,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     @InjectModel(AccountSuspensionDoc.name) private readonly suspensions: Model<AccountSuspensionDoc>,
     @InjectConnection() private readonly connection: Connection,
     private readonly storage: PhotoStorage,
+    @InjectModel(LegalConsentDoc.name) private readonly consents: Model<LegalConsentDoc>,
   ) {}
 
   onModuleInit(): void {
@@ -96,8 +98,14 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
   }
 
   async status(userId: string): Promise<AccountStatus> {
-    const s = await this.state(userId, true);
-    return { pendingDeletion: s.deleteAt && s.requestedAt ? { requestedAt: s.requestedAt.toISOString(), deleteAt: s.deleteAt.toISOString() } : null, suspended: s.suspended };
+    const [s, consent] = await Promise.all([this.state(userId, true), this.consents.findOne({ userId }).sort({ version: -1 }).lean()]);
+    return { legalVersion: consent?.version ?? 0, pendingDeletion: s.deleteAt && s.requestedAt ? { requestedAt: s.requestedAt.toISOString(), deleteAt: s.deleteAt.toISOString() } : null, suspended: s.suspended };
+  }
+
+  /** Apunta que acepta las normas y la privacidad (repetirlo no cambia la fecha de la primera vez). */
+  async acceptLegal(userId: string, version: number): Promise<AccountStatus> {
+    await this.consents.updateOne({ userId, version }, { $setOnInsert: { userId, version, acceptedAt: new Date() } }, { upsert: true });
+    return this.status(userId);
   }
 
   /** Para la guarda: cuándo se borra la cuenta, o null si no está pendiente. */

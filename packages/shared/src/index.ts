@@ -30,3 +30,4 @@ export * from "./friends";
 export * from "./push";
 export * from "./study";
 export * from "./plan";
+export * from "./legal";

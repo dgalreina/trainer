@@ -34,3 +34,19 @@ export class AccountSuspensionDoc {
 
 export type AccountSuspensionDocument = HydratedDocument<AccountSuspensionDoc>;
 export const AccountSuspensionSchema = SchemaFactory.createForClass(AccountSuspensionDoc);
+
+/** Qué versión de las normas y la privacidad aceptó cada persona, y cuándo. */
+@Schema({ collection: "legal_consents" })
+export class LegalConsentDoc {
+  @Prop({ type: String, required: true })
+  userId!: string;
+
+  @Prop({ type: Number, required: true })
+  version!: number;
+
+  @Prop({ type: Date, required: true })
+  acceptedAt!: Date;
+}
+
+export const LegalConsentSchema = SchemaFactory.createForClass(LegalConsentDoc);
+LegalConsentSchema.index({ userId: 1, version: 1 }, { unique: true });

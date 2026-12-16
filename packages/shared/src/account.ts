@@ -6,6 +6,8 @@ export interface AccountStatus {
   pendingDeletion: { requestedAt: string; deleteAt: string } | null;
   /** Un administrador ha suspendido la cuenta (no se dice el motivo: es cosa del administrador). */
   suspended: boolean;
+  /** La última versión de las normas y la privacidad que ha aceptado (0 = ninguna). */
+  legalVersion?: number;
 }
 
 /** Código del error 403 que da la API a una cuenta pendiente de borrado en cualquier ruta que no sea la de la cuenta. */

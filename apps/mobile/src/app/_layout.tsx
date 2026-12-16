@@ -53,7 +53,11 @@ function RootNavigator() {
         <Stack.Screen name="dieta-amiga/[id]" />
         <Stack.Screen name="ajustes" />
         <Stack.Screen name="plan" />
+        <Stack.Screen name="acerca" />
       </Stack.Protected>
+      {/* Las normas y la privacidad se pueden abrir sin sesión (es la URL pública que piden las tiendas). */}
+      <Stack.Screen name="normas" />
+      <Stack.Screen name="privacidad" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
       </Stack.Protected>

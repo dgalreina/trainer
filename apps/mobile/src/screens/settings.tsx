@@ -159,6 +159,9 @@ export function SettingsScreen() {
       <Group title="Ejercicios" />
       <Button title="Catálogo de ejercicios" variant="secondary" onPress={() => router.push('/ejercicios')} />
 
+      <Group title="Información" />
+      <Button title="Acerca de Élite Trainer" variant="secondary" onPress={() => router.push('/acerca')} />
+
       {usage?.isAdmin ? null : (
         <>
           <Group title="Cuenta" />

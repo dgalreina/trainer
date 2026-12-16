@@ -131,6 +131,12 @@ Mientras la app la usan solo el usuario y sus amigos el riesgo es muy bajo; ante
 - Opcional más adelante: revisión automática por IA de las fotos antes de entregarlas.
 - Y, de las listas de arriba: borrar los datos sociales (fotos de perfil, fotos de chat, reportes, mensajes, ubicación) al borrar la cuenta; límites de búsquedas y solicitudes; tope de copias guardadas por usuario al compartir entrenamientos y dietas.
 
+## Aceptación de normas y «Acerca de» (2026-12-16)
+
+- Quien no ha aceptado la versión actual (`LEGAL_VERSION`, `packages/shared/src/legal.ts`) ve `LegalGate` en lugar de la app (`lib/account.tsx`): normas y privacidad, datos de salud y tener 16 años o más (el Estudio pide 18). Colección `legal_consents`; `POST /me/account/consent`; `legalVersion` en `GET /me/account`. Si cambian los textos de forma relevante, subir la versión.
+- Textos **borrador** (sin revisar por un abogado) en `apps/mobile/src/lib/legal-texts.ts`; públicos sin sesión en `/normas` y `/privacidad`. «Acerca de» en Ajustes (`/acerca`). El correo de contacto es `CONTACT_EMAIL` (cambiarlo si se crea uno propio para la app).
+- Inventario para la app nativa en `docs/inventario-nativo.md`.
+
 ## Borrar y suspender cuentas (2026-12-10)
 
 - **Borrar mi cuenta** (Ajustes > Cuenta, mantener pulsado; no sale para administradores): **30 días de gracia** (`ACCOUNT_DELETION_GRACE_DAYS`, `packages/shared/src/account.ts`; colección `account_deletions`). Mientras tanto la cuenta se oculta (`hidden` en `social_profiles`: un middleware de consulta la quita de búsquedas, amigos y demás salvo con la opción `withHidden`) y el `AccountGuard` global (segundo `APP_GUARD` tras el de Cognito) responde 403 `account_pending_deletion` a todo salvo las rutas `@AllowPendingDeletion()` (`/me/account`). Cognito **no** se deshabilita: así puede entrar y ver `AccountPending` con «Recuperar mi cuenta», «Borrar ahora» (mantener pulsado 5 s) y «Cerrar sesión». API: `GET /me/account`, `POST/DELETE /me/account/deletion`, `POST /me/account/delete-now`.

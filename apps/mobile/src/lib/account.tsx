@@ -1,7 +1,8 @@
-import { ACCOUNT_PENDING_CODE, type AccountStatus } from '@trainer/shared';
+import { ACCOUNT_PENDING_CODE, type AccountStatus, LEGAL_VERSION } from '@trainer/shared';
 import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { AccountPending, AccountSuspended } from '@/components/account-pending';
+import { LegalGate } from '@/components/legal-gate';
 import { api, setAccountPendingListener } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -58,12 +59,20 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setEpoch((n) => n + 1);
   }, []);
 
+  const acceptLegal = useCallback(async () => {
+    setStatus(await api.post<AccountStatus>('/me/account/consent', { version: LEGAL_VERSION }));
+  }, []);
+
   const value = useMemo(() => ({ requestDeletion }), [requestDeletion]);
 
   if (signedIn && !checked) return null;
   if (signedIn && status?.suspended) return <AccountSuspended />;
   if (signedIn && status?.pendingDeletion) {
     return <AccountPending deleteAt={status.pendingDeletion.deleteAt} onRecover={recover} />;
+  }
+  // Sin `legalVersion` (servidor anterior o sin conexión) no se pide nada.
+  if (signedIn && status?.legalVersion !== undefined && status.legalVersion < LEGAL_VERSION) {
+    return <LegalGate updated={status.legalVersion > 0} onAccept={acceptLegal} onDelete={requestDeletion} />;
   }
   return (
     <AccountContext.Provider value={value}>
