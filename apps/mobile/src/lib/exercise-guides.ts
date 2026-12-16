@@ -395,6 +395,18 @@ const GUIDES: Record<string, ExerciseGuide> = {
   // De rodillas, goma anclada arriba, agarre algo más ancho que los hombros, codos a las costillas:
   // https://fitbod.me/exercises/handle-band-lat-pulldown, https://www.rehabhero.ca/exercise/banded-lat-pulldown y
   // https://livestrong.com/article/13729268-resistance-band-workout-mistakes (resumen del buscador).
+  // Escápulas juntas, pies empujando el suelo, bajar hasta el pecho y empujar arriba y hacia dentro:
+  // https://barbend.com/Dumbbell-Bench-Press (leída entera). Palmas hacia los pies: foto de free-exercise-db.
+  'press de banca con mancuernas': {
+    purpose: ['Pecho. También trabaja la parte delantera del hombro y el tríceps.'],
+    steps: [
+      'Túmbate en el banco con los pies apoyados en el suelo y junta las escápulas.',
+      'Empieza con los brazos estirados sobre el pecho y las palmas hacia los pies.',
+      'Baja despacio, abriendo un poco, hasta que las mancuernas queden a los lados del pecho.',
+      'Empuja hacia arriba y hacia dentro, sin perder la tensión de la espalda.',
+    ],
+    avoid: ['Coger demasiado peso: cuesta más controlarlo que con la barra.', 'Bajar a medias.', 'Soltar las escápulas o levantar los pies.'],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
