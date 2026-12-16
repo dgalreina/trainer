@@ -1,4 +1,4 @@
-"""Genera el logo de Élite Trainer: ondas suaves abajo, fondo casi blanco y una É salmón-rosa grande en el centro.
+"""Genera el logo de Élite Trainer: un horizonte de ondas (verde azulado arriba, salmón abajo) y una É blanca.
 
     python apps/mobile/scripts/generate-logo.py
 
@@ -32,107 +32,76 @@ if CHROME is None:
     raise SystemExit("No encuentro Chrome: indica su ruta en la variable CHROME")
 os.makedirs(BRANDING, exist_ok=True)
 
-# Color de la É: "salmon" (degradado salmón-rosa, el de la app) o "dark" (gris oscuro, el del texto).
-#   python apps/mobile/scripts/generate-logo.py [salmon|dark]
-MARKS = {
-    "salmon": {"top": "#FF8F7E", "bottom": "#F86A8E", "shadow": "#F2708A", "shadow_opacity": 0.28},
-    "dark": {"top": "#3A2F34", "bottom": "#2B2024", "shadow": "#2B2024", "shadow_opacity": 0.10},
-}
-VARIANT = sys.argv[1] if len(sys.argv) > 1 else "salmon"
-if VARIANT not in MARKS:
-    raise SystemExit(f"Variante desconocida: {VARIANT}. Usa: {', '.join(MARKS)}")
-MARK = MARKS[VARIANT]
+# El horizonte, a media altura. Cada lado tiene cinco ondas planas de una sola familia de color, pequeñas y claras
+# junto al horizonte y más grandes e intensas hacia los bordes (perspectiva). Pocos colores a propósito: con azul
+# fuerte, amarillo y rosa a la vez parecía una bandera.
+HORIZON = 512
 
-# Las ondas van en la parte baja, translúcidas como las de la app: se superponen y sus colores se
-# mezclan donde se cruzan. Eso solo queda limpio sobre un fondo casi blanco (sobre salmón se
-# mezclaba en tonos apagados). El cielo entra desvaneciéndose desde transparente, sin cruzarse con
-# el salmón: mezclados dan un malva grisáceo. Una primera versión con ondas intensas por todo el
-# cuadrado y azules fuertes parecía de playa más que de gimnasio.
-SPAN = 1024
-ORIGIN = 0
-TILT = 0
-
-# (y_base, amplitud, ciclos, fase, degradado, opacidad) de atrás adelante.
-LAYERS = [
-    (712, 64, 1.2, 4.5, "gSky", 0.60),
-    (770, 60, 0.9, 0.6, "gPeach", 0.48),
-    (828, 56, 1.1, 2.4, "gPink", 0.42),
-    (892, 50, 1.5, 4.1, "gSalmon", 0.36),
+# (y_base, amplitud, ciclos, fase, color), del horizonte hacia fuera.
+SKY = [
+    (496, 7, 3.1, 2.2, "#CAEEE3"),
+    (456, 16, 2.2, 5.1, "#A6E2DB"),
+    (380, 31, 1.55, 2.6, "#8FD9D6"),
+    (276, 50, 1.1, 0.3, "#7ACDD9"),
+    (150, 66, 0.8, 4.0, "#63BACF"),
+]
+GROUND = [
+    (528, 7, 3.4, 0.4, "#FFD9B1"),
+    (566, 17, 2.3, 2.9, "#FFBEA4"),
+    (642, 33, 1.6, 0.9, "#FFA597"),
+    (746, 52, 1.15, 3.9, "#FF918B"),
+    (874, 68, 0.85, 1.2, "#F77884"),
 ]
 
-GRADIENTS = {
-    # nombre: (color de inicio, alfa de inicio, color de fin, alfa de fin)
-    "gSky": ("#8ED3F2", 0.0, "#8ED3F2", 1.0),
-    "gPeach": ("#FFB98A", 1.0, "#FFA9BA", 1.0),
-    "gPink": ("#FFA9BA", 1.0, "#FF8F7E", 1.0),
-    "gSalmon": ("#FF8F7E", 1.0, "#FFB98A", 1.0),
-}
 
-
-def wave_path(base, amp, cycles, phase, step=8):
-    """Área bajo una curva suave, hasta muy por debajo del icono."""
+def wave_path(base, amp, cycles, phase, edge, left=-8, right=1032):
+    """Área entre una curva suave y `edge` (por encima del icono en el cielo, por debajo en el suelo)."""
     pts = []
-    x = ORIGIN
-    while x <= ORIGIN + SPAN:
-        t = (x - ORIGIN) / SPAN * math.pi * 2 * cycles + phase
-        y = base + amp * (math.sin(t) + 0.12 * math.sin(t * 1.7 + 1))
-        pts.append((x, y))
-        x += step
-    bottom = 2000
-    return (
-        f"M{ORIGIN},{bottom} L"
-        + " L".join(f"{px},{py:.1f}" for px, py in pts)
-        + f" L{ORIGIN + SPAN},{bottom} Z"
-    )
+    for x in range(left, right + 1, 4):
+        t = x / 1024 * math.tau * cycles + phase
+        pts.append(f"{x},{base + amp * (math.sin(t) + 0.12 * math.sin(t * 1.7 + 1)):.1f}")
+    return f"M{left},{edge} L" + " L".join(pts) + f" L{right},{edge} Z"
 
 
-def logo_svg(mark_scale=1.0):
-    """mark_scale < 1 deja más margen alrededor de la É (para el icono «maskable»)."""
-    gradient_defs = "\n".join(
-        f'    <linearGradient id="{name}" x1="0" y1="0" x2="1" y2="0">\n'
-        f'      <stop offset="0" stop-color="{a}" stop-opacity="{aa}"/>\n'
-        f'      <stop offset="1" stop-color="{b}" stop-opacity="{ba}"/>\n'
-        f"    </linearGradient>"
-        for name, (a, aa, b, ba) in GRADIENTS.items()
-    )
-    paths = "\n".join(
-        f'      <path d="{wave_path(base, amp, cycles, phase)}" fill="url(#{g})" fill-opacity="{op}"/>'
-        for base, amp, cycles, phase, g, op in LAYERS
-    )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#FFF4F0"/>
-    </linearGradient>
-    <!-- La É: degradado de arriba a abajo (según la variante). Coordenadas del propio trazo. -->
-    <linearGradient id="mark" gradientUnits="userSpaceOnUse" x1="350" y1="140" x2="690" y2="770">
-      <stop offset="0" stop-color="{MARK['top']}"/>
-      <stop offset="1" stop-color="{MARK['bottom']}"/>
-    </linearGradient>
-{gradient_defs}
-    <!-- Región fija (no relativa al trazo): si no, la sombra se recorta y deja un borde visible. -->
-    <filter id="shadow" filterUnits="userSpaceOnUse" x="150" y="40" width="750" height="900">
-      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="{MARK['shadow']}" flood-opacity="{MARK['shadow_opacity']}"/>
-    </filter>
-    <clipPath id="square"><rect width="1024" height="1024"/></clipPath>
-  </defs>
-  <g clip-path="url(#square)">
-    <rect width="1024" height="1024" fill="url(#bg)"/>
-    <g transform="rotate({TILT} 512 512)">
-{paths}
-    </g>
-  </g>
-  <g transform="translate(512 478) scale({mark_scale}) translate(-512 -512)" filter="url(#shadow)"
-     fill="none" stroke="url(#mark)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round">
+def logo_svg(mark_scale=1.0, waves=True, mark=True, shadow=True, width=1024, height=1024, rounded=0):
+    """mark_scale < 1 deja más margen alrededor de la É. `width`/`height` mayores que 1024:1024 enseñan más paisaje
+    a los lados (la imagen del enlace); `rounded` redondea las esquinas (pantalla de arranque)."""
+    view_w = round(1024 * width / height)
+    x0 = (1024 - view_w) // 2
+    background = ""
+    if waves:
+        background = f'''<rect x="{x0}" width="{view_w}" height="{HORIZON}" fill="{SKY[0][4]}"/>
+  <rect x="{x0}" y="{HORIZON}" width="{view_w}" height="{1024 - HORIZON}" fill="{GROUND[0][4]}"/>
+''' + "\n".join(
+            f'  <path d="{wave_path(base, amp, cycles, phase, edge, x0 - 8, x0 + view_w + 8)}" fill="{color}"/>'
+            for layers, edge in ((SKY, -20), (GROUND, 1044))
+            for base, amp, cycles, phase, color in layers
+        )
+    letter = ""
+    if mark:
+        flt = ' filter="url(#shadow)"' if shadow else ""
+        letter = f'''<g transform="translate(512 492) scale({mark_scale}) translate(-512 -512)"{flt}
+     fill="none" stroke="#FFFFFF" stroke-width="82" stroke-linecap="round" stroke-linejoin="round">
     <!-- E: un solo trazo redondeado, con la barra del medio más corta -->
     <path d="M652 372 H388 V722 H652"/>
     <path d="M388 547 H596"/>
     <!-- Acento de la É -->
-    <path d="M472 262 L586 214" stroke-width="64"/>
+    <path d="M472 262 L586 214" stroke-width="68"/>
+  </g>'''
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0} 0 {view_w} 1024" width="{width}" height="{height}">
+  <defs>
+    <!-- Región fija (no relativa al trazo): si no, la sombra se recorta y deja un borde visible. -->
+    <filter id="shadow" filterUnits="userSpaceOnUse" x="100" y="0" width="850" height="950">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#2F6F68" flood-opacity="0.32"/>
+    </filter>
+    <clipPath id="corners"><rect x="{x0}" width="{view_w}" height="1024" rx="{rounded}"/></clipPath>
+  </defs>
+  <g clip-path="url(#corners)">
+  {background}
+  {letter}
   </g>
 </svg>
-"""
+'''
 
 
 def write(path, text):
@@ -144,35 +113,43 @@ write(os.path.join(BRANDING, "logo.svg"), logo_svg(1.0))
 write(os.path.join(BRANDING, "logo-maskable.svg"), logo_svg(0.78))
 
 
-def render(svg_name, size, out_path):
-    """Renderiza el SVG a PNG con Chrome, a `size` x `size` píxeles."""
-    svg = open(os.path.join(BRANDING, svg_name), encoding="utf8").read()
+def render(svg, width, height, out_path):
+    """Renderiza el SVG a PNG con Chrome (con fondo transparente donde no se pinta nada)."""
     html = (
         "<!doctype html><meta charset=utf-8>"
         "<style>html,body{margin:0;padding:0;background:transparent}svg{display:block;width:%dpx;height:%dpx}</style>%s"
-        % (size, size, svg)
+        % (width, height, svg)
     )
-    page = os.path.join(TMP, f"logo-{size}.html")
+    page = os.path.join(TMP, f"logo-{width}x{height}.html")
     write(page, html)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     subprocess.run(
         [
-            CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-            "--force-device-scale-factor=1", f"--window-size={size},{size}",
+            CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--default-background-color=00000000",
+            "--force-device-scale-factor=1", f"--window-size={width},{height}",
             f"--screenshot={out_path}", "file:///" + page.replace("\\", "/"),
         ],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    print(f"{size:>5} px -> {os.path.relpath(out_path, ROOT)}")
+    print(f"{width:>5} x {height:<5} -> {os.path.relpath(out_path, ROOT)}")
 
 
 PUBLIC = os.path.join(ROOT, "public")
 IMAGES = os.path.join(ROOT, "assets", "images")
 
-render("logo.svg", 1024, os.path.join(IMAGES, "icon.png"))
-render("logo.svg", 512, os.path.join(PUBLIC, "icon-512.png"))
-render("logo.svg", 192, os.path.join(PUBLIC, "icon-192.png"))
-render("logo.svg", 180, os.path.join(PUBLIC, "apple-touch-icon.png"))
-render("logo.svg", 48, os.path.join(IMAGES, "favicon.png"))
-render("logo-maskable.svg", 512, os.path.join(PUBLIC, "icon-maskable-512.png"))
+full = logo_svg(1.0)
+# Web (PWA), favicon e icono de la app (el que verá la App Store).
+render(full, 1024, 1024, os.path.join(IMAGES, "icon.png"))
+render(full, 512, 512, os.path.join(PUBLIC, "icon-512.png"))
+render(full, 192, 192, os.path.join(PUBLIC, "icon-192.png"))
+render(full, 180, 180, os.path.join(PUBLIC, "apple-touch-icon.png"))
+render(full, 48, 48, os.path.join(IMAGES, "favicon.png"))
+render(logo_svg(0.78), 512, 512, os.path.join(PUBLIC, "icon-maskable-512.png"))
+# La imagen que sale al mandar el enlace de la web.
+render(logo_svg(1.0, width=1200, height=630), 1200, 630, os.path.join(PUBLIC, "og-image.png"))
+# Pantalla de arranque nativa e icono adaptable de Android (fondo, É y É para el tema monocromo).
+render(logo_svg(1.0, rounded=230), 1024, 1024, os.path.join(IMAGES, "splash-icon.png"))
+render(logo_svg(mark=False), 1024, 1024, os.path.join(IMAGES, "android-icon-background.png"))
+render(logo_svg(0.72, waves=False), 1024, 1024, os.path.join(IMAGES, "android-icon-foreground.png"))
+render(logo_svg(0.72, waves=False, shadow=False), 1024, 1024, os.path.join(IMAGES, "android-icon-monochrome.png"))
 print("listo")

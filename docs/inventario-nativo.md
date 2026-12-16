@@ -58,3 +58,7 @@ Estimación (sin medir): lo imprescindible, de 3 a 5 días de trabajo con prueba
 ## Android
 
 El mismo código sirve para iOS y Android (Expo). Cambia: cuenta de Google Play (25 $, y para cuentas personales nuevas una prueba cerrada con unos 12 probadores durante 14 días; comprobar la cifra al llegar), avisos por FCM, productos de compra en Google Play con RevenueCat, Health Connect en vez de HealthKit y el formulario de datos de Google. Mejor hacer iOS primero.
+
+## Iconos y pantalla de arranque
+
+El icono de iOS, los adaptables de Android y la imagen de arranque (`splash-icon.png`) ya salen del logo (`scripts/generate-logo.py`), sin probar en un build nativo. Falta la animación de arranque (`components/animated-icon.tsx`), que sigue siendo la de la plantilla de Expo (logo de Expo sobre azul).

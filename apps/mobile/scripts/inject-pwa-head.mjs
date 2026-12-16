@@ -10,8 +10,22 @@ import { join } from "node:path";
 const app = JSON.parse(readFileSync("app.json", "utf8"));
 const base = app.expo.experiments?.baseUrl ?? "";
 
+// La vista previa al mandar el enlace (WhatsApp, iMessage…). La imagen tiene que ir con la dirección completa.
+const site = "https://dgalreina.github.io" + base;
+const description = "Tu entrenador personal: entrenos, dieta y progreso.";
+
 const tags = [
   `<title>Élite Trainer</title>`,
+  `<meta name="description" content="${description}"/>`,
+  `<meta property="og:type" content="website"/>`,
+  `<meta property="og:site_name" content="Élite Trainer"/>`,
+  `<meta property="og:title" content="Élite Trainer"/>`,
+  `<meta property="og:description" content="${description}"/>`,
+  `<meta property="og:url" content="${site}/"/>`,
+  `<meta property="og:image" content="${site}/og-image.png"/>`,
+  `<meta property="og:image:width" content="1200"/>`,
+  `<meta property="og:image:height" content="630"/>`,
+  `<meta name="twitter:card" content="summary_large_image"/>`,
   `<link rel="manifest" href="${base}/manifest.webmanifest"/>`,
   `<link rel="apple-touch-icon" href="${base}/apple-touch-icon.png"/>`,
   `<meta name="apple-mobile-web-app-capable" content="yes"/>`,
