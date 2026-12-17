@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Élite Trainer",
+    "name": "Horyzon",
     "slug": "trainer",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -22,8 +22,8 @@
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png",
-      "name": "Élite Trainer",
-      "shortName": "Élite Trainer",
+      "name": "Horyzon",
+      "shortName": "Horyzon",
       "backgroundColor": "#ffffff",
       "themeColor": "#FF8F7E"
     },

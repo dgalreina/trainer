@@ -1,5 +1,5 @@
-// La pantalla de arranque de la web: un horizonte de ondas (como el icono), la É en el centro, que se desliza a la
-// izquierda mientras salen las letras de «ÉLITE TRAINER». Va escrita en el propio HTML (`inject-pwa-head.mjs`), así que
+// La pantalla de arranque de la web: un horizonte de ondas (como el icono), la H en el centro, que se desliza a la
+// izquierda mientras salen las letras de «HORYZON». Va escrita en el propio HTML (`inject-pwa-head.mjs`), así que
 // se ve antes de que cargue la app, y se anima solo con CSS (`transform` y `opacity`): no se traba mientras el móvil
 // ejecuta el JavaScript. La app avisa de que ya está lista con `window.__splashDone()` (ver `src/lib/splash.ts`).
 
@@ -71,13 +71,11 @@ function wavesHtml() {
 
 // Letras de un solo trazo redondeado, de 100 de alto, como la É del logo: [ancho, trazo].
 const LETTERS = {
-  É: [56, "M56 0H0V100H56M0 50H44M17 -30L43 -44"],
-  L: [42, "M0 0V100H42"],
-  I: [0, "M0 0V100"],
-  T: [52, "M0 0H52M26 0V100"],
-  E: [48, "M48 0H0V100H48M0 50H39"],
+  H: [54, "M0 0V100M54 0V100M0 50H54"],
+  O: [66, "M33 0C77 0 77 100 33 100C-11 100 -11 0 33 0Z"],
+  Y: [58, "M0 0L29 48L58 0M29 48V100"],
+  Z: [54, "M0 0H54L0 100H54"],
   R: [48, "M0 100V0H26C55 0 55 52 26 52H0M23 52L48 100"],
-  A: [58, "M0 100L29 0L58 100M11 68H47"],
   N: [50, "M0 100V0L50 100V0"],
 };
 const GAP = 32;
@@ -93,7 +91,7 @@ const EASE = "cubic-bezier(.37,0,.63,1)";
 function textHtml() {
   let x = 0;
   const placed = [];
-  for (const ch of "ÉLITE TRAINER") {
+  for (const ch of "HORYZON") {
     if (ch === " ") {
       x += SPACE - GAP;
       continue;
@@ -103,9 +101,9 @@ function textHtml() {
   }
   const total = x - GAP;
   const pct = (v) => `${((v / total) * 100).toFixed(3)}%`;
-  // La É sale en el centro y la palabra entera se va deslizando hacia la izquierda, sin parar, mientras las letras
+  // La H sale en el centro y la palabra entera se va deslizando hacia la izquierda, sin parar, mientras las letras
   // aparecen una a una por la derecha: lo ya visible queda siempre centrado. Nada se mueve hacia la derecha.
-  const first = LETTERS["É"][0];
+  const first = LETTERS["H"][0];
   const letters = placed.map(({ ch, x: at }, i) => {
     const [w, d] = LETTERS[ch];
     const box = w + 2 * PAD;
@@ -117,7 +115,7 @@ function textHtml() {
       `<svg viewBox="${-PAD} -60 ${box} 180"><path d="${d}"/></svg></div>`
     );
   });
-  // Al empezar, la É (sola) en el centro: la palabra entera está desplazada a la derecha.
+  // Al empezar, la H (sola) en el centro: la palabra entera está desplazada a la derecha.
   const from = (((total - first) / 2 / total) * 100 - 50).toFixed(3);
   return `<div id="splash-text" style="--from:${from}%;aspect-ratio:${total}/100">${letters.join("")}</div>`;
 }

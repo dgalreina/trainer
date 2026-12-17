@@ -17,11 +17,11 @@ const site = "https://dgalreina.github.io" + base;
 const description = "Tu entrenador personal: entrenos, dieta y progreso.";
 
 const tags = [
-  `<title>Élite Trainer</title>`,
+  `<title>Horyzon</title>`,
   `<meta name="description" content="${description}"/>`,
   `<meta property="og:type" content="website"/>`,
-  `<meta property="og:site_name" content="Élite Trainer"/>`,
-  `<meta property="og:title" content="Élite Trainer"/>`,
+  `<meta property="og:site_name" content="Horyzon"/>`,
+  `<meta property="og:title" content="Horyzon"/>`,
   `<meta property="og:description" content="${description}"/>`,
   `<meta property="og:url" content="${site}/"/>`,
   `<meta property="og:image" content="${site}/og-image.png"/>`,
@@ -32,7 +32,7 @@ const tags = [
   `<link rel="apple-touch-icon" href="${base}/apple-touch-icon.png"/>`,
   `<meta name="apple-mobile-web-app-capable" content="yes"/>`,
   `<meta name="mobile-web-app-capable" content="yes"/>`,
-  `<meta name="apple-mobile-web-app-title" content="Élite"/>`,
+  `<meta name="apple-mobile-web-app-title" content="Horyzon"/>`,
   // "default": iOS adapta el texto de la barra de estado al modo claro u oscuro.
   `<meta name="apple-mobile-web-app-status-bar-style" content="default"/>`,
   `<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"/>`,

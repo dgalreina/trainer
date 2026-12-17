@@ -1,4 +1,4 @@
-"""Genera el logo de Élite Trainer: un horizonte de ondas (verde azulado arriba, salmón abajo) y una É blanca.
+"""Genera el logo de Élite Trainer: un horizonte de ondas (verde azulado arriba, salmón abajo), sin letra.
 
     python apps/mobile/scripts/generate-logo.py
 
@@ -63,7 +63,7 @@ def wave_path(base, amp, cycles, phase, edge, left=-8, right=1032):
     return f"M{left},{edge} L" + " L".join(pts) + f" L{right},{edge} Z"
 
 
-def logo_svg(mark_scale=1.0, waves=True, mark=True, shadow=True, width=1024, height=1024, rounded=0):
+def logo_svg(mark_scale=1.0, waves=True, mark=False, shadow=True, width=1024, height=1024, rounded=0):
     """mark_scale < 1 deja más margen alrededor de la É. `width`/`height` mayores que 1024:1024 enseñan más paisaje
     a los lados (la imagen del enlace); `rounded` redondea las esquinas (pantalla de arranque)."""
     view_w = round(1024 * width / height)
@@ -149,7 +149,7 @@ render(logo_svg(0.78), 512, 512, os.path.join(PUBLIC, "icon-maskable-512.png"))
 render(logo_svg(1.0, width=1200, height=630), 1200, 630, os.path.join(PUBLIC, "og-image.png"))
 # Pantalla de arranque nativa e icono adaptable de Android (fondo, É y É para el tema monocromo).
 render(logo_svg(1.0, rounded=230), 1024, 1024, os.path.join(IMAGES, "splash-icon.png"))
-render(logo_svg(mark=False), 1024, 1024, os.path.join(IMAGES, "android-icon-background.png"))
-render(logo_svg(0.72, waves=False), 1024, 1024, os.path.join(IMAGES, "android-icon-foreground.png"))
-render(logo_svg(0.72, waves=False, shadow=False), 1024, 1024, os.path.join(IMAGES, "android-icon-monochrome.png"))
+render(logo_svg(), 1024, 1024, os.path.join(IMAGES, "android-icon-background.png"))
+render(logo_svg(0.72, waves=False, mark=True), 1024, 1024, os.path.join(IMAGES, "android-icon-foreground.png"))
+render(logo_svg(0.72, waves=False, mark=True, shadow=False), 1024, 1024, os.path.join(IMAGES, "android-icon-monochrome.png"))
 print("listo")
