@@ -6,7 +6,8 @@
 const W = 390; // ancho y alto de referencia del dibujo; se estira a la pantalla
 const H = 844;
 const HZ = H / 2;
-const MARGIN = 220; // lo que sobresale cada onda por los lados, para poder desplazarse
+const MARGIN = 340; // lo que sobresale cada onda por los lados, para poder desplazarse
+const SPEED = 1.6; // lo deprisa que se desplazan las ondas
 const DRIFT_S = 8; // más de lo que puede durar la pantalla
 
 const COLD = ["#CAEEE3", "#A6E2DB", "#8FD9D6", "#7ACDD9", "#63BACF"];
@@ -59,7 +60,7 @@ function wavesHtml() {
   const width = W + 2 * MARGIN;
   const layer = (l, edge) => {
     const [, c, , speed] = l.parts[0];
-    const move = ((((speed * W) / (Math.PI * 2 * c)) * DRIFT_S) / width) * 100;
+    const move = ((((SPEED * speed * W) / (Math.PI * 2 * c)) * DRIFT_S) / width) * 100;
     const clamped = Math.max(-(MARGIN / width) * 100, Math.min((MARGIN / width) * 100, move));
     return (
       `<div class="sw" style="--m:${clamped.toFixed(2)}%"><svg viewBox="${-MARGIN} 0 ${width} ${H}" preserveAspectRatio="none">` +
