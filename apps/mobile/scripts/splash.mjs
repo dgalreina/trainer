@@ -84,7 +84,7 @@ const CSS = `
 .sw svg{display:block;width:100%;height:100%}
 @keyframes splash-drift{to{transform:translateX(var(--m))}}
 #splash-text{position:absolute;left:0;right:0;bottom:50%;padding-bottom:6px;overflow:hidden}
-#splash-text div{font:600 min(11.8vw,48px)/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.09em;padding-left:.09em;text-align:center;color:#fff;text-shadow:0 3px 10px rgba(47,111,104,.35);animation:splash-rise ${RISE_S}s ${RISE_DELAY}s cubic-bezier(.33,1,.68,1) both}
+#splash-text div{font:600 min(11.8vw,48px)/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.09em;padding-left:.09em;text-align:center;color:#fff;animation:splash-rise ${RISE_S}s ${RISE_DELAY}s cubic-bezier(.33,1,.68,1) both}
 @keyframes splash-rise{from{transform:translateY(calc(100% + 12px))}}
 @media (prefers-reduced-motion:reduce){.sw,#splash-text div{animation:none!important}}
 `.replace(/\n/g, "");
