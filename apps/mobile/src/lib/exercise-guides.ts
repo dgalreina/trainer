@@ -407,6 +407,18 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Coger demasiado peso: cuesta más controlarlo que con la barra.', 'Bajar a medias.', 'Soltar las escápulas o levantar los pies.'],
   },
+  // Manos a la anchura de los hombros o un pelo menos, codos cerca del cuerpo, barra a la parte baja del pecho:
+  // https://barbend.com/close-grip-bench-press (leída entera).
+  'press de banca con agarre cerrado': {
+    purpose: ['Tríceps. También trabaja el pecho y la parte delantera del hombro.'],
+    steps: [
+      'Túmbate en el banco con los pies apoyados en el suelo y junta las escápulas.',
+      'Coge la barra con las manos a la anchura de los hombros o un pelo menos, rodeándola con los pulgares.',
+      'Baja despacio hasta la parte baja del pecho, con los codos cerca del cuerpo.',
+      'Empuja hacia arriba hasta estirar los brazos.',
+    ],
+    avoid: ['Juntar demasiado las manos: fuerza muñecas y hombros.', 'Abrir los codos: el trabajo se va al pecho.', 'Coger demasiado peso y perder la técnica.'],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
