@@ -419,6 +419,19 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Juntar demasiado las manos: fuerza muñecas y hombros.', 'Abrir los codos: el trabajo se va al pecho.', 'Coger demasiado peso y perder la técnica.'],
   },
+  // Pies sujetos, manos algo más abiertas que los hombros y bajar con control:
+  // https://www.coachweb.com/exercises/chest-exercises/189/decline-bench-press (leída entera). Barra a la parte baja
+  // del pecho: https://bodybuilding.com/exercises/decline-barbell-bench-press (resumen del buscador).
+  'press de banca declinado con barra': {
+    purpose: ['Pecho, sobre todo la parte baja.'],
+    steps: [
+      'Túmbate en el banco declinado y sujeta bien los pies en los rodillos.',
+      'Coge la barra con las manos algo más abiertas que los hombros.',
+      'Baja despacio hasta la parte baja del pecho.',
+      'Empuja hacia arriba hasta estirar los brazos.',
+    ],
+    avoid: ['No asegurar los pies: puedes resbalar del banco.', 'Bajar la barra hacia el cuello.', 'Rebotar la barra en el pecho.'],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
