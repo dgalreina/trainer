@@ -43,7 +43,7 @@ const MAX_TOOL_TURNS = 6;
  * Las herramientas que DISEÑAN algo nuevo: cuando el modelo de chat (Haiku) las pide, el mensaje se repite entero con
  * Sonnet, que es quien diseña entrenamientos y dietas.
  */
-const DESIGN_TOOLS = new Set(["proposeTraining", "proposeDiet"]);
+const DESIGN_TOOLS = new Set(["proposeTraining", "proposeDiet", "proposePlan"]);
 /** Cuánta conversación se reenvía a Claude en cada llamada (en tokens estimados). La API no tiene memoria: se manda el historial. */
 const HISTORY_TOKEN_BUDGET = 6000;
 

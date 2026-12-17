@@ -61,12 +61,14 @@ const toMs = (d: string) => {
 export const planDaysBetween = (a: string, b: string) => Math.round((toMs(b) - toMs(a)) / MS_DAY);
 export const planAddDays = (d: string, n: number) => new Date(toMs(d) + n * MS_DAY).toISOString().slice(0, 10);
 
-/** Por qué un plan no vale (para devolvérselo al entrenador y que lo reajuste), o `null` si está bien. */
 /**
- * `earliestStart`: el primer día que puede tener el plan. Con un plan nuevo es hoy; al cambiar uno que ya empezó es el día en que
- * empezó (las fases ya pasadas se conservan tal cual y solo se modifica lo que queda).
+ * Por qué un plan no vale (para devolvérselo al entrenador y que lo reajuste), o `null` si está bien.
+ *
+ * Con un plan en marcha (`current`), lo ya pasado no se toca: las fases terminadas se quedan igual y la de ahora conserva
+ * su tipo y su inicio. Un plan nuevo, o que sustituye a uno ya terminado, empieza hoy o más adelante. `graceDays` da
+ * margen al guardar una tarjeta propuesta unos días antes.
  */
-export function planProblem(design: PlanDesign, today: string, earliestStart: string = today): string | null {
+export function planProblem(design: PlanDesign, today: string, current: CoachPlan | null = null, graceDays = 0): string | null {
   const phases = design.phases;
   for (const [i, p] of phases.entries()) {
     if (Number.isNaN(toMs(p.startDate)) || Number.isNaN(toMs(p.endDate))) return `La fase ${i + 1} tiene una fecha que no existe.`;
@@ -75,10 +77,22 @@ export function planProblem(design: PlanDesign, today: string, earliestStart: st
       return `La fase «${p.name}» debe empezar el día siguiente a que acabe «${phases[i - 1].name}» (${planAddDays(phases[i - 1].endDate, 1)}): las fases van seguidas, sin huecos ni solapes.`;
     }
   }
-  if (phases[0].startDate < earliestStart) {
-    return earliestStart === today
-      ? `El plan no puede empezar en el pasado (hoy es ${today}): empieza hoy o más adelante.`
-      : `El plan no puede empezar antes del ${earliestStart}, que es cuando empezó el actual. Conserva las fases ya pasadas tal como estaban.`;
+  if (phases[phases.length - 1].endDate < today) return `El plan no puede acabar antes de hoy (${today}).`;
+  const floor = planAddDays(today, -graceDays);
+  const live = current && current.endDate >= floor && current.phases[0].startDate < floor ? current : null;
+  if (live) {
+    for (const [i, old] of live.phases.entries()) {
+      if (old.startDate >= floor) break;
+      const p = phases[i];
+      const ended = old.endDate < floor;
+      if (!p || p.startDate !== old.startDate || p.kind !== old.kind || (ended ? p.endDate !== old.endDate : p.endDate < planAddDays(floor, -1))) {
+        return ended
+          ? `Lo ya pasado no se cambia: la fase ${i + 1} debe seguir siendo «${old.name}» (${old.kind}), del ${old.startDate} al ${old.endDate}.`
+          : `La fase en curso, la ${i + 1}, ya empezó: conserva su tipo (${old.kind}) y su inicio (${old.startDate}) y no la acabes antes de ayer.`;
+      }
+    }
+  } else if (phases[0].startDate < floor) {
+    return `El plan no puede empezar en el pasado (hoy es ${today}): empieza hoy o más adelante.`;
   }
   const total = planDaysBetween(phases[0].startDate, phases[phases.length - 1].endDate) + 1;
   if (total < MIN_PLAN_DAYS) return "Un plan dura al menos una semana.";
@@ -103,10 +117,18 @@ export interface PlanMark {
   label: string;
   /** La fase de la que habla (la que empieza, o en la que cae el control). */
   phase: string;
+  /** Un cambio de fase que cae en día de control: también toca mirar la evolución. */
+  control?: boolean;
+}
+
+/** Las fotos del Estudio son solo para mayores de edad: a un menor, el control le habla de peso y marcas. */
+export interface PlanMarkOptions {
+  photos?: boolean;
 }
 
 /** Los días señalados del plan: el inicio, cada cambio de fase, cada control de fotos y la meta. Ordenados por día. */
-export function planMarks(plan: CoachPlan): PlanMark[] {
+export function planMarks(plan: CoachPlan, { photos = true }: PlanMarkOptions = {}): PlanMark[] {
+  const checkText = photos ? "sube tus fotos del Estudio" : "peso y marcas";
   const marks = new Map<string, PlanMark>();
   const first = plan.phases[0];
   marks.set(first.startDate, { day: first.startDate, kind: "inicio", label: `Empieza el plan: ${first.name}`, phase: first.name });
@@ -117,9 +139,13 @@ export function planMarks(plan: CoachPlan): PlanMark[] {
   for (let n = step; ; n += step) {
     const d = planAddDays(first.startDate, n);
     if (d >= plan.endDate) break;
-    if (marks.has(d)) continue;
+    const same = marks.get(d);
+    if (same) {
+      if (same.kind === "fase") marks.set(d, { ...same, control: true, label: `${same.label} · control: ${checkText}` });
+      continue;
+    }
     const phase = plan.phases.find((p) => p.startDate <= d && d <= p.endDate)?.name ?? "";
-    marks.set(d, { day: d, kind: "control", label: "Control: sube tus fotos del Estudio", phase });
+    marks.set(d, { day: d, kind: "control", label: `Control: ${checkText}`, phase });
   }
   marks.set(plan.endDate, { day: plan.endDate, kind: "meta", label: "Fin del plan: ¡a ver cómo has llegado!", phase: plan.phases[plan.phases.length - 1].name });
   return [...marks.values()].sort((a, b) => a.day.localeCompare(b.day));
@@ -135,7 +161,7 @@ export interface PlanProgress {
   next: PlanMark | null;
 }
 
-export function planProgress(plan: CoachPlan, today: string): PlanProgress {
+export function planProgress(plan: CoachPlan, today: string, options?: PlanMarkOptions): PlanProgress {
   const status = today < plan.phases[0].startDate ? "upcoming" : today > plan.endDate ? "finished" : "active";
   const current =
     status === "upcoming" ? plan.phases[0] : status === "finished" ? plan.phases[plan.phases.length - 1] : (plan.phases.find((p) => p.startDate <= today && today <= p.endDate) ?? plan.phases[0]);
@@ -145,13 +171,13 @@ export function planProgress(plan: CoachPlan, today: string): PlanProgress {
     status,
     phase: { name: current.name, kind: current.kind, week, totalWeeks },
     daysLeft: Math.max(0, planDaysBetween(today, plan.endDate)),
-    next: planMarks(plan).find((m) => m.day >= today && m.kind !== "inicio") ?? null,
+    next: planMarks(plan, options).find((m) => m.day >= today && m.kind !== "inicio") ?? null,
   };
 }
 
 /** Una línea para la ficha del entrenador. */
-export function planSummaryLine(plan: CoachPlan, today: string): string {
-  const p = planProgress(plan, today);
+export function planSummaryLine(plan: CoachPlan, today: string, options?: PlanMarkOptions): string {
+  const p = planProgress(plan, today, options);
   const base = `Objetivo: «${plan.goal}», hasta el ${plan.endDate}`;
   if (p.status === "finished") return `${base}: el plan ya terminó (pregúntale qué quiere ahora).`;
   if (p.status === "upcoming") return `${base}: empieza el ${plan.phases[0].startDate} con «${p.phase.name}».`;

@@ -1,3 +1,4 @@
+import { ageFromBirthDate } from "./profile";
 import { z } from "zod";
 
 /** «Estudio»: las fotos con las que se sigue el cambio del cuerpo. Son datos de salud: solo las ve su dueño. */
@@ -8,6 +9,10 @@ export type StudyPose = (typeof STUDY_POSES)[number];
 
 /** Fotos del cuerpo: solo de personas adultas. */
 export const STUDY_MIN_AGE = 18;
+
+/** Si a esta persona se le puede hablar de fotos del Estudio. Sin fecha de nacimiento, el propio Estudio la pide. */
+export const mayUseStudy = (birthDate: string | null | undefined, today: string): boolean =>
+  !birthDate || ageFromBirthDate(birthDate, today) >= STUDY_MIN_AGE;
 /**
  * Versión del texto del consentimiento. Quien aceptó una anterior vuelve a ver el texto y tiene que aceptar de nuevo
  * (la 2 añadió que, con IA, el entrenador puede mirar dos fotos para compararlas).

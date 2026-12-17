@@ -21,6 +21,7 @@ import { addDays, formatTime, isoOf, mondayOf, startOfDay, todayISO } from '@/li
 import { useEnergyInput } from '@/lib/energy-input';
 import { useMe } from '@/lib/me';
 import { useCoachPlan } from '@/lib/coach-plan';
+import { usePlanPhotosAllowed } from '@/lib/plan-photos-allowed';
 import { requestMeSection } from '@/lib/me-section';
 import { usePlanStudyPhotos } from '@/lib/study-photos';
 import { useSettings } from '@/lib/settings';
@@ -78,6 +79,7 @@ export function CalendarScreen() {
   const { profile, latestWeight } = useMe();
   const { settings, dietOn, activeTraining } = useSettings();
   const { plan } = useCoachPlan();
+  const planPhotos = usePlanPhotosAllowed();
   const studyPhotos = usePlanStudyPhotos();
   // Del control al Estudio (Yo > Estudio).
   const openStudy = useCallback(() => {
@@ -152,16 +154,17 @@ export function CalendarScreen() {
       }
       // Los días señalados del plan hasta una fecha (inicio, cambio de fase, control de fotos y fin).
       if (plan) {
-        for (const m of planMarks(plan)) {
+        for (const m of planMarks(plan, { photos: planPhotos })) {
           if (m.day !== day) continue;
-          if (m.kind !== 'control') {
+          if (!planPhotos || (m.kind !== 'control' && !m.control)) {
             marks.push({ label: m.label });
             continue;
           }
           // El control: si ya hay fotos de esos días (±3), «Control» con las fotos muy pequeñas; si no, la invitación a subirlas.
           // Tocarlo lleva al Estudio.
           const near = studyPhotos.filter((p) => Math.abs(planDaysBetween(p.day, day)) <= 3);
-          marks.push({ label: near.length > 0 ? 'Control' : m.label, photos: near, onPress: openStudy });
+          const done = m.kind === 'control' ? 'Control' : `Empieza la fase: ${m.phase} · control`;
+          marks.push({ label: near.length > 0 ? done : m.label, photos: near, onPress: openStudy });
         }
       }
       // Fuera de lo cargado no se sabe qué hay: ni se dice que esté vacío ni se suma la dieta (podría haber
@@ -193,7 +196,7 @@ export function CalendarScreen() {
       const energy = chainedEnergy(day, counted);
       return { events, planned, logs: mealsOf(day), energy, scale, marks, loaded: true };
     },
-    [eventsOf, plannedOf, mealsOf, isLoaded, chainedEnergy, scale, weightKg, settings.dietSchedule, dietOn, trainings, plan, studyPhotos, openStudy],
+    [eventsOf, plannedOf, mealsOf, isLoaded, chainedEnergy, scale, weightKg, settings.dietSchedule, dietOn, trainings, plan, planPhotos, studyPhotos, openStudy],
   );
   const visible = useMemo(() => modelOf(visibleDay), [modelOf, visibleDay]);
 

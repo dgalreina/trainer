@@ -28,6 +28,8 @@ const ACTIVITIES: Record<string, string> = {
   getNutritionSummary: "Mirando lo que has comido…",
   getActiveDiet: "Mirando tu dieta…",
   proposeDiet: "Preparando tu dieta…",
+  proposePlan: "Preparando tu plan…",
+  getPlan: "Mirando tu plan…",
   saveTrainingSetup: "Apuntándolo…",
   getDayLog: "Mirando tu día…",
   logWeight: "Apuntando tu peso…",

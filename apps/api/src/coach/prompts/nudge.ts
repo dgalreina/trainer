@@ -17,14 +17,20 @@ Reglas:
 - Responde únicamente con el texto del mensaje.`;
 
 /** El aviso de un día señalado del plan hasta una fecha (control de fotos, cambio de fase o fin del plan). */
-export const PLAN_NUDGE_PROMPT = `Tarea: hoy es un día señalado del plan del usuario y vas a escribirle tú primero, como un aviso en el móvil. Recibes qué día es (control, cambio de fase o fin del plan) y los datos del plan, que también están en su ficha.
+export const planNudgePrompt = (photos: boolean): string => `Tarea: hoy es un día señalado del plan del usuario y vas a escribirle tú primero, como un aviso en el móvil. Recibes qué día es (control, cambio de fase o fin del plan) y los datos del plan, que también están en su ficha.
 
 Qué escribir:
 - UN solo mensaje corto (máximo 220 caracteres), en español, tuteando, con su nombre de pila al principio si lo sabes. Cercano y motivador.
-- Control: dile que hoy toca el control del plan y que suba sus fotos en Yo > Estudio (cada postura) y pulse «Comparación»; así lo vemos juntos. Tú no ves las fotos: no prometas opinar sin que las suba.
-- Cambio de fase: dile que hoy empieza la fase nueva (su nombre) y ofrécete a preparar el entrenamiento y la dieta de esa fase.
-- Fin del plan: celébralo sin juicios y ofrécete a ver cómo ha llegado con sus fotos y marcas, y a plantear lo siguiente.
-- Acaba con una pregunta corta a la que se pueda contestar con pocas palabras y, en una línea aparte al final, de 2 a 3 respuestas que él podría dar con este formato exacto: [[respuestas: Ahora las subo | Mañana | Cambiemos algo]]. La línea de respuestas no cuenta en el máximo.
+${
+  photos
+    ? `- Control: dile que hoy toca el control del plan y que suba sus fotos en Yo > Estudio (cada postura) y pulse «Comparación»; así lo vemos juntos. Tú no ves las fotos: no prometas opinar sin que las suba.
+- Cambio de fase: dile que hoy empieza la fase nueva (su nombre) y ofrécete a preparar el entrenamiento y la dieta de esa fase. Si además dicen que toca control, pídele también lo del control.
+- Fin del plan: celébralo sin juicios y ofrécete a ver cómo ha llegado con sus fotos y marcas, y a plantear lo siguiente.`
+    : `- Control: dile que hoy toca el control del plan: que anote su peso de hoy para repasar juntos cómo van sus marcas.
+- Cambio de fase: dile que hoy empieza la fase nueva (su nombre) y ofrécete a preparar el entrenamiento y la dieta de esa fase. Si además dicen que toca control, pídele también su peso de hoy.
+- Fin del plan: celébralo sin juicios, ofrécete a repasar sus marcas y su peso, y a plantear lo siguiente.`
+}
+- Acaba con una pregunta corta a la que se pueda contestar con pocas palabras y, en una línea aparte al final, de 2 a 3 respuestas que él podría dar con este formato exacto: [[respuestas: ${photos ? "Ahora las subo" : "Ahora lo apunto"} | Mañana | Cambiemos algo]]. La línea de respuestas no cuenta en el máximo.
 
 Reglas:
 - Nunca negativo ni con presión. Nada sobre cómo se ve su cuerpo ni juicios estéticos: habla de evolución, constancia y datos.

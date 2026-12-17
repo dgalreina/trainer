@@ -1,12 +1,13 @@
 import { CognitoIdentityProviderClient, ListUsersInGroupCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import { PLAN_PHASE_LABELS, doneRoutineIds, planProgress, splitReplies, type CoachPlan, type PlanMark, type WorkoutSession } from "@trainer/shared";
+import { PLAN_PHASE_LABELS, doneRoutineIds, mayUseStudy, planProgress, splitReplies, type CoachPlan, type PlanMark, type WorkoutSession } from "@trainer/shared";
 import { CoachPlanService } from "../plan/coach-plan.service.js";
 import type { Model } from "mongoose";
 import { AccountService } from "../../account/account.service.js";
 import { ExercisesService } from "../../exercises/exercises.service.js";
 import { PushSubscriptionDoc } from "../../push/push-subscription.schema.js";
+import { ProfileService } from "../../profile/profile.service.js";
 import { PushService } from "../../push/push.service.js";
 import { SessionsService } from "../../sessions/sessions.service.js";
 import { SettingsService } from "../../settings/settings.service.js";
@@ -18,7 +19,7 @@ import { CoachUsageService } from "../coach-usage.service.js";
 import { CoachService } from "../coach.service.js";
 import { localDate, localParts } from "../local-time.js";
 import { SYSTEM_PROMPT, cardPrompt } from "../prompts/index.js";
-import { NUDGE_PROMPT, PLAN_NUDGE_PROMPT } from "../prompts/nudge.js";
+import { NUDGE_PROMPT, planNudgePrompt } from "../prompts/nudge.js";
 
 /** Cada cuánto mira el servidor si a alguien le toca el mensaje (una consulta con índice). */
 const TICK_MS = 15 * 60 * 1000;
@@ -82,6 +83,7 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
     private readonly coach: CoachService,
     private readonly accounts: AccountService,
     private readonly planService: CoachPlanService,
+    private readonly profile: ProfileService,
   ) {}
 
   onModuleInit(): void {
@@ -173,9 +175,10 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
       mark.kind === "control"
         ? `Hoy es día de CONTROL del plan (cada ${plan.checkEveryWeeks} semanas), en la fase «${progress.phase.name}» (${PLAN_PHASE_LABELS[progress.phase.kind].toLowerCase()}), semana ${progress.phase.week} de ${progress.phase.totalWeeks}.`
         : mark.kind === "fase"
-          ? `Hoy EMPIEZA la fase «${mark.phase}».`
+          ? `Hoy EMPIEZA la fase «${mark.phase}».${mark.control ? " Además, hoy toca CONTROL del plan." : ""}`
           : "Hoy es el ÚLTIMO día del plan.";
-    const raw = await this.writeFree(userId, PLAN_NUDGE_PROMPT, `${what} Objetivo: «${plan.goal}». Quedan ${progress.daysLeft} días.`);
+    const photos = mayUseStudy((await this.profile.get(userId)).birthDate, day);
+    const raw = await this.writeFree(userId, planNudgePrompt(photos), `${what} Objetivo: «${plan.goal}». Quedan ${progress.daysLeft} días.`);
     if (!raw) return;
     const { text, replies } = splitReplies(raw);
     if (!text) return;

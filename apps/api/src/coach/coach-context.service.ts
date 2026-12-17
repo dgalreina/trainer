@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { EQUIPMENT_LABELS, ageFromBirthDate, planSummaryLine, trainingProgress } from "@trainer/shared";
+import { EQUIPMENT_LABELS, ageFromBirthDate, mayUseStudy, planSummaryLine, trainingProgress } from "@trainer/shared";
 import { CoachPlanService } from "./plan/coach-plan.service.js";
 import { ProfileService } from "../profile/profile.service.js";
 import { SettingsService } from "../settings/settings.service.js";
@@ -81,7 +81,7 @@ export class CoachContextService {
 
     lines.push(settings.activeDietId ? "Tiene una dieta activa." : "No tiene una dieta activa.");
     const plan = await this.plans.get(userId);
-    lines.push(plan ? `Plan hasta una fecha. ${planSummaryLine(plan, today)}` : "No tiene un plan hasta una fecha.");
+    lines.push(plan ? `Plan hasta una fecha. ${planSummaryLine(plan, today, { photos: mayUseStudy(profile.birthDate, today) })}` : "No tiene un plan hasta una fecha.");
     return lines.join("\n");
   }
 }

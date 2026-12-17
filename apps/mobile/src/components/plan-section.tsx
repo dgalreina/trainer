@@ -6,11 +6,13 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useCoachPlan } from '@/lib/coach-plan';
+import { usePlanPhotosAllowed } from '@/lib/plan-photos-allowed';
 
 /** «Mi plan» en Yo > Ficha técnica: el plan hasta una fecha que acordó con el entrenador. Se cambia hablando con él. */
 export function PlanSection() {
   const theme = useTheme();
   const { plan, loaded, remove } = useCoachPlan();
+  const photos = usePlanPhotosAllowed();
   if (!loaded) return null;
   if (!plan) {
     return (
@@ -33,7 +35,7 @@ export function PlanSection() {
         {plan.goal}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {planStatusText(plan)}
+        {planStatusText(plan, photos)}
       </ThemedText>
       <PlanView plan={plan} />
       <ThemedText type="small" themeColor="textSecondary">

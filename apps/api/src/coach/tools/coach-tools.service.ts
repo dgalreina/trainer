@@ -7,6 +7,7 @@ import {
   dietIdOn,
   dietMacros,
   mondayOfIso,
+  mayUseStudy,
   planProgress,
   STUDY_ZONE_LABELS,
   searchExercises,
@@ -294,6 +295,7 @@ export class CoachToolsService {
     }
     try {
       const proposal = await this.proposals.createPlan(userId, design.data);
+      const photos = mayUseStudy((await this.profile.get(userId)).birthDate, localParts(new Date()).day);
       return {
         proposalId: proposal.id,
         proposalKind: "plan" as const,
@@ -304,7 +306,7 @@ export class CoachToolsService {
           note:
             "El usuario ve una tarjeta debajo de tu mensaje con las fases y los controles, con «Guardar mi plan» y «Pedir cambios». Aún NO está guardado: no digas que lo está. " +
             "Resúmele en pocas líneas la idea (qué hará en cada fase y por qué) y dile que cada " +
-            `${proposal.plan.checkEveryWeeks} semanas le avisarás para subir fotos en el Estudio. El entrenamiento y la dieta de cada fase los diseñarás cuando empiece.`,
+            `${proposal.plan.checkEveryWeeks} semanas ${photos ? "le avisarás para subir fotos en el Estudio" : "miraréis juntos su peso y sus marcas (es menor de edad: no le hables de fotos)"}. El entrenamiento y la dieta de cada fase los diseñarás cuando empiece.`,
         },
       };
     } catch (error) {
@@ -315,7 +317,9 @@ export class CoachToolsService {
   private async currentPlan(userId: string) {
     const plan = await this.plans.get(userId);
     if (!plan) return { plan: null, message: "No tiene ningún plan hasta una fecha." };
-    return { plan, progress: planProgress(plan, localParts(new Date()).day) };
+    const today = localParts(new Date()).day;
+    const photos = mayUseStudy((await this.profile.get(userId)).birthDate, today);
+    return { plan, progress: planProgress(plan, today, { photos }) };
   }
 
   /** Los análisis de fotos ya hechos (solo texto; nunca se le enseñan las fotos). Sin consentimiento del Estudio, nada. */

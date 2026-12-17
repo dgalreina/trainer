@@ -53,8 +53,8 @@ export function PlanView({ plan }: { plan: CoachPlan }) {
 }
 
 /** Dónde va el plan hoy, en una o dos líneas. */
-export function planStatusText(plan: CoachPlan): string {
-  const p = planProgress(plan, todayISO());
+export function planStatusText(plan: CoachPlan, photos: boolean): string {
+  const p = planProgress(plan, todayISO(), { photos });
   if (p.status === 'upcoming') return `Empieza el ${shortDay(plan.phases[0].startDate)}`;
   if (p.status === 'finished') return 'El plan ha terminado';
   const next = p.next ? ` · Próximo: ${p.next.label.charAt(0).toLowerCase()}${p.next.label.slice(1)} (${shortDay(p.next.day)})` : '';

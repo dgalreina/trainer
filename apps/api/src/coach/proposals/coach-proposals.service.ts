@@ -89,6 +89,9 @@ const toView = (doc: CoachProposalDocument): CoachProposal =>
  * la app) → validación con los esquemas de `@trainer/shared` → propuesta guardada. No se convierte en entrenamiento hasta
  * que el usuario la acepta.
  */
+/** Margen para guardar un plan propuesto unos días antes sin tener que pedirlo otra vez. */
+const ACCEPT_GRACE_DAYS = 7;
+
 @Injectable()
 export class CoachProposalsService {
   private readonly logger = new Logger(CoachProposalsService.name);
@@ -111,10 +114,9 @@ export class CoachProposalsService {
 
   /** La tarjeta del plan hasta una fecha. Las fechas las valida el código; si no valen, el motivo vuelve al entrenador. Sustituye a otra pendiente. */
   async createPlan(userId: string, design: PlanDesign): Promise<PlanProposal> {
-    // Al cambiar un plan que ya empezó, la primera fase conserva su día de inicio (los controles cuentan desde él).
     const today = localParts(new Date()).day;
     const current = await this.plans.get(userId);
-    const problem = planProblem(design, today, current && current.phases[0].startDate < today ? current.phases[0].startDate : today);
+    const problem = planProblem(design, today, current);
     if (problem) throw new ProposalError(problem);
     await this.model.updateMany({ userId, kind: "plan", status: "pending" }, { $set: { status: "rejected" } });
     const doc = await this.model.create({ userId, kind: "plan", status: "pending", plan: planFromDesign(design) });
@@ -353,6 +355,9 @@ export class CoachProposalsService {
 
   private async acceptPlan(userId: string, doc: CoachProposalDocument): Promise<PlanProposal> {
     try {
+      // La tarjeta puede llevar semanas sin tocarse: las fechas se vuelven a comprobar (con unos días de margen).
+      const problem = planProblem(doc.plan!, localParts(new Date()).day, await this.plans.get(userId), ACCEPT_GRACE_DAYS);
+      if (problem) throw new ConflictException("Las fechas de esta propuesta se han quedado atrás. Pídele a tu entrenador que la actualice.");
       await this.plans.save(userId, doc.plan!);
     } catch (error) {
       await this.model.updateOne({ _id: doc.id, userId }, { $set: { status: "pending" } });

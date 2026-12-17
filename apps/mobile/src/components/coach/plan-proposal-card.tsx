@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { useCoach } from '@/lib/coach';
 import { useCoachPlan } from '@/lib/coach-plan';
 import { todayISO } from '@/lib/dates';
+import { usePlanPhotosAllowed } from '@/lib/plan-photos-allowed';
 
 /**
  * El plan hasta una fecha que propone el entrenador. Nada se guarda hasta pulsar «Guardar mi plan»; las fechas las ha
@@ -21,6 +22,7 @@ export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { me
   const theme = useTheme();
   const { updateProposal } = useCoach();
   const { reload } = useCoachPlan();
+  const photos = usePlanPhotosAllowed();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { plan, status } = proposal;
@@ -56,7 +58,7 @@ export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { me
       <ThemedText type="smallBold">{plan.goal}</ThemedText>
       <PlanView plan={plan} />
       <ThemedText type="small" themeColor="textSecondary">
-        Control con fotos del Estudio cada {plan.checkEveryWeeks} {plan.checkEveryWeeks === 1 ? 'semana' : 'semanas'}.
+        Control {photos ? 'con fotos del Estudio' : 'de peso y marcas'} cada {plan.checkEveryWeeks} {plan.checkEveryWeeks === 1 ? 'semana' : 'semanas'}.
       </ThemedText>
       {error ? (
         <ThemedText type="small" style={{ color: theme.danger }}>

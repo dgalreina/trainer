@@ -21,11 +21,11 @@ export class CoachPlanService {
     return doc ? toPlan(doc) : null;
   }
 
-  /** Guarda el plan (sustituye al anterior). Un plan nuevo vuelve a poder avisar el mismo día. */
+  /** Guarda el plan (sustituye al anterior). El día del último aviso se conserva: como mucho uno al día aunque se cambie el plan. */
   async save(userId: string, plan: CoachPlan): Promise<CoachPlan> {
     const doc = await this.model.findOneAndUpdate(
       { userId },
-      { $set: { goal: plan.goal, checkEveryWeeks: plan.checkEveryWeeks, phases: plan.phases, endDate: plan.endDate, lastNudgeDay: "" } },
+      { $set: { goal: plan.goal, checkEveryWeeks: plan.checkEveryWeeks, phases: plan.phases, endDate: plan.endDate } },
       { upsert: true, new: true },
     );
     return toPlan(doc);
