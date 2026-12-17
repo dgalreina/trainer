@@ -1,5 +1,5 @@
-// La pantalla de arranque de la web: un horizonte de ondas (como el icono), la H en el centro, que se desliza a la
-// izquierda mientras salen las letras de «HORYZON». Va escrita en el propio HTML (`inject-pwa-head.mjs`), así que
+// La pantalla de arranque de la web: un horizonte de ondas (como el icono), y «HORYZON» en letras finas, que sale del
+// horizonte hacia arriba, todo a la vez. Va escrita en el propio HTML (`inject-pwa-head.mjs`), así que
 // se ve antes de que cargue la app, y se anima solo con CSS (`transform` y `opacity`): no se traba mientras el móvil
 // ejecuta el JavaScript. La app avisa de que ya está lista con `window.__splashDone()` (ver `src/lib/splash.ts`).
 
@@ -54,8 +54,8 @@ function wave(layer, edge) {
 function wavesHtml() {
   const sky = layers(-1, COLD);
   const ground = layers(1, WARM);
-  // El horizonte es otra onda más, bien marcada: con una junta recta se veía una raya en medio.
-  ground[0] = { ...ground[0], y: HZ + 4, parts: [[11, 1.7, 1.1, 0.4], [2, 3.1, 4, -0.3]] };
+  // El horizonte es una línea recta y quieta, como en el icono (la onda de arriba deja ver el fondo claro hasta ella).
+  ground[0] = { ...ground[0], y: HZ, parts: [[0, 1, 0, 0]] };
   const width = W + 2 * MARGIN;
   const layer = (l, edge) => {
     const [, c, , speed] = l.parts[0];
@@ -69,55 +69,33 @@ function wavesHtml() {
   return sky.map((l) => layer(l, -10)).join("") + ground.map((l) => layer(l, H + 10)).join("");
 }
 
-// Letras de un solo trazo redondeado, de 100 de alto, como la É del logo: [ancho, trazo].
+// «HORYZON» en letras finas y separadas, de un solo trazo y 100 de alto: [ancho, trazo]. Las puntas van cortadas en seco,
+// así que los trazos verticales sobresalen medio grosor (2,75) para quedar a la altura de los horizontales.
 const LETTERS = {
-  H: [54, "M0 0V100M54 0V100M0 50H54"],
-  O: [66, "M33 0C77 0 77 100 33 100C-11 100 -11 0 33 0Z"],
-  Y: [58, "M0 0L29 48L58 0M29 48V100"],
-  Z: [54, "M0 0H54L0 100H54"],
-  R: [48, "M0 100V0H26C55 0 55 52 26 52H0M23 52L48 100"],
-  N: [50, "M0 100V0L50 100V0"],
+  H: [56, "M0 -2.75V102.75M56 -2.75V102.75M0 50H56"],
+  O: [100, "M50 0A50 50 0 1 1 49.9 0Z"],
+  R: [50, "M0 102.75V0H28C57 0 57 52 28 52H0M27 52L50 101.65"],
+  Y: [58, "M0 -1.65L29 50L58 -1.65M29 50V102.75"],
+  Z: [52, "M-2.75 0H50L1 100H54.75"],
+  N: [54, "M0 102.75V0L54 100V-2.75"],
 };
-const GAP = 32;
-const SPACE = 68;
-const STROKE = 19;
-const PAD = 14;
-// El despliegue: cuándo empieza, cuánto dura y con qué curva (la de un coseno, que arriba se deshace para saber
-// cuándo le toca a cada letra).
-const OPEN_DELAY = 0.45;
-const OPEN_S = 0.8;
-const EASE = "cubic-bezier(.37,0,.63,1)";
+const GAP = 46;
+const STROKE = 5.5;
+// La palabra entera sale del horizonte hacia arriba: cuándo empieza y cuánto tarda.
+const RISE_DELAY = 0.35;
+const RISE_S = 0.8;
 
 function textHtml() {
   let x = 0;
-  const placed = [];
-  for (const ch of "HORYZON") {
-    if (ch === " ") {
-      x += SPACE - GAP;
-      continue;
-    }
-    placed.push({ ch, x });
-    x += LETTERS[ch][0] + GAP;
-  }
-  const total = x - GAP;
-  const pct = (v) => `${((v / total) * 100).toFixed(3)}%`;
-  // La H sale en el centro y la palabra entera se va deslizando hacia la izquierda, sin parar, mientras las letras
-  // aparecen una a una por la derecha: lo ya visible queda siempre centrado. Nada se mueve hacia la derecha.
-  const first = LETTERS["H"][0];
-  const letters = placed.map(({ ch, x: at }, i) => {
+  const glyphs = [..."HORYZON"].map((ch) => {
     const [w, d] = LETTERS[ch];
-    const box = w + 2 * PAD;
-    // Cada letra aparece cuando la palabra ya se ha apartado lo que ella ocupa (se deshace la curva del movimiento).
-    const progress = (at + w - first) / (total - first);
-    const appear = OPEN_DELAY + (Math.acos(1 - 2 * progress) / Math.PI) * OPEN_S - 0.04;
-    return (
-      `<div class="sl" style="${i === 0 ? "animation:none;" : `animation-delay:${appear.toFixed(3)}s;`}left:${pct(at - PAD)};width:${pct(box)}">` +
-      `<svg viewBox="${-PAD} -60 ${box} 180"><path d="${d}"/></svg></div>`
-    );
+    const glyph = `<path transform="translate(${x} 0)" d="${d}"/>`;
+    x += w + GAP;
+    return glyph;
   });
-  // Al empezar, la H (sola) en el centro: la palabra entera está desplazada a la derecha.
-  const from = (((total - first) / 2 / total) * 100 - 50).toFixed(3);
-  return `<div id="splash-text" style="--from:${from}%;aspect-ratio:${total}/100">${letters.join("")}</div>`;
+  const total = x - GAP;
+  // La caja acaba justo en el horizonte y recorta lo que quede por debajo.
+  return `<div id="splash-text"><svg viewBox="-4 -6 ${total + 8} 112">${glyphs.join("")}</svg></div>`;
 }
 
 const CSS = `
@@ -126,12 +104,10 @@ const CSS = `
 .sw{position:absolute;top:0;bottom:0;left:${(-(MARGIN / W) * 100).toFixed(2)}%;width:${(((W + 2 * MARGIN) / W) * 100).toFixed(2)}%;animation:splash-drift ${DRIFT_S}s linear both}
 .sw svg{display:block;width:100%;height:100%}
 @keyframes splash-drift{to{transform:translateX(var(--m))}}
-#splash-text{position:absolute;left:50%;top:47%;width:min(77vw,380px);transform:translate(-50%,-50%);animation:splash-slide ${OPEN_S}s ${OPEN_DELAY}s ${EASE} both}
-.sl{position:absolute;top:-60%;height:180%;animation:splash-in .1s linear both}
-.sl svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:#fff;stroke-width:${STROKE};stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 4px 6px rgba(47,111,104,.32))}
-@keyframes splash-in{from{opacity:0}}
-@keyframes splash-slide{from{transform:translate(var(--from),-50%)}}
-@media (prefers-reduced-motion:reduce){.sw,.sl,#splash-text{animation:none!important}}
+#splash-text{position:absolute;left:0;right:0;bottom:50%;padding-bottom:4px;overflow:hidden}
+#splash-text svg{display:block;width:min(84vw,400px);margin:0 auto;overflow:visible;fill:none;stroke:#fff;stroke-width:${STROKE};stroke-miterlimit:2.2;animation:splash-rise ${RISE_S}s ${RISE_DELAY}s cubic-bezier(.33,1,.68,1) both}
+@keyframes splash-rise{from{transform:translateY(calc(100% + 12px))}}
+@media (prefers-reduced-motion:reduce){.sw,#splash-text svg{animation:none!important}}
 `.replace(/\n/g, "");
 
 // En el iPhone con la app instalada, el dibujo ocupa la pantalla física entera (empieza por detrás de la barra de la

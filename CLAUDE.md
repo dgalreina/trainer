@@ -131,9 +131,9 @@ Mientras la app la usan solo el usuario y sus amigos el riesgo es muy bajo; ante
 - Opcional más adelante: revisión automática por IA de las fotos antes de entregarlas.
 - Y, de las listas de arriba: borrar los datos sociales (fotos de perfil, fotos de chat, reportes, mensajes, ubicación) al borrar la cuenta; límites de búsquedas y solicitudes; tope de copias guardadas por usuario al compartir entrenamientos y dietas.
 
-## Pantalla de arranque (2026-12-16)
+## Pantalla de arranque (2026-12-17)
 
-- Al abrir la web desde cero: ondas como el icono que se mueven despacio («grandes y pequeñas»), la É sola en el centro **con su tamaño final**; va **siempre hacia la izquierda** mientras las letras de «ÉLITE TRAINER» aparecen una a una por la derecha, **en una línea**, sin cambiar de tamaño y sin que nada se mueva a la derecha (como el arranque de Scruff). Nombre algo por encima del horizonte (47 %) y al 77 % del ancho. Sin línea recta en el horizonte (es otra onda). Va en el HTML (`scripts/splash.mjs`, solo CSS) y la app la quita con `appReady()` (`src/lib/splash.ts`) cuando «Hoy» está completa (u otra pantalla visible), nunca antes de 1,7 s ni más de 6 s. No sale en las páginas legales ni en desarrollo (`expo start`).
+- Al abrir la web desde cero: ondas como el icono que se mueven despacio, horizonte **recto** en medio de la pantalla y «HORYZON» en letras finas y separadas (puntas cortadas en seco, O redonda) que **sale entero, de golpe, desde el horizonte hacia arriba** y se queda apoyado en él. Antes hubo una É/H que se desplazaba a la izquierda con las letras apareciendo una a una; el usuario prefirió esto. Va en el HTML (`scripts/splash.mjs`, solo CSS) y la app la quita con `appReady()` (`src/lib/splash.ts`) cuando «Hoy» está completa, nunca antes de 1,7 s ni más de 6 s. No sale en las páginas legales ni en desarrollo (`expo start`).
 
 ## Aceptación de normas y «Acerca de» (2026-12-16)
 
