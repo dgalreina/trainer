@@ -133,7 +133,7 @@ Mientras la app la usan solo el usuario y sus amigos el riesgo es muy bajo; ante
 
 ## Pantalla de arranque (2026-12-17)
 
-- Al abrir la web desde cero: ondas como el icono que se mueven despacio, horizonte **recto** en medio de la pantalla y «HORYZON» en letras finas y separadas (puntas cortadas en seco, O redonda) que **sale entero, de golpe, desde el horizonte hacia arriba** y se queda apoyado en él. Antes hubo una É/H que se desplazaba a la izquierda con las letras apareciendo una a una; el usuario prefirió esto. Va en el HTML (`scripts/splash.mjs`, solo CSS) y la app la quita con `appReady()` (`src/lib/splash.ts`) cuando «Hoy» está completa, nunca antes de 1,7 s ni más de 6 s. No sale en las páginas legales ni en desarrollo (`expo start`).
+- Al abrir la web desde cero: ondas como el icono que se mueven despacio, horizonte **recto** en medio de la pantalla y «HORYZON» en mayúsculas algo separadas con la letra del sistema, seminegrita (la fina dibujada a mano desentonaba con la de dentro) que **sale entero, de golpe, desde el horizonte hacia arriba** y se queda apoyado en él. Antes hubo una É/H que se desplazaba a la izquierda con las letras apareciendo una a una; el usuario prefirió esto. Va en el HTML (`scripts/splash.mjs`, solo CSS) y la app la quita con `appReady()` (`src/lib/splash.ts`) cuando «Hoy» está completa, nunca antes de 1,7 s ni más de 6 s. No sale en las páginas legales ni en desarrollo (`expo start`).
 
 ## Aceptación de normas y «Acerca de» (2026-12-16)
 

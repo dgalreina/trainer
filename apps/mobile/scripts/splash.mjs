@@ -1,4 +1,4 @@
-// La pantalla de arranque de la web: un horizonte de ondas (como el icono), y «HORYZON» en letras finas, que sale del
+// La pantalla de arranque de la web: un horizonte de ondas (como el icono), y «HORYZON» en mayúsculas, que sale del
 // horizonte hacia arriba, todo a la vez. Va escrita en el propio HTML (`inject-pwa-head.mjs`), así que
 // se ve antes de que cargue la app, y se anima solo con CSS (`transform` y `opacity`): no se traba mientras el móvil
 // ejecuta el JavaScript. La app avisa de que ya está lista con `window.__splashDone()` (ver `src/lib/splash.ts`).
@@ -69,34 +69,13 @@ function wavesHtml() {
   return sky.map((l) => layer(l, -10)).join("") + ground.map((l) => layer(l, H + 10)).join("");
 }
 
-// «HORYZON» en letras finas y separadas, de un solo trazo y 100 de alto: [ancho, trazo]. Las puntas van cortadas en seco,
-// así que los trazos verticales sobresalen medio grosor (2,75) para quedar a la altura de los horizontales.
-const LETTERS = {
-  H: [56, "M0 -2.75V102.75M56 -2.75V102.75M0 50H56"],
-  O: [100, "M50 0A50 50 0 1 1 49.9 0Z"],
-  R: [50, "M0 102.75V0H28C57 0 57 52 28 52H0M27 52L50 101.65"],
-  Y: [58, "M0 -1.65L29 50L58 -1.65M29 50V102.75"],
-  Z: [52, "M-2.75 0H50L1 100H54.75"],
-  N: [54, "M0 102.75V0L54 100V-2.75"],
-};
-const GAP = 46;
-const STROKE = 5.5;
-// La palabra entera sale del horizonte hacia arriba: cuándo empieza y cuánto tarda.
+// «HORYZON» en mayúsculas algo separadas, con la letra del sistema (la misma que dentro de la app). La palabra entera
+// sale del horizonte hacia arriba: cuándo empieza y cuánto tarda.
 const RISE_DELAY = 0.35;
 const RISE_S = 0.8;
 
-function textHtml() {
-  let x = 0;
-  const glyphs = [..."HORYZON"].map((ch) => {
-    const [w, d] = LETTERS[ch];
-    const glyph = `<path transform="translate(${x} 0)" d="${d}"/>`;
-    x += w + GAP;
-    return glyph;
-  });
-  const total = x - GAP;
-  // La caja acaba justo en el horizonte y recorta lo que quede por debajo.
-  return `<div id="splash-text"><svg viewBox="-4 -6 ${total + 8} 112">${glyphs.join("")}</svg></div>`;
-}
+// La caja acaba justo en el horizonte y recorta lo que quede por debajo.
+const TEXT = '<div id="splash-text"><div>HORYZON</div></div>';
 
 const CSS = `
 #splash{position:fixed;inset:0;z-index:2147483647;overflow:hidden;background:${COLD[0]};transition:opacity .35s ease}
@@ -104,10 +83,10 @@ const CSS = `
 .sw{position:absolute;top:0;bottom:0;left:${(-(MARGIN / W) * 100).toFixed(2)}%;width:${(((W + 2 * MARGIN) / W) * 100).toFixed(2)}%;animation:splash-drift ${DRIFT_S}s linear both}
 .sw svg{display:block;width:100%;height:100%}
 @keyframes splash-drift{to{transform:translateX(var(--m))}}
-#splash-text{position:absolute;left:0;right:0;bottom:50%;padding-bottom:4px;overflow:hidden}
-#splash-text svg{display:block;width:min(84vw,400px);margin:0 auto;overflow:visible;fill:none;stroke:#fff;stroke-width:${STROKE};stroke-miterlimit:2.2;animation:splash-rise ${RISE_S}s ${RISE_DELAY}s cubic-bezier(.33,1,.68,1) both}
+#splash-text{position:absolute;left:0;right:0;bottom:50%;padding-bottom:6px;overflow:hidden}
+#splash-text div{font:600 min(11.8vw,48px)/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.09em;padding-left:.09em;text-align:center;color:#fff;text-shadow:0 3px 10px rgba(47,111,104,.35);animation:splash-rise ${RISE_S}s ${RISE_DELAY}s cubic-bezier(.33,1,.68,1) both}
 @keyframes splash-rise{from{transform:translateY(calc(100% + 12px))}}
-@media (prefers-reduced-motion:reduce){.sw,#splash-text svg{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.sw,#splash-text div{animation:none!important}}
 `.replace(/\n/g, "");
 
 // En el iPhone con la app instalada, el dibujo ocupa la pantalla física entera (empieza por detrás de la barra de la
@@ -129,5 +108,5 @@ setTimeout(out,6000)})();`.replace(/\n/g, "");
 /** Lo que va justo al abrir `<body>`. */
 export function splashHtml() {
   seed = 57;
-  return `<style>${CSS}</style><div id="splash" aria-hidden="true">${wavesHtml()}${textHtml()}</div><script>${SCRIPT}</script>`;
+  return `<style>${CSS}</style><div id="splash" aria-hidden="true">${wavesHtml()}${TEXT}</div><script>${SCRIPT}</script>`;
 }
