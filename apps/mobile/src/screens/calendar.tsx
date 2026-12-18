@@ -3,13 +3,14 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { AddChoices } from '@/components/add-choices';
 import { DayList, type DayListHandle, type DayMark, type DayModel, type DragPreview } from '@/components/day-timeline';
 import { Button, ErrorText, LinkButton } from '@/components/form';
 import { MealEditor, type MealDraft, type MealForm } from '@/components/meal-editor';
 import { MealLogSection } from '@/components/meal-log-section';
 import { Screen } from '@/components/screen';
 import { SessionSheet } from '@/components/session-sheet';
-import { Sheet } from '@/components/sheet';
+import { Sheet, SheetTitle } from '@/components/sheet';
 import { ThemedText } from '@/components/themed-text';
 import { StepsSheet } from '@/components/steps-sheet';
 import { WeighInSheet } from '@/components/weigh-in-card';
@@ -344,42 +345,26 @@ export function CalendarScreen() {
           <Sheet visible={slot !== null} onClose={closeSlot}>
             {slot && !choosingWorkout && (
               <>
-                <ThemedText type="smallBold">Añadir a las {formatTime(slot)}</ThemedText>
-                <Button
-                  variant="secondary"
-                  title="Comida"
-                  onPress={() => {
-                    setMeal({ target: null, form: { name: '', time: formatTime(slot), items: [] } });
+                <SheetTitle title={`Añadir a las ${formatTime(slot)}`} onClose={closeSlot} />
+                <AddChoices
+                  // Un registro de pasos por día: si ese día ya tiene, se edita desde su círculo.
+                  disabled={eventsOf(isoOf(slot)).some((e) => e.kind === 'steps') ? ['steps'] : []}
+                  onChoose={(choice) => {
+                    if (choice === 'workout') return setChoosingWorkout(true);
+                    if (choice === 'meal') setMeal({ target: null, form: { name: '', time: formatTime(slot), items: [] } });
+                    if (choice === 'weight') {
+                      setWeighEdit(null);
+                      setWeighAt(formatTime(slot));
+                    }
+                    if (choice === 'steps') setStepsAt({ time: formatTime(slot) });
                     closeSlot();
                   }}
                 />
-                <Button
-                  variant="secondary"
-                  title="Peso"
-                  onPress={() => {
-                    setWeighEdit(null);
-                    setWeighAt(formatTime(slot));
-                    closeSlot();
-                  }}
-                />
-                {/* Un registro de pasos por día: si ese día ya tiene, se edita desde su círculo. */}
-                {eventsOf(isoOf(slot)).some((e) => e.kind === 'steps') ? null : (
-                  <Button
-                    variant="secondary"
-                    title="Pasos"
-                    onPress={() => {
-                      setStepsAt({ time: formatTime(slot) });
-                      closeSlot();
-                    }}
-                  />
-                )}
-                <Button variant="secondary" title="Entrenamiento" onPress={() => setChoosingWorkout(true)} />
-                <LinkButton centered title="Cancelar" onPress={closeSlot} />
               </>
             )}
             {slot && choosingWorkout && (
               <>
-                <ThemedText type="smallBold">¿Qué entrenas a las {formatTime(slot)}?</ThemedText>
+                <SheetTitle title={`¿Qué entrenas a las ${formatTime(slot)}?`} onClose={closeSlot} />
                 {activeTraining && activeTraining.routines.length > 0 ? (
                   activeTraining.routines.map((routine) => (
                     <Button
