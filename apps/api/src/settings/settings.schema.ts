@@ -53,6 +53,11 @@ export class SettingsDoc {
   @Prop({ type: [String], default: [] })
   pendingTips!: string[];
 
+  // El idioma de la app de esta persona (lo manda la app en cada petición): para los avisos y mensajes que el servidor
+  // escribe cuando la app no está abierta. Sin dato = español.
+  @Prop({ type: String, default: null })
+  language!: string | null;
+
   @Prop({ type: [{ _id: false, from: String, dietId: { type: String, default: null } }], default: [] })
   dietSchedule!: { from: string; dietId: string | null }[];
 }

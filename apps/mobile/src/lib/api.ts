@@ -1,5 +1,6 @@
 import { config } from '@/config';
 import { tr } from '@/i18n';
+import { getLanguage } from '@/lib/language';
 
 type TokenProvider = () => Promise<string | null>;
 
@@ -36,6 +37,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       method,
       headers: {
         Authorization: `Bearer ${token}`,
+        // El idioma de la app: el servidor traduce los errores y lo apunta para los avisos que manda sin la app abierta.
+        'Accept-Language': getLanguage(),
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),

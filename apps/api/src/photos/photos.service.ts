@@ -4,6 +4,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import { PHOTO_MAX_BYTES, type MyPhoto, type PendingPhoto } from "@trainer/shared";
 import { randomUUID } from "node:crypto";
 import { isValidObjectId, type Model, type UpdateQuery } from "mongoose";
+import { pushTexts } from "../i18n/push-texts.js";
 import { PushService } from "../push/push.service.js";
 import { SocialProfileDoc } from "../friends/friends.schema.js";
 import { sanitizeJpeg } from "./jpeg.js";
@@ -134,13 +135,13 @@ export class PhotosService {
     const before = await this.decide(id, key, { $set: { approvedKey: key, rejected: false }, $unset: { pendingKey: 1, pendingAt: 1 } });
     // Primero se cambia en la base de datos y después se borra la anterior: si algo falla, no queda una clave rota.
     if (before.approvedKey) await this.storage.remove(before.approvedKey).catch(() => undefined);
-    void this.tell(before.userId, "Tu foto ha sido aprobada");
+    void this.tell(before.userId, "photoApproved");
   }
 
   async reject(id: string, key: string): Promise<void> {
     const before = await this.decide(id, key, { $set: { rejected: true }, $unset: { pendingKey: 1, pendingAt: 1 } });
     await this.storage.remove(key).catch(() => undefined);
-    void this.tell(before.userId, "Tu foto no ha sido aprobada. Prueba con otra");
+    void this.tell(before.userId, "photoRejected");
   }
 
   /** Un solo cambio, condicionado a que la foto pendiente siga siendo la que se revisó. */
@@ -150,9 +151,9 @@ export class PhotosService {
     return before;
   }
 
-  private async tell(userId: string, body: string): Promise<void> {
+  private async tell(userId: string, text: "photoApproved" | "photoRejected"): Promise<void> {
     try {
-      await this.push.notify(userId, { title: "Foto de perfil", body, path: "/yo", tag: "photo-review" }, 0);
+      await this.push.notify(userId, (lang) => ({ title: pushTexts(lang).photoTitle, body: pushTexts(lang)[text], path: "/yo", tag: "photo-review" }), 0);
     } catch {
       // Un aviso que falla no debe estropear la revisión.
     }

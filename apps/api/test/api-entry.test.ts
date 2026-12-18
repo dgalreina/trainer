@@ -150,6 +150,46 @@ describe("entrada de la API", () => {
     expect((await request("PUT", "/me/photo", "ana", { body: big })).status).toBe(413);
     expect((await request("POST", "/coach/chat", "ana", { body: big })).status).not.toBe(413);
   });
+  describe("idioma", () => {
+    const en = { "Accept-Language": "en" };
+    const settingsOf = (userId: string) => app.get<Connection>(getConnectionToken()).collection("settings").findOne({ userId });
+    const waitFor = async <T>(read: () => Promise<T>, ok: (v: T) => boolean) => {
+      for (let i = 0; i < 40; i++) {
+        const v = await read();
+        if (ok(v)) return v;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      return read();
+    };
+
+    it("los errores salen en el idioma de la petición (español si no dice nada)", async () => {
+      expect((await request("GET", "/admin/users", "ana")).body.message).toBe("Solo para administradores");
+      expect((await request("GET", "/admin/users", "ana", { headers: { "Accept-Language": "es" } })).body.message).toBe("Solo para administradores");
+      expect((await request("GET", "/admin/users", "ana", { headers: en })).body.message).toBe("Administrators only");
+      expect((await request("GET", "/health")).status).toBe(200);
+    });
+    it("también los de sin sesión, cuenta suspendida y petición grande, sin perder el código", async () => {
+      expect((await request("GET", "/me/weights", undefined, { headers: en })).body.message).toBe("Missing token");
+      expect((await request("GET", "/me/weights", "falso", { headers: en })).body.message).toBe("Invalid token");
+      const suspended = await request("GET", "/me/weights", "suspendida", { headers: en });
+      expect(suspended.body).toMatchObject({ message: "Your account is suspended", code: "account_suspended" });
+      const big = JSON.stringify({ text: "x".repeat(600 * 1024) });
+      expect((await request("PUT", "/me/photo", "ana", { body: big, headers: en })).body.message).toBe("The request is too large");
+    });
+    it("un idioma que no tenemos se queda en español", async () => {
+      expect((await request("GET", "/admin/users", "ana", { headers: { "Accept-Language": "fr-FR,fr;q=0.9" } })).body.message).toBe("Solo para administradores");
+    });
+    it("se guarda el idioma de cada persona y se actualiza si lo cambia", async () => {
+      await request("GET", "/me/account", "ana", { headers: en });
+      expect((await waitFor(() => settingsOf("cuenta-ana"), (d) => d?.language === "en"))?.language).toBe("en");
+      await request("GET", "/me/account", "ana", { headers: { "Accept-Language": "es" } });
+      expect((await waitFor(() => settingsOf("cuenta-ana"), (d) => d?.language === "es"))?.language).toBe("es");
+    });
+    it("quien no ha iniciado sesión no deja ningún idioma guardado", async () => {
+      await request("GET", "/me/account", "falso", { headers: en });
+      expect(await settingsOf("falso")).toBeNull();
+    });
+  });
   it("otra web no puede llamar a la API desde el navegador", async () => {
     const res = await fetch(`${base}/health`, { headers: { Origin: "https://otra.example" } });
     expect(res.headers.get("access-control-allow-origin")).not.toBe("https://otra.example");

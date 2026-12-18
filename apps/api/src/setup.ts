@@ -1,4 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
+import { translateError } from "./i18n/errors.js";
+import { langFromHeader, requestLang, runWithLanguage } from "./i18n/language.js";
 
 /** Configuración común a local y al contenedor. */
 export function configureApp(app: INestApplication): void {
@@ -11,10 +13,15 @@ export function configureApp(app: INestApplication): void {
   // Las fotos de perfil llegan en base64 (hasta ~400 KB): el límite normal de 100 KB no basta (512 KB sobra y no más).
   // Solo el chat del entrenador admite adjuntos grandes (un PDF de hasta 5 MB en base64): al resto de rutas se les
   // rechaza una petición grande ANTES de leerla.
-  app.use((req: { headers: Record<string, string | string[] | undefined>; url?: string }, res: { status: (n: number) => { json: (b: object) => void } }, next: () => void) => {
+  type Req = { headers: Record<string, string | string[] | undefined>; url?: string };
+  // El idioma de la petición (cabecera `Accept-Language` que manda la app): lo leen los errores y los textos del servidor.
+  app.use((req: Req, _res: unknown, next: () => void) => {
+    runWithLanguage(langFromHeader(req.headers["accept-language"]) ?? "es", next);
+  });
+  app.use((req: Req, res: { status: (n: number) => { json: (b: object) => void } }, next: () => void) => {
     const length = Number(req.headers["content-length"] ?? 0);
     if (length > 512 * 1024 && !(req.url ?? "").startsWith("/coach/chat")) {
-      res.status(413).json({ message: "La petición es demasiado grande" });
+      res.status(413).json({ message: translateError("La petición es demasiado grande", requestLang()) });
       return;
     }
     next();

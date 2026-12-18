@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Lang } from "./language";
 
 /** Los servicios de avisos de los navegadores: el servidor solo manda a estas direcciones. */
 const PUSH_HOSTS = [/(^|\.)push\.apple\.com$/, /^fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/];
@@ -48,14 +49,25 @@ export type SetPushContent = z.infer<typeof setPushContentSchema>;
 export const PUSH_TEXT_CHARS = 100;
 
 /** El título y el texto del aviso de un mensaje nuevo, según lo que haya elegido quien lo recibe. */
-export function messagePush(mode: PushContentMode, from: string, text: string, hasImage: boolean, official = false): { title: string; body: string } {
+export function messagePush(
+  mode: PushContentMode,
+  from: string,
+  text: string,
+  hasImage: boolean,
+  official = false,
+  lang: Lang = "es",
+): { title: string; body: string } {
+  const en = lang === "en";
+  const title = en ? "New message" : "Mensaje nuevo";
   // La cuenta oficial no es un nombre de usuario: va sin arroba.
   const who = official ? from : `@${from}`;
-  if (mode === "none") return { title: "Mensaje nuevo", body: "Tienes un mensaje nuevo" };
+  if (mode === "none") return { title, body: en ? "You have a new message" : "Tienes un mensaje nuevo" };
+  const wrote = en ? `${who} wrote to you` : `${who} te ha escrito`;
   if (mode === "full") {
     const clean = text.trim().replace(/\s+/g, " ");
-    const shown = clean ? (clean.length > PUSH_TEXT_CHARS ? `${clean.slice(0, PUSH_TEXT_CHARS - 1)}…` : clean) : hasImage ? "📷 Foto" : "";
-    return { title: "Mensaje nuevo", body: shown ? `${who}: ${shown}` : `${who} te ha escrito` };
+    const photo = en ? "📷 Photo" : "📷 Foto";
+    const shown = clean ? (clean.length > PUSH_TEXT_CHARS ? `${clean.slice(0, PUSH_TEXT_CHARS - 1)}…` : clean) : hasImage ? photo : "";
+    return { title, body: shown ? `${who}: ${shown}` : wrote };
   }
-  return { title: "Mensaje nuevo", body: hasImage ? `${who} te ha enviado una foto` : `${who} te ha escrito` };
+  return { title, body: hasImage ? (en ? `${who} sent you a photo` : `${who} te ha enviado una foto`) : wrote };
 }

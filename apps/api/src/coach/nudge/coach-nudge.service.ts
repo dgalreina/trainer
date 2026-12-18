@@ -5,6 +5,7 @@ import { PLAN_PHASE_LABELS, doneRoutineIds, mayUseStudy, planProgress, splitRepl
 import { CoachPlanService } from "../plan/coach-plan.service.js";
 import type { Model } from "mongoose";
 import { AccountService } from "../../account/account.service.js";
+import { pushTexts } from "../../i18n/push-texts.js";
 import { ExercisesService } from "../../exercises/exercises.service.js";
 import { PushSubscriptionDoc } from "../../push/push-subscription.schema.js";
 import { ProfileService } from "../../profile/profile.service.js";
@@ -183,7 +184,7 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
     const { text, replies } = splitReplies(raw);
     if (!text) return;
     await this.conversation.appendCoachMessage(userId, text, replies);
-    await this.push.notify(userId, { title: "Tu entrenador", body: text, path: "/?coach=1", tag: "coach-plan" }, 0);
+    await this.push.notify(userId, (lang) => ({ title: pushTexts(lang).coachTitle, body: text, path: "/?coach=1", tag: "coach-plan" }), 0);
   }
 
   /** Una llamada corta a Haiku con un prompt de tarea y un texto de datos. */
@@ -306,7 +307,7 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
     if (!text) return;
 
     await this.conversation.appendCoachMessage(userId, text);
-    await this.push.notify(userId, { title: "Tu entrenador", body: text, path: "/?coach=1", tag: "coach-nudge" }, 0);
+    await this.push.notify(userId, (lang) => ({ title: pushTexts(lang).coachTitle, body: text, path: "/?coach=1", tag: "coach-nudge" }), 0);
   }
 
   /** La hora (en minutos desde medianoche) a la que suele empezar a entrenar este día de la semana, o en general. */

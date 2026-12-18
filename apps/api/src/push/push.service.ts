@@ -1,8 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import type { PushPayload, PushSubscriptionDto } from "@trainer/shared";
+import type { Lang, PushPayload, PushSubscriptionDto } from "@trainer/shared";
 import type { Model } from "mongoose";
 import webpush from "web-push";
+import { asLang } from "../i18n/language.js";
+import { SettingsDoc } from "../settings/settings.schema.js";
 import { PushSubscriptionDoc } from "./push-subscription.schema.js";
 
 /** Dispositivos por persona: los más antiguos se olvidan. */
@@ -19,7 +21,10 @@ export class PushService {
   /** Cuándo se avisó por última vez de cada cosa (en memoria: hay una sola tarea). */
   private readonly sent = new Map<string, number>();
 
-  constructor(@InjectModel(PushSubscriptionDoc.name) private readonly model: Model<PushSubscriptionDoc>) {}
+  constructor(
+    @InjectModel(PushSubscriptionDoc.name) private readonly model: Model<PushSubscriptionDoc>,
+    @InjectModel(SettingsDoc.name) private readonly settings: Model<SettingsDoc>,
+  ) {}
 
   async subscribe(userId: string, { endpoint, keys }: PushSubscriptionDto): Promise<void> {
     await this.model.updateOne({ endpoint }, { $set: { userId, keys } }, { upsert: true });
@@ -33,16 +38,18 @@ export class PushService {
 
   /**
    * Avisa a todos los dispositivos de una persona. Nunca falla hacia quien lo llama. `everyMs`: de la misma etiqueta
-   * no se avisa más a menudo (una ráfaga de mensajes no son diez avisos).
+   * no se avisa más a menudo (una ráfaga de mensajes no son diez avisos). El aviso puede ser una función del idioma:
+   * se llama con el idioma guardado de quien lo recibe (la app no está abierta, así que no hay petición que lo diga).
    */
-  async notify(userId: string, payload: PushPayload, everyMs: number): Promise<void> {
+  async notify(userId: string, build: PushPayload | ((lang: Lang) => PushPayload), everyMs: number): Promise<void> {
     const publicKey = process.env.VAPID_PUBLIC_KEY;
     const privateKey = process.env.VAPID_PRIVATE_KEY;
     if (!publicKey || !privateKey) return;
-    const key = `${userId}|${payload.tag}`;
-    if (Date.now() - (this.sent.get(key) ?? 0) < everyMs) return;
-    this.sent.set(key, Date.now());
     try {
+      const payload = typeof build === "function" ? build(await this.languageOf(userId)) : build;
+      const key = `${userId}|${payload.tag}`;
+      if (Date.now() - (this.sent.get(key) ?? 0) < everyMs) return;
+      this.sent.set(key, Date.now());
       const devices = await this.model.find({ userId });
       await Promise.all(
         devices.map(async (device) => {
@@ -64,6 +71,12 @@ export class PushService {
     } catch (error) {
       this.logger.warn(error instanceof Error ? error.message : "No se pudo avisar");
     }
+  }
+
+  /** El idioma de la app de esa persona (el último que dijo); español si aún no se sabe. */
+  async languageOf(userId: string): Promise<Lang> {
+    const doc = await this.settings.findOne({ userId }, { language: 1 }).lean();
+    return asLang(doc?.language);
   }
 
   /** Ha leído lo de esa etiqueta: el siguiente aviso puede salir ya. */

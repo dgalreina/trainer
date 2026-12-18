@@ -20,6 +20,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { isValidObjectId, type Model } from "mongoose";
 import { RateLimiter } from "../common/rate-limiter.js";
+import { pushTexts } from "../i18n/push-texts.js";
 import { sanitizeJpegSized } from "../photos/jpeg.js";
 import { PhotoStorage } from "../photos/photo-storage.js";
 import { PhotosService } from "../photos/photos.service.js";
@@ -194,7 +195,7 @@ export class FriendsService {
         const me = await this.profiles.findOne({ userId });
         void this.push.notify(
           other.userId,
-          { title: "Solicitud de amistad", body: `@${me ? shownName(me) : ""} quiere ser tu amigo`, path: "/amigos", tag: `request-${me?.id}` },
+          (lang) => ({ title: pushTexts(lang).friendRequest.title, body: pushTexts(lang).friendRequest.body(me ? shownName(me) : ""), path: "/amigos", tag: `request-${me?.id}` }),
           REQUEST_PUSH_EVERY_MS,
         );
       } catch (error) {
@@ -228,7 +229,11 @@ export class FriendsService {
     try {
       const me = await this.profiles.findOne({ userId: by });
       if (!me) return;
-      await this.push.notify(to, { title: "Solicitud aceptada", body: `@${shownName(me)} ha aceptado tu solicitud`, path: "/amigos", tag: `accepted-${me.id}` }, REQUEST_PUSH_EVERY_MS);
+      await this.push.notify(
+        to,
+        (lang) => ({ title: pushTexts(lang).requestAccepted.title, body: pushTexts(lang).requestAccepted.body(shownName(me)), path: "/amigos", tag: `accepted-${me.id}` }),
+        REQUEST_PUSH_EVERY_MS,
+      );
     } catch {
       // Un aviso que falla no debe estropear la aceptación.
     }
@@ -404,9 +409,16 @@ export class FriendsService {
     if (!me) return;
     // Lo que dice el aviso lo elige quien lo recibe (Ajustes): con texto, solo quién, o nada.
     const mode: PushContentMode = recipient?.pushContent ?? DEFAULT_PUSH_CONTENT;
-    const { title, body } = messagePush(mode, shownName(me), text, photo, from === OFFICIAL_ID);
     // Sin decir quién: la etiqueta tampoco lleva su id, para que un aviso anónimo no se pueda atribuir.
-    await this.push.notify(to, { title, body, path: `/chat/${me.id}`, tag: mode === "none" ? "chat-any" : `chat-${me.id}` }, MESSAGE_PUSH_EVERY_MS);
+    await this.push.notify(
+      to,
+      (lang) => ({
+        ...messagePush(mode, shownName(me), text, photo, from === OFFICIAL_ID, lang),
+        path: `/chat/${me.id}`,
+        tag: mode === "none" ? "chat-any" : `chat-${me.id}`,
+      }),
+      MESSAGE_PUSH_EVERY_MS,
+    );
   }
 
   private keepOfficial(other: string): void {
