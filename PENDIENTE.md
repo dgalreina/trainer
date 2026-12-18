@@ -101,7 +101,7 @@ Inventario de lo que es solo web en `docs/inventario-nativo.md`.
 - [ ] Pasada por todas las pantallas: espacios, textos y estados vacíos
 
 ## 5. Negocio y operación
-- [x] Tests de planes y cuotas, borrado de cuentas y privacidad entre amigos, ejecutados solos en cada push
+- [x] Tests de planes y cuotas, borrado de cuentas, privacidad entre amigos, entrada de la API y fotos, ejecutados solos en cada push
 - [ ] Más tests: el entrenador (herramientas y propuestas), comidas y calorías en la API, y la app móvil
 - [ ] Precio de la suscripción (objetivo: 2 € o menos)
 - [ ] Presupuesto por usuario y alertas de coste
