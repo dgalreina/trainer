@@ -444,6 +444,18 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['No asegurar los pies: puedes resbalar del banco.', 'Bajar las mancuernas hacia la cara o el cuello.', 'Chocar las mancuernas arriba: el pecho pierde tensión.'],
   },
+  // Banco a media altura del pecho, topes justo por debajo, escápulas juntas, giro de muñecas para soltar y enganchar:
+  // https://barbend.com/smith-machine-bench-press/ (leída entera; no da la anchura del agarre: «algo más abierta que los hombros» es la del press de banca habitual).
+  'press de banca en maquina smith': {
+    purpose: ['Pecho, con ayuda del tríceps y la parte delantera del hombro.'],
+    steps: [
+      'Coloca el banco para que la barra baje a la mitad del pecho y pon los topes justo por debajo.',
+      'Con los pies en el suelo y las escápulas juntas, coge la barra algo más abierta que los hombros y gira las muñecas para soltarla.',
+      'Baja despacio hasta el pecho sin perder la postura.',
+      'Empuja hasta estirar los brazos. Al terminar, gira las muñecas y engancha la barra.',
+    ],
+    avoid: ['Entrenar sin colocar los topes.', 'Poner tanto peso que apenas dobles los codos.', 'Forzar los hombros para bajar más de lo que te permite el recorrido fijo.'],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
