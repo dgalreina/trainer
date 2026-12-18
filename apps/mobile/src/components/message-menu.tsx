@@ -1,4 +1,6 @@
-import { REPORT_REASONS, REPORT_REASON_LABEL, type FriendEntry, type FriendMessage, type ReportReason } from '@trainer/shared';
+'use no memo';
+
+import { REPORT_REASONS, type FriendEntry, type FriendMessage, type ReportReason } from '@trainer/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -110,7 +112,7 @@ export function MessageMenu({
                   {t.messageMenu.whatSWrongWith}
                 </ThemedText>
                 {REPORT_REASONS.map((reason) => (
-                  <Row key={reason} label={REPORT_REASON_LABEL[reason]} onPress={() => void sendReport(reason)} />
+                  <Row key={reason} label={t.sharedLabels.reportReason[reason]} onPress={() => void sendReport(reason)} />
                 ))}
               </>
             ) : step === 'reported' ? (

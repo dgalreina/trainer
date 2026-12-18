@@ -1,3 +1,5 @@
+'use no memo';
+
 import { calculateTargets, loggedMacros, sumMacros, type DayEnergy, type MealLog } from '@trainer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

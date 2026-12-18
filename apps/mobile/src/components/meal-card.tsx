@@ -1,3 +1,5 @@
+'use no memo';
+
 import {
   foodMacros,
   foodNameKey,
@@ -16,7 +18,7 @@ import { ThemedText } from '@/components/themed-text';
 import { TimeField } from '@/components/time-field';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useT } from '@/i18n';
+import { tr, useT } from '@/i18n';
 
 const MAX_RESULTS = 8;
 
@@ -163,7 +165,7 @@ export function MealCard({
               )}
             </Pressable>
             <Pressable
-              accessibilityLabel={t.mealCard.remove(food?.name ?? 'alimento')}
+              accessibilityLabel={t.mealCard.remove(food?.name ?? tr().sharedLabels.words.foodFallback)}
               hitSlop={10}
               onPress={() => run({ items: meal.items.filter((_, i) => i !== index) }).catch(() => {})}>
               <ThemedText type="small" style={{ color: theme.textSecondary }}>✕</ThemedText>

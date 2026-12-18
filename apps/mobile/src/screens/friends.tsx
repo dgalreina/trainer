@@ -1,3 +1,5 @@
+'use no memo';
+
 import { NEARBY_RADIUS_KM, USERNAME_SEARCH_MIN, type FriendSearchResult, type FriendUser, type NearbyOverview, type RankingEntry, type RankingsView, type SharedDietSummary, type SharedTrainingSummary } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -459,7 +461,7 @@ function Rankings() {
         </ThemedText>
       ) : null}
       {view.lifts.map((l) => (
-        <Collapsible key={l.key} title={l.label} count={l.entries.length} open={Boolean(open[l.key])} onToggle={() => toggleOpen(l.key)}>
+        <Collapsible key={l.key} title={tr().sharedLabels.ranking[l.key]} count={l.entries.length} open={Boolean(open[l.key])} onToggle={() => toggleOpen(l.key)}>
           {rows(l.entries, (n) => `${n.toLocaleString(getLocale())} kg`)}
         </Collapsible>
       ))}

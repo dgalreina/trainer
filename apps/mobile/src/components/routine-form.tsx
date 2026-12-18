@@ -1,8 +1,9 @@
+'use no memo';
+
 import {
   legacyTechnique,
   REST_SECONDS_OPTIONS,
   TECHNIQUES,
-  TECHNIQUE_LABELS,
   type Exercise,
   type Routine,
   type Technique,
@@ -645,7 +646,7 @@ function SlotRow({
               <Chip
                 compact
                 key={technique}
-                label={technique.toUpperCase()}
+                label={tt.sharedLabels.techniqueShort[technique]}
                 active={slot.technique === technique}
                 onPress={() =>
                   technique === 'ss'
@@ -664,7 +665,7 @@ function SlotRow({
           </ChipRow>
           {slot.technique && slot.technique !== 'ss' && (
             <ThemedText type="small" themeColor="textSecondary" style={styles.techniqueHint}>
-              {TECHNIQUE_LABELS[slot.technique]}
+              {tr().sharedLabels.technique[slot.technique]}
             </ThemedText>
           )}
           {noteOpen && (

@@ -1,3 +1,5 @@
+'use no memo';
+
 import {
   STUDY_FRAME_RATIO,
   STUDY_MAX_SIDE,

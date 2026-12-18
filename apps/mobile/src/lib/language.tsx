@@ -5,7 +5,7 @@ import {
   type Lang,
   type LanguagePreference,
 } from '@trainer/shared';
-import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
 import { getItem, setItem } from '@/lib/storage';
@@ -69,8 +69,8 @@ function readInitial(): LanguagePreference {
 /**
  * El idioma de la interfaz: el que se elige en Ajustes o, en automático, el del móvil. Se guarda en el dispositivo (no en
  * el servidor: aún no hace falta). Los formatos de fecha y número se calculan al pintar, así que al cambiar de idioma
- * hay que volver a pintar las pantallas: eso lo hace `LanguageBoundary`, solo alrededor de la navegación (la sesión, los
- * datos y la conversación con el entrenador no se reinician).
+ * hay que volver a pintar las pantallas: lo hacen solas, porque cada componente que lleva textos o fechas usa `useT()` (o
+ * `useLanguage()`) y se suscribe a este contexto. No se remonta nada: se conservan la pantalla, el scroll y la sesión.
  */
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<LanguagePreference>(readInitial);
@@ -104,12 +104,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ preference, language, setPreference }), [preference, language, setPreference]);
   return <LanguageContext.Provider value={value}>{loaded ? children : null}</LanguageContext.Provider>;
-}
-
-/** Vuelve a montar lo de dentro al cambiar de idioma, para que todo se pinte con los formatos nuevos. */
-export function LanguageBoundary({ children }: { children: ReactNode }) {
-  const { language } = useLanguage();
-  return <Fragment key={language}>{children}</Fragment>;
 }
 
 export function useLanguage(): LanguageValue {

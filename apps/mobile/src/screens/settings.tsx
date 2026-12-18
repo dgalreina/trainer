@@ -1,3 +1,5 @@
+'use no memo';
+
 import type { LanguagePreference, PushContentMode } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Switch, View } from 'react-native';

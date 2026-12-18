@@ -1,3 +1,5 @@
+'use no memo';
+
 import type { WeightEntry } from '@trainer/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -11,7 +13,7 @@ import { useAllSessions } from '@/lib/all-sessions';
 import { api } from '@/lib/api';
 import { addDays, formatLongDay, formatMonthYear, isoOf, mondayOf, parseISO, startOfDay, weekdayInitials } from '@/lib/dates';
 import { useMe } from '@/lib/me';
-import { useT } from '@/i18n';
+import { tr, useT } from '@/i18n';
 
 /** El icono discreto que abre el mes: una hoja de calendario. */
 export function MonthButton({ onPress }: { onPress: () => void }) {
@@ -147,7 +149,7 @@ export function MonthCalendar({
                 <Pressable
                   key={column}
                   accessibilityRole="button"
-                  accessibilityLabel={[formatLongDay(d), trained.has(d) && 'entreno', weighed?.has(d) && 'pesada']
+                  accessibilityLabel={[formatLongDay(d), trained.has(d) && tr().sharedLabels.words.workoutDay, weighed?.has(d) && tr().sharedLabels.words.weighInDay]
                     .filter(Boolean)
                     .join(', ')}
                   onPress={() => onSelect(d)}

@@ -1,3 +1,5 @@
+'use no memo';
+
 import { createElement, type ReactNode } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 

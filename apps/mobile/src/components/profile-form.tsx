@@ -1,7 +1,8 @@
+'use no memo';
+
 import {
   ACTIVITY_LEVELS,
   EMPTY_PROFILE,
-  EQUIPMENT_LABELS,
   EXPERIENCE_LEVELS,
   GOALS,
   HOME_EQUIPMENT,
@@ -21,7 +22,7 @@ import { SelectField } from '@/components/select-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useT } from '@/i18n';
+import { tr, useT } from '@/i18n';
 import { formatDay, formatTime, isoOf, isValidISODate, todayISO } from '@/lib/dates';
 import { useMe } from '@/lib/me';
 import { getLocale } from '@/lib/language';
@@ -262,7 +263,7 @@ export function ProfileForm() {
               return (
                 <Chip
                   key={value}
-                  label={EQUIPMENT_LABELS[value]}
+                  label={tr().sharedLabels.equipment[value]}
                   active={has}
                   onPress={() => change('equipment', has ? (equipment ?? []).filter((e) => e !== value) : [...(equipment ?? []), value])}
                 />

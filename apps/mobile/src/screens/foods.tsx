@@ -1,3 +1,5 @@
+'use no memo';
+
 import { createFoodSchema, foodNameKey, type FoodCategory } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';

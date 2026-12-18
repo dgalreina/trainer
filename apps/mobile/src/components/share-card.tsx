@@ -1,3 +1,5 @@
+'use no memo';
+
 import { StyleSheet } from 'react-native';
 
 import { Card } from '@/components/card';

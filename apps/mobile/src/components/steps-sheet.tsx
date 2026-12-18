@@ -1,3 +1,5 @@
+'use no memo';
+
 import { MAX_STEPS } from '@trainer/shared';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';

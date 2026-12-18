@@ -1,3 +1,5 @@
+'use no memo';
+
 import { trainingProgress, type Training } from '@trainer/shared';
 import { Pressable, StyleSheet } from 'react-native';
 

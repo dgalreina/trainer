@@ -1,3 +1,5 @@
+'use no memo';
+
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 

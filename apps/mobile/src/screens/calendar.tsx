@@ -1,4 +1,6 @@
-import { calculateTargets, dayEnergy, loggedMacros, planDaysBetween, planMarks, routineTitle, workoutExtraKcal } from '@trainer/shared';
+'use no memo';
+
+import { calculateTargets, dayEnergy, loggedMacros, planDaysBetween, planMarks, workoutExtraKcal, type PlanMark } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -28,6 +30,7 @@ import { usePlanPhotosAllowed } from '@/lib/plan-photos-allowed';
 import { requestMeSection } from '@/lib/me-section';
 import { usePlanStudyPhotos } from '@/lib/study-photos';
 import { useSettings } from '@/lib/settings';
+import { routineTitle } from '@/lib/routine-title';
 import { useTrainings } from '@/lib/trainings';
 import { useWeekEvents, type DayEvent } from '@/lib/week-events';
 import { tr, useT } from '@/i18n';
@@ -42,6 +45,16 @@ interface MealEditing {
  * Vuelve a pintar la pantalla cada minuto y al volver a la app: así «hoy» cambia solo al pasar la medianoche
  * (iOS suspende las PWA en segundo plano, y entonces no hay temporizador).
  */
+/** El texto de una marca del plan (inicio, cambio de fase, control o fin), en el idioma en uso. */
+function markLabel(m: PlanMark, photos: boolean): string {
+  const l = tr().sharedLabels.planMark;
+  const check = photos ? l.checkPhotos : l.checkWeight;
+  if (m.kind === 'inicio') return l.planStarts(m.phase);
+  if (m.kind === 'fase') return m.control ? l.phaseStartsAndCheck(m.phase, check) : l.phaseStarts(m.phase);
+  if (m.kind === 'control') return l.check(check);
+  return l.planEnds;
+}
+
 function useMinuteTick(): void {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -163,14 +176,14 @@ export function CalendarScreen() {
         for (const m of planMarks(plan, { photos: planPhotos })) {
           if (m.day !== day) continue;
           if (!planPhotos || (m.kind !== 'control' && !m.control)) {
-            marks.push({ label: m.label });
+            marks.push({ label: markLabel(m, planPhotos) });
             continue;
           }
           // El control: si ya hay fotos de esos días (±3), «Control» con las fotos muy pequeñas; si no, la invitación a subirlas.
           // Tocarlo lleva al Estudio.
           const near = studyPhotos.filter((p) => Math.abs(planDaysBetween(p.day, day)) <= 3);
           const done = m.kind === 'control' ? tr().calendar.checkIn : t.calendar.phaseStartsCheckIn(m.phase);
-          marks.push({ label: near.length > 0 ? done : m.label, photos: near, onPress: openStudy });
+          marks.push({ label: near.length > 0 ? done : markLabel(m, planPhotos), photos: near, onPress: openStudy });
         }
       }
       // Fuera de lo cargado no se sabe qué hay: ni se dice que esté vacío ni se suma la dieta (podría haber

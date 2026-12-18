@@ -1,10 +1,13 @@
-import { dayLabel, doneRoutineIds, type Routine, type WorkoutSession } from '@trainer/shared';
+'use no memo';
+
+import { doneRoutineIds, type Routine, type WorkoutSession } from '@trainer/shared';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { FadeIn } from '@/components/fade-in';
+import { dayLabel } from '@/lib/routine-title';
 import { appReady } from '@/lib/splash';
 import { Button, ErrorText } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';

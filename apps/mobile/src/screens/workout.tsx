@@ -1,4 +1,6 @@
-import { routineTitle, TECHNIQUE_LABELS, type PerformedSet, type WorkoutSession } from '@trainer/shared';
+'use no memo';
+
+import { type PerformedSet, type WorkoutSession } from '@trainer/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, Vibration, View } from 'react-native';
@@ -16,6 +18,7 @@ import { COACH_COLUMN } from '@/components/coach/coach-layout';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ExerciseReview, ReviewCard, useRoutineReview } from '@/components/coach/review-card';
+import { routineTitle } from '@/lib/routine-title';
 import { useCoach } from '@/lib/coach';
 import { SupersetMark } from '@/components/superset-mark';
 import { chainBlocks } from '@/lib/superset';
@@ -527,7 +530,7 @@ export function WorkoutScreen() {
             {/* La superserie ya se ve en el bloque (filo y marca «SUPERSERIE»). */}
             {entry.technique && entry.technique !== 'ss' && (
               <ThemedText type="small" themeColor="primaryText">
-                {TECHNIQUE_LABELS[entry.technique]}
+                {tt.sharedLabels.technique[entry.technique]}
               </ThemedText>
             )}
             {entry.notes ? (

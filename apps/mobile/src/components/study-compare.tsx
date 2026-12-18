@@ -1,3 +1,5 @@
+'use no memo';
+
 import { exerciseProgress, STUDY_FRAME_RATIO, type StudyFacts, type StudyPhoto, type StudyPose, type WeightEntry } from '@trainer/shared';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';

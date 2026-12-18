@@ -1,3 +1,5 @@
+'use no memo';
+
 import { mealLogDays, type MealLogChange, type MealsProposal } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';

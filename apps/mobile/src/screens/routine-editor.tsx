@@ -1,4 +1,4 @@
-import { dayLabel, type UpdateRoutine } from '@trainer/shared';
+import { type UpdateRoutine } from '@trainer/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
@@ -8,6 +8,7 @@ import { RoutineForm } from '@/components/routine-form';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { dayLabel } from '@/lib/routine-title';
 import { confirmAction } from '@/lib/confirm';
 import { useTrainings } from '@/lib/trainings';
 import { useT } from '@/i18n';

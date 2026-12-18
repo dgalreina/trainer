@@ -1,4 +1,6 @@
-import { routineTitle, sessionSetCount, sessionVolume, type WorkoutSession } from '@trainer/shared';
+'use no memo';
+
+import { sessionSetCount, sessionVolume, type WorkoutSession } from '@trainer/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -10,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
+import { routineTitle } from '@/lib/routine-title';
 import { isoOf } from '@/lib/dates';
 import { formatShortDay, formatMonthYear } from '@/lib/dates';
 import { useSessionsVersion } from '@/lib/session-events';

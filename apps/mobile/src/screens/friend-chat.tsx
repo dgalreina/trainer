@@ -1,3 +1,5 @@
+'use no memo';
+
 import { MAX_FRIEND_MESSAGE, type FriendEntry, type FriendsOverview, type FriendMessage, type FriendReceipts, type OpenedOnce, type ReportReason } from '@trainer/shared';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';

@@ -1,3 +1,5 @@
+'use no memo';
+
 import { foodMacros, sumMacros, type Diet, type MealItem } from '@trainer/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -192,7 +194,7 @@ export function MealEditor({
               )}
             </Pressable>
             <Pressable
-              accessibilityLabel={t.mealEditor.remove(food?.name ?? 'alimento')}
+              accessibilityLabel={t.mealEditor.remove(food?.name ?? tr().sharedLabels.words.foodFallback)}
               hitSlop={10}
               onPress={() => {
                 setEditing(null);

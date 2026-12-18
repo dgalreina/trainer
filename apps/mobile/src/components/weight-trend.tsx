@@ -1,3 +1,5 @@
+'use no memo';
+
 import { type Calibration, type TrendWeek, type WeightPoint } from '@trainer/shared';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';

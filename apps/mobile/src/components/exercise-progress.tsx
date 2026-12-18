@@ -1,3 +1,5 @@
+'use no memo';
+
 import {
   exerciseProgress,
   exercisesDone,

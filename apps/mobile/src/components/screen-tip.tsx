@@ -1,3 +1,5 @@
+'use no memo';
+
 import type { ScreenTipId } from '@trainer/shared';
 import { usePathname } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';

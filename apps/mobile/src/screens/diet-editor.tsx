@@ -1,3 +1,5 @@
+'use no memo';
+
 import { dietMacros } from '@trainer/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';

@@ -1,3 +1,5 @@
+'use no memo';
+
 import { exerciseNameKey, type Exercise, type ExerciseCategory } from '@trainer/shared';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {

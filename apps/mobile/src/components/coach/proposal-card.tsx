@@ -1,4 +1,6 @@
-import { dayLabel, type CoachProposal, type Training, type TrainingProposal } from '@trainer/shared';
+'use no memo';
+
+import { type CoachProposal, type Training, type TrainingProposal } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -11,13 +13,14 @@ import { SupersetMark } from '@/components/superset-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { dayLabel } from '@/lib/routine-title';
 import { chainBlocks } from '@/lib/superset';
 import { api } from '@/lib/api';
 import { useCoach } from '@/lib/coach';
 import { todayISO } from '@/lib/dates';
 import { useSettings } from '@/lib/settings';
 import { useTrainings } from '@/lib/trainings';
-import { useT } from '@/i18n';
+import { tr, useT } from '@/i18n';
 
 /** «4 × 10-10-9-8»: las series de un ejercicio de un vistazo. */
 const setsText = (sets: { reps?: number }[]) => `${sets.length} × ${sets.map((s) => s.reps ?? '?').join('-')}`;
@@ -130,7 +133,7 @@ function TrainingProposalCard({
                           <ThemedText type="small" style={styles.exerciseName}>
                             {block.length > 1 ? `${k + 1}${String.fromCharCode(97 + pos)}  ` : ''}
                             {slot.exerciseName}
-                            {slot.technique && slot.technique !== 'ss' ? ` (${slot.technique.toUpperCase()})` : ''}
+                            {slot.technique && slot.technique !== 'ss' ? ` (${tr().sharedLabels.techniqueShort[slot.technique]})` : ''}
                           </ThemedText>
                           <ThemedText type="small" themeColor="textSecondary">
                             {setsText(slot.sets)}

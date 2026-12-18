@@ -1,3 +1,5 @@
+'use no memo';
+
 import { type PerformedSet, type SessionEntry, type WorkoutSession } from '@trainer/shared';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';

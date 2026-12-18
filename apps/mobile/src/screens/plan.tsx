@@ -1,3 +1,5 @@
+'use no memo';
+
 import type { AiPlan } from '@trainer/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';

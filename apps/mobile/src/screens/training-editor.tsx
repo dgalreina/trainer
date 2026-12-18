@@ -1,4 +1,6 @@
-import { dayLabel, MAX_TRAINING_WEEKS, trainingProgress } from '@trainer/shared';
+'use no memo';
+
+import { MAX_TRAINING_WEEKS, trainingProgress } from '@trainer/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -12,6 +14,7 @@ import { ShareCard } from '@/components/share-card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { dayLabel } from '@/lib/routine-title';
 import { formatDay, isValidISODate, todayISO } from '@/lib/dates';
 import { useExercises } from '@/lib/exercises';
 import { NEW_TRAINING_ID } from '@/lib/new-training';

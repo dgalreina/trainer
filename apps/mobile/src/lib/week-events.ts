@@ -1,7 +1,8 @@
+'use no memo';
+
 import {
   loggedMacros,
   mealMacros,
-  routineTitle,
   type Macros,
   type Meal,
   type MealItem,
@@ -10,6 +11,8 @@ import {
   type WeightEntry,
   type WorkoutSession,
 } from '@trainer/shared';
+
+import { routineTitle } from '@/lib/routine-title';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/lib/api';
@@ -132,7 +135,7 @@ export function useWeekEvents(weekStart: string, span: { before: number; after: 
     return () => {
       cancelled = true;
     };
-  }, [trainings, sessionsVersion]);
+  }, [trainings, sessionsVersion, tt]);
 
   const load = useCallback(async () => {
     const mine = ++request.current;
@@ -229,7 +232,7 @@ export function useWeekEvents(weekStart: string, span: { before: number; after: 
       };
     });
     return [...workouts, ...inProgress, ...weighIns, ...walked, ...eaten].sort((a, b) => a.start.getTime() - b.start.getTime());
-  }, [sessions, weights, stepLogs, meals, trainings, inProgress]);
+  }, [sessions, weights, stepLogs, meals, trainings, inProgress, tt]);
 
   /** ¿Cae ese momento en el día "AAAA-MM-DD"? */
   const inDay = useCallback((moment: Date, day: string) => isoOf(moment) === day, []);

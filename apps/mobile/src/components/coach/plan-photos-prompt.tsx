@@ -1,3 +1,5 @@
+'use no memo';
+
 import type { StudyOverview } from '@trainer/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';

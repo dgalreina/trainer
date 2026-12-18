@@ -1,3 +1,5 @@
+'use no memo';
+
 import { LEGAL_MIN_AGE } from '@trainer/shared';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';

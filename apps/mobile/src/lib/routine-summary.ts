@@ -12,7 +12,7 @@ export function routineSummary(routine: Routine, byId: Map<string, Exercise>) {
   const more = exercises > 3 ? tr().routineSummary.andMore(exercises - 3) : '';
 
   return {
-    counts: `${exercises} ${exercises === 1 ? 'ejercicio' : 'ejercicios'} · ${sets} ${sets === 1 ? 'serie' : 'series'}`,
+    counts: tr().routineSummary.counts(exercises, sets),
     preview: names.length ? `${names.join(', ')}${more}` : '',
   };
 }

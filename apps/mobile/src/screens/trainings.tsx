@@ -1,4 +1,6 @@
-import { routineTitle, trainingProgress, type TrainingTemplate } from '@trainer/shared';
+'use no memo';
+
+import { trainingProgress, type TrainingTemplate } from '@trainer/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -12,6 +14,7 @@ import { TabIcon } from '@/components/tab-icon';
 import { TemplateCard } from '@/components/template-card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { routineTitle } from '@/lib/routine-title';
 import { confirmAction } from '@/lib/confirm';
 import { todayISO } from '@/lib/dates';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,7 +22,7 @@ import { useNewTraining } from '@/lib/new-training';
 import { useSettings } from '@/lib/settings';
 import { progressLabel } from '@/lib/training-progress';
 import { useTrainings } from '@/lib/trainings';
-import { useT } from '@/i18n';
+import { tr, useT } from '@/i18n';
 
 export function TrainingsScreen() {
   const t = useT();
@@ -167,7 +170,7 @@ export function TrainingsScreen() {
                 </View>
                 <ThemedText type="small" themeColor="textSecondary">
                   {progressLabel(training, progress)} · {training.routines.length}{' '}
-                  {training.routines.length === 1 ? 'rutina' : 'rutinas'}
+                  {tr().sharedLabels.words.routines(training.routines.length)}
                 </ThemedText>
                 {training.routines.length > 0 && (
                   <ThemedText type="small">{training.routines.map((r) => routineTitle(training.routines, r.id)).join(' · ')}</ThemedText>

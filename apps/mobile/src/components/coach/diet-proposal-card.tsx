@@ -1,3 +1,5 @@
+'use no memo';
+
 import type { Diet, DietProposal, Macros } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';

@@ -1,3 +1,5 @@
+'use no memo';
+
 import { balanceZone, PACE_BY_GOAL, paceLevel, weeklyPaceKg, type BalanceZone, type Goal, type PaceLevel } from '@trainer/shared';
 import { StyleSheet, View } from 'react-native';
 

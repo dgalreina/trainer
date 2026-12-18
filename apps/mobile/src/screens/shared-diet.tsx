@@ -1,3 +1,5 @@
+'use no memo';
+
 import type { Diet, SharedDietView } from '@trainer/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';

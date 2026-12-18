@@ -1,4 +1,6 @@
-import { PLAN_PHASE_LABELS, planDaysBetween, planProgress, type CoachPlan, type PlanPhaseKind } from '@trainer/shared';
+'use no memo';
+
+import { planDaysBetween, planProgress, type CoachPlan, type PlanPhaseKind } from '@trainer/shared';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -43,7 +45,7 @@ export function PlanView({ plan }: { plan: CoachPlan }) {
             <View style={styles.phaseText}>
               <ThemedText type={current ? 'smallBold' : 'small'}>{p.name}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {p.name.toLowerCase() === PLAN_PHASE_LABELS[p.kind].toLowerCase() ? '' : `${PLAN_PHASE_LABELS[p.kind]} · `}
+                {p.name.toLowerCase() === tr().sharedLabels.phase[p.kind].toLowerCase() ? '' : `${tr().sharedLabels.phase[p.kind]} · `}
                 {shortDay(p.startDate)} – {shortDay(p.endDate)}
               </ThemedText>
             </View>

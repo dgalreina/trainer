@@ -1,3 +1,5 @@
+'use no memo';
+
 import { aiTier, type AiPlan, type AiTier } from '@trainer/shared';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';

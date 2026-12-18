@@ -1,3 +1,5 @@
+'use no memo';
+
 import { ENERGY_SLOTS, ENERGY_SLOT_MINUTES, MEAL_SPREAD_MINUTES, type DayEnergy } from '@trainer/shared';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';

@@ -1,4 +1,6 @@
-import { TECHNIQUE_LABELS, type SharedTrainingView, type Training } from '@trainer/shared';
+'use no memo';
+
+import { type SharedTrainingView, type Training } from '@trainer/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -20,8 +22,9 @@ import { tr, useT } from '@/i18n';
 /** «10-8-8» o «3 series» si no hay repeticiones anotadas. */
 function repsText(sets: { reps?: number }[]): string {
   const reps = sets.map((s) => s.reps).filter((r): r is number => typeof r === 'number' && r > 0);
-  if (reps.length === 0) return `${sets.length} ${sets.length === 1 ? 'serie' : 'series'}`;
-  return `${sets.length} ${sets.length === 1 ? 'serie' : 'series'} · ${reps.join('-')} reps`;
+  const z = tr().sharedTraining;
+  if (reps.length === 0) return z.setsOnly(sets.length);
+  return z.setsAndReps(sets.length, reps.join('-'));
 }
 
 /** Un entrenamiento que comparte un amigo: las rutinas sin pesos y un botón para guardarlo como propio. */
@@ -75,7 +78,7 @@ export function SharedTrainingScreen() {
           <View style={styles.owner}>
             <Avatar name={training.owner.username} photoUrl={training.owner.photoUrl} size={32} />
             <ThemedText type="small" themeColor="textSecondary" style={styles.ownerText}>
-              {tt.sharedTraining.weeksNoWeightsYou(training.routines.length, training.routines.length === 1 ? 'rutina' : 'rutinas', training.durationWeeks)}
+              {tt.sharedTraining.weeksNoWeightsYou(training.routines.length, tt.sharedLabels.words.routines(training.routines.length), training.durationWeeks)}
             </ThemedText>
           </View>
 
@@ -90,7 +93,7 @@ export function SharedTrainingScreen() {
                   <ThemedText type="smallBold">{slot.exercise.name}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     {repsText(slot.sets)}
-                    {slot.technique ? ` · ${TECHNIQUE_LABELS[slot.technique]}` : ''}
+                    {slot.technique ? ` · ${tt.sharedLabels.technique[slot.technique]}` : ''}
                     {' · '}
                     {CATEGORY_LABELS[slot.exercise.category as ExerciseCategory] ?? slot.exercise.category}
                   </ThemedText>

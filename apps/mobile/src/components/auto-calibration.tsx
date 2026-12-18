@@ -1,3 +1,5 @@
+'use no memo';
+
 import { nextExtraBurn } from '@trainer/shared';
 import { useEffect, useRef, useState } from 'react';
 

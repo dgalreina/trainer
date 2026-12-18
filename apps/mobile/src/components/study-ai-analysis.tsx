@@ -1,4 +1,6 @@
-import { STUDY_ZONE_LABELS, type StudyChange, type StudyComparison, type StudyFacts, type StudyPhoto } from '@trainer/shared';
+'use no memo';
+
+import { type StudyChange, type StudyComparison, type StudyFacts, type StudyPhoto } from '@trainer/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -212,7 +214,7 @@ export function StudyAnalysisDetail({ analysis, onClose }: { analysis: StudyAnal
               </ThemedText>
               <View style={styles.zoneText}>
                 <ThemedText type="smallBold">
-                  {STUDY_ZONE_LABELS[z.zone]} <ThemedText type="small" themeColor="textSecondary">· {CHANGE_LABEL[z.change]}</ThemedText>
+                  {t.sharedLabels.studyZone[z.zone]} <ThemedText type="small" themeColor="textSecondary">· {CHANGE_LABEL[z.change]}</ThemedText>
                 </ThemedText>
                 <ThemedText type="small">{z.note}</ThemedText>
               </View>

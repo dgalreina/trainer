@@ -1,3 +1,5 @@
+'use no memo';
+
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Animated,
