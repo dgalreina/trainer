@@ -11,6 +11,7 @@
     "api": "npm run dev --workspace apps/api",
     "build": "npm run build --workspace packages/shared && npm run build --workspace apps/api",
     "typecheck": "npm run build --workspace packages/shared && npm run typecheck --workspaces --if-present",
-    "prepare": "npm run build --workspace packages/shared"
+    "prepare": "npm run build --workspace packages/shared",
+    "test": "npm test --workspaces --if-present"
   }
 }

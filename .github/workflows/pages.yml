@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/mobile/**"
       - "packages/shared/**"
+      - "apps/api/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -28,6 +29,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Si un test falla, la web no se publica.
+      - run: npm test
       - run: npm run export:web --workspace apps/mobile
       # Pages sirve 404.html para rutas desconocidas; Expo lo genera como +not-found.html
       - run: cp "apps/mobile/dist/+not-found.html" apps/mobile/dist/404.html

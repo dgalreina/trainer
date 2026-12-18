@@ -101,7 +101,8 @@ Inventario de lo que es solo web en `docs/inventario-nativo.md`.
 - [ ] Pasada por todas las pantallas: espacios, textos y estados vacíos
 
 ## 5. Negocio y operación
-- [ ] Más tests: el servidor solo tiene los del limitador (ampliar a planes y cuotas de IA, borrado de cuentas, amigos y privacidad) y que se pasen solos en cada push
+- [x] Tests de planes y cuotas, borrado de cuentas y privacidad entre amigos, ejecutados solos en cada push
+- [ ] Más tests: el entrenador (herramientas y propuestas), comidas y calorías en la API, y la app móvil
 - [ ] Precio de la suscripción (objetivo: 2 € o menos)
 - [ ] Presupuesto por usuario y alertas de coste
 - [ ] Activar la cuenta completa de Google Cloud antes de que acabe la prueba (90 días desde diciembre de 2026)
