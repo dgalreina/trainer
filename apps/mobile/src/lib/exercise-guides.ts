@@ -432,6 +432,18 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['No asegurar los pies: puedes resbalar del banco.', 'Bajar la barra hacia el cuello.', 'Rebotar la barra en el pecho.'],
   },
+  // Declinado con mancuernas (pies sujetos, recorrido hasta los lados del pecho, sin juntarlas arriba):
+  // https://www.coachweb.com/exercises/chest-exercises/189/decline-bench-press
+  'press de banca declinado con mancuernas': {
+    purpose: ['Pecho, sobre todo la parte baja.'],
+    steps: [
+      'Túmbate en el banco declinado y sujeta bien los pies en los rodillos.',
+      'Empieza con los brazos estirados sobre el pecho y las palmas hacia los pies.',
+      'Baja despacio y en vertical hasta que las mancuernas queden a los lados del pecho.',
+      'Empuja hacia arriba hasta estirar los brazos, sin chocar las mancuernas.',
+    ],
+    avoid: ['No asegurar los pies: puedes resbalar del banco.', 'Bajar las mancuernas hacia la cara o el cuello.', 'Chocar las mancuernas arriba: el pecho pierde tensión.'],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
