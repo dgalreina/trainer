@@ -15,11 +15,13 @@ import { todayISO } from '@/lib/dates';
 import { useDiets } from '@/lib/diets';
 import { useFoods } from '@/lib/foods';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 const number = (n: number) => n.toLocaleString(getLocale());
 
 /** Una dieta que comparte un amigo: comidas con alimentos y gramos, las calorías del día, y un botón para guardarla. */
 export function SharedDietScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
@@ -35,7 +37,7 @@ export function SharedDietScreen() {
     api
       .get<SharedDietView>(`/shared-diets/${id}`)
       .then((d) => !cancelled && setDiet(d))
-      .catch((e) => !cancelled && (e instanceof ApiError && e.status === 404 ? setGone(true) : setError('No se ha podido cargar.')));
+      .catch((e) => !cancelled && (e instanceof ApiError && e.status === 404 ? setGone(true) : setError(t.sharedDiet.couldnTLoadIt)));
     return () => {
       cancelled = true;
     };
@@ -53,16 +55,16 @@ export function SharedDietScreen() {
       // Se guarda como una más, SIN ponerla como actual: directo a su copia.
       router.replace({ pathname: '/mi-dieta/[id]', params: { id: saved.id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido guardar');
+      setError(e instanceof Error ? e.message : t.sharedDiet.couldnTSave);
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Screen title={diet?.name ?? 'Dieta'} subtitle={diet ? `de @${diet.owner.username}` : undefined} stacked fade onBack={goBack}>
+    <Screen title={diet?.name ?? tr().sharedDiet.diet} subtitle={diet ? t.sharedDiet.by(diet.owner.username) : undefined} stacked fade onBack={goBack}>
       {gone ? (
-        <ThemedText themeColor="textSecondary">Esta dieta ya no está compartida.</ThemedText>
+        <ThemedText themeColor="textSecondary">{t.sharedDiet.thisDietIsNo}</ThemedText>
       ) : !diet ? (
         error ? <ErrorText message={error} /> : <ActivityIndicator color={theme.primary} />
       ) : (
@@ -70,7 +72,7 @@ export function SharedDietScreen() {
           <View style={styles.owner}>
             <Avatar name={diet.owner.username} photoUrl={diet.owner.photoUrl} size={32} />
             <ThemedText type="small" themeColor="textSecondary" style={styles.ownerText}>
-              Un día de esta dieta: {number(diet.totals.kcal)} kcal · P {diet.totals.protein} · H {diet.totals.carbs} · G {diet.totals.fat}
+              {t.sharedDiet.oneDayOfThis(number(diet.totals.kcal), diet.totals.protein, diet.totals.carbs, diet.totals.fat)}
             </ThemedText>
           </View>
 
@@ -81,7 +83,7 @@ export function SharedDietScreen() {
                   {meal.time} · {meal.name}
                 </ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {number(meal.kcal)} kcal
+                  {t.sharedDiet.kcal(number(meal.kcal))}
                 </ThemedText>
               </View>
               {meal.items.map((item, i) => (
@@ -90,7 +92,7 @@ export function SharedDietScreen() {
                     {item.name}
                   </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {number(item.grams)} g · {number(item.kcal)} kcal
+                    {t.sharedDiet.gKcal(number(item.grams), number(item.kcal))}
                   </ThemedText>
                 </View>
               ))}
@@ -98,9 +100,9 @@ export function SharedDietScreen() {
           ))}
 
           <ErrorText message={error} />
-          <Button title="Guardar como mía" onPress={() => void save()} loading={saving} />
+          <Button title={t.sharedDiet.saveAsMine} onPress={() => void save()} loading={saving} />
           <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-            Se guarda una copia tuya que empieza hoy; no cambia tu dieta actual. Si @{diet.owner.username} la cambia después, tu copia no cambia.
+            {t.sharedDiet.aCopyOfYour(diet.owner.username)}
           </ThemedText>
         </>
       )}

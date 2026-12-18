@@ -8,6 +8,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { CoachNudge } from '@/lib/coach';
 import { parseBlocks } from '@/lib/rich-text';
+import { useT } from '@/i18n';
 
 /** Líneas que enseña como mucho el bocadillo. */
 const MAX_LINES = 3;
@@ -24,6 +25,7 @@ const plain = (text: string) =>
  * La respuesta se corta en tres líneas y, si hay más, debajo sale «Leer todo»: sin eso parecía que no tenía más que decir.
  */
 export function CoachNudgeText({ nudge, textStyle }: { nudge: CoachNudge; textStyle: StyleProp<TextStyle> }) {
+  const t = useT();
   const theme = useTheme();
   // Para saber si se ha cortado se compara con una copia invisible sin cortar, del mismo ancho.
   const [shown, setShown] = useState(0);
@@ -58,7 +60,7 @@ export function CoachNudgeText({ nudge, textStyle }: { nudge: CoachNudge; textSt
       {cut ? (
         <View style={styles.more}>
           <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-            Leer todo
+            {t.coachNudge.readAll}
           </ThemedText>
           <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
             <Path d="M5 9l7 7 7-7" stroke={theme.aiText} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />

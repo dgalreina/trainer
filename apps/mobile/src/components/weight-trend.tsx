@@ -13,6 +13,7 @@ import { useEnergyInput } from '@/lib/energy-input';
 import { useSettings } from '@/lib/settings';
 import { useWeightTrend, type WeighIn } from '@/lib/weight-trend';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 const CHART_HEIGHT = 190;
 /** A más de esto (px) de cualquier pesada, un toque no elige ninguna (y quita la elegida). */
@@ -28,6 +29,7 @@ const signedKcal = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : '
  * el peso varía 1-2 kg por agua, sal, comida…). Sale de las pesadas, las comidas y los entrenos que ya hay; no se guarda nada.
  */
 export function WeightTrendSection() {
+  const t = useT();
   const theme = useTheme();
   const { trend, weighIns, bmr, loading, error } = useWeightTrend();
   const { extraBurn } = useEnergyInput();
@@ -36,9 +38,9 @@ export function WeightTrendSection() {
   if (bmr === null) {
     return (
       <Card tone="primarySoft">
-        <ThemedText type="smallBold">Faltan datos</ThemedText>
+        <ThemedText type="smallBold">{t.weightTrend.missingData}</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Completa tu ficha y registra tu peso.
+          {t.weightTrend.completeYourProfileAnd}
         </ThemedText>
       </Card>
     );
@@ -49,15 +51,15 @@ export function WeightTrendSection() {
   return (
     <View style={styles.root}>
       <ThemedText type="small" themeColor="textSecondary">
-        Tu peso frente a tus calorías, semana a semana.
+        {t.weightTrend.yourWeightAgainstYour}
       </ThemedText>
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
 
       {weighed.length < 2 ? (
         <Card tone="primarySoft">
-          <ThemedText type="smallBold">Aún no hay suficiente</ThemedText>
+          <ThemedText type="smallBold">{t.weightTrend.notEnoughYet}</ThemedText>
           <ThemedText themeColor="textSecondary">
-            Faltan pesadas de dos semanas distintas y comidas registradas.
+            {t.weightTrend.weighInsFromTwo}
           </ThemedText>
         </Card>
       ) : (
@@ -66,9 +68,9 @@ export function WeightTrendSection() {
             {width > 0 ? <TrendChart points={weighed} weighIns={weighIns} width={width} /> : null}
           </View>
           <View style={styles.legend}>
-            <LegendDot color={theme.primary} hollow label="Tus pesadas" />
-            <LegendDot color={theme.primary} label="Media semanal" />
-            <LegendDot color={theme.amber} label="Lo que predicen tus kcal" />
+            <LegendDot color={theme.primary} hollow label={t.weightTrend.yourWeighIns} />
+            <LegendDot color={theme.primary} label={t.weightTrend.weeklyAverage} />
+            <LegendDot color={theme.amber} label={t.weightTrend.whatYourKcalPredict} />
           </View>
           {trend?.calibration ? <CalibrationCard calibration={trend.calibration} applied={extraBurn} /> : null}
           <WeeksList weeks={trend?.weeks ?? []} />
@@ -95,6 +97,7 @@ function LegendDot({ color, label, hollow = false }: { color: string; label: str
  * el momento medio de sus pesadas. Al tocar cerca de una pesada se dice cuál es.
  */
 function TrendChart({ points, weighIns, width }: { points: WeightPoint[]; weighIns: WeighIn[]; width: number }) {
+  const t = useT();
   const theme = useTheme();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const plotW = width - PAD.left - PAD.right;
@@ -184,12 +187,12 @@ function TrendChart({ points, weighIns, width }: { points: WeightPoint[]; weighI
           </SvgText>
         </Svg>
         {/* Una capa encima recoge los toques: así `locationX/Y` son siempre coordenadas de la gráfica. */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Gráfica de pesadas" onPressIn={remember} onPress={touch} style={StyleSheet.absoluteFill} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t.weightTrend.weighInChart} onPressIn={remember} onPress={touch} style={StyleSheet.absoluteFill} />
       </View>
       <ThemedText type={selected ? 'smallBold' : 'small'} themeColor={selected ? undefined : 'textSecondary'} style={styles.readout}>
         {selected
           ? `${formatShortDay(isoOf(selected.at))} ${selected.at.toLocaleDateString(getLocale(), { month: 'short' })} · ${formatTime(selected.at)} · ${kg(selected.weightKg)} kg`
-          : 'Toca un punto para ver la pesada'}
+          : t.weightTrend.tapAPointTo}
       </ThemedText>
     </View>
   );
@@ -197,6 +200,7 @@ function TrendChart({ points, weighIns, width }: { points: WeightPoint[]; weighI
 
 /** El gasto que explica tu peso, frente al que calcula la app (basal + entrenos). */
 function CalibrationCard({ calibration, applied }: { calibration: Calibration; applied: number }) {
+  const t = useT();
   const theme = useTheme();
   const { settings, setExtraBurn, setExtraBurnAuto, clearExtraBurn } = useSettings();
   const auto = settings.extraBurnAuto;
@@ -211,32 +215,34 @@ function CalibrationCard({ calibration, applied }: { calibration: Calibration; a
     try {
       if (value !== undefined) await setExtraBurn(value);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido guardar');
+      setError(err instanceof Error ? err.message : t.weightTrend.couldnTSave);
     } finally {
       setSaving(false);
     }
   }
   return (
     <View style={[styles.block, { borderTopColor: theme.backgroundElement }]}>
-      <ThemedText type="smallBold">Tu gasto real estimado</ThemedText>
-      <ThemedText type="subtitle">{calibration.realBurn.toLocaleString(getLocale())} kcal/día</ThemedText>
+      <ThemedText type="smallBold">{t.weightTrend.yourEstimatedRealExpenditure}</ThemedText>
+      <ThemedText type="subtitle">{t.weightTrend.kcalDay(calibration.realBurn.toLocaleString(getLocale()))}</ThemedText>
       <ThemedText themeColor="textSecondary">
-        La app calcula {calibration.modeledBurn.toLocaleString(getLocale())}.{' '}
-        {Math.abs(diff) < 100
-          ? 'Coincide con tu peso.'
-          : `Tu peso dice que gastas unas ${Math.abs(diff).toLocaleString(getLocale())} kcal ${diff > 0 ? 'más' : 'menos'} al día.`}
+        {t.weightTrend.theAppCalculates(
+          calibration.modeledBurn.toLocaleString(getLocale()),
+          Math.abs(diff) < 100
+            ? t.weightTrend.matchesYourWeight
+            : t.weightTrend.yourWeightSaysYou(Math.abs(diff).toLocaleString(getLocale()), diff > 0 ? t.weightTrend.more : t.weightTrend.less),
+        )}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {calibration.weeks} semanas de datos · fiabilidad {calibration.confidence}
+        {t.weightTrend.weeksOfDataReliability(calibration.weeks, calibration.confidence)}
       </ThemedText>
       {applied > 0 ? (
         <ThemedText type="small" themeColor="primaryText">
-          En las gráficas (en verde): +{applied.toLocaleString(getLocale())} kcal/día de actividad.
+          {t.weightTrend.inTheChartsIn(applied.toLocaleString(getLocale()))}
         </ThemedText>
       ) : null}
       <View style={styles.autoRow}>
         <Chip
-          label={auto ? 'Ajuste automático: sí' : 'Ajuste automático: no'}
+          label={auto ? t.weightTrend.automaticAdjustmentOn : t.weightTrend.automaticAdjustmentOff}
           active={auto}
           onPress={() => setExtraBurnAuto(!auto).catch(() => {})}
         />
@@ -244,14 +250,14 @@ function CalibrationCard({ calibration, applied }: { calibration: Calibration; a
       {error ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
       {!auto && Math.abs(diff) >= 100 && target !== applied ? (
         <Button
-          title={applied > 0 ? `Ajustar a +${target.toLocaleString(getLocale())} kcal/día` : 'Usar mi gasto real en las gráficas'}
+          title={applied > 0 ? t.weightTrend.adjustToKcalDay(target.toLocaleString(getLocale())) : t.weightTrend.useMyRealExpenditure}
           onPress={() => apply(target)}
           loading={saving}
         />
       ) : null}
       {applied > 0 ? (
         <LinkButton
-          title="Quitar la actividad de las gráficas"
+          title={t.weightTrend.removeTheActivityFrom}
           onPress={() => clearExtraBurn().catch(() => {})}
         />
       ) : null}
@@ -261,31 +267,31 @@ function CalibrationCard({ calibration, applied }: { calibration: Calibration; a
 
 /** Una línea por semana con peso, la más reciente primero. */
 function WeeksList({ weeks }: { weeks: TrendWeek[] }) {
+  const t = useT();
   const theme = useTheme();
   const rows = weeks.filter((w) => w.avgKg !== null).reverse();
   return (
     <View style={[styles.block, { borderTopColor: theme.backgroundElement }]}>
-      <ThemedText type="smallBold">Semana a semana</ThemedText>
+      <ThemedText type="smallBold">{t.weightTrend.weekByWeek}</ThemedText>
       {rows.map((week) => (
         <View key={week.monday} style={styles.week}>
           <View style={styles.weekRow}>
-            <ThemedText type="smallBold">Semana del {formatDay(week.monday)}</ThemedText>
-            <ThemedText type="smallBold">{kg(week.avgKg as number)} kg</ThemedText>
+            <ThemedText type="smallBold">{t.weightTrend.weekOf(formatDay(week.monday))}</ThemedText>
+            <ThemedText type="smallBold">{t.weightTrend.kg(kg(week.avgKg as number))}</ThemedText>
           </View>
           {week.deltaKg !== null ? (
             <ThemedText type="small" themeColor="textSecondary">
-              {signedKg(week.deltaKg)} kg
-              {week.predictedDeltaKg !== null
-                ? ` · las kcal (${signedKcal(week.balanceKcal ?? 0)}) predicen ${signedKg(week.predictedDeltaKg)} kg`
-                : ' · faltan comidas'}
+              {t.weightTrend.kg2(signedKg(week.deltaKg), week.predictedDeltaKg !== null
+                ? t.weightTrend.kcalPredictKg(signedKcal(week.balanceKcal ?? 0), signedKg(week.predictedDeltaKg))
+                : ` · ${t.weightTrend.missingMeals}`)}
             </ThemedText>
           ) : (
             <ThemedText type="small" themeColor="textSecondary">
-              Primera semana con peso
+              {t.weightTrend.firstWeekWithWeight}
             </ThemedText>
           )}
           <ThemedText type="small" themeColor="textSecondary">
-            {week.weighIns} {week.weighIns === 1 ? 'pesada' : 'pesadas'} · {week.countedDays}/7 días con comidas
+            {t.weightTrend.n7DaysWithMeals(week.weighIns, week.weighIns === 1 ? tr().weightTrend.weighIn : tr().weightTrend.weighIns, week.countedDays)}
           </ThemedText>
         </View>
       ))}

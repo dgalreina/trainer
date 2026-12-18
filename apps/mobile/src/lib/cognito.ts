@@ -1,4 +1,5 @@
 import { config } from '@/config';
+import { tr } from '@/i18n';
 
 // Cliente mínimo de la API pública de Cognito (sin SDK): funciona igual en web,
 // iOS y Android, sin polyfills. La contraseña viaja solo por HTTPS a Cognito.
@@ -12,20 +13,6 @@ export class CognitoError extends Error {
   }
 }
 
-const MESSAGES: Record<string, string> = {
-  NotAuthorizedException: 'Email o contraseña incorrectos',
-  UserNotFoundException: 'Email o contraseña incorrectos',
-  UserNotConfirmedException: 'Falta confirmar el email',
-  UsernameExistsException: 'Ya existe una cuenta con ese email',
-  InvalidPasswordException:
-    'La contraseña debe tener al menos 10 caracteres, con mayúsculas, minúsculas y números',
-  CodeMismatchException: 'El código no es correcto',
-  ExpiredCodeException: 'El código ha caducado, pide uno nuevo',
-  LimitExceededException: 'Demasiados intentos, espera un poco',
-  TooManyRequestsException: 'Demasiados intentos, espera un poco',
-  InvalidParameterException: 'Revisa el email y la contraseña',
-};
-
 async function call<T>(target: string, body: Record<string, unknown>): Promise<T> {
   let res: Response;
   try {
@@ -38,16 +25,16 @@ async function call<T>(target: string, body: Record<string, unknown>): Promise<T
       body: JSON.stringify({ ClientId: config.cognito.clientId, ...body }),
     });
   } catch {
-    throw new CognitoError('NetworkError', 'Sin conexión');
+    throw new CognitoError('NetworkError', tr().auth.noConnection);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const code = String(data.__type ?? 'UnknownError').split('#').pop()!;
     // Una cuenta suspendida por un administrador está deshabilitada en Cognito.
     if (code === 'NotAuthorizedException' && /disabled/i.test(String(data.message ?? ''))) {
-      throw new CognitoError('UserDisabled', 'Tu cuenta está suspendida');
+      throw new CognitoError('UserDisabled', tr().auth.suspended);
     }
-    throw new CognitoError(code, MESSAGES[code] ?? 'No se ha podido completar la operación');
+    throw new CognitoError(code, tr().auth.errors[code] ?? tr().auth.couldNotComplete);
   }
   return data as T;
 }

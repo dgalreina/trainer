@@ -20,6 +20,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { SupersetMark } from '@/components/superset-mark';
 import { useExercises } from '@/lib/exercises';
 import { chainLabels, chainPosition } from '@/lib/superset';
+import { tr, useT } from '@/i18n';
 
 // El editor trabaja con texto en los campos numéricos y lo convierte al guardar.
 interface EditorSet {
@@ -108,6 +109,7 @@ export function RoutineForm({
   routine: Routine;
   onSave: (changes: UpdateRoutine) => Promise<void>;
 }) {
+  const t = useT();
   const theme = useTheme();
   const { byId } = useExercises();
 
@@ -377,14 +379,14 @@ export function RoutineForm({
   return (
     <View style={styles.form}>
       <ThemedText type="smallBold" themeColor="textSecondary">
-        Nombre
+        {t.routineForm.name}
       </ThemedText>
       <TextInput
-        accessibilityLabel="Nombre de la rutina"
+        accessibilityLabel={t.routineForm.routineName}
         value={name}
         onChangeText={setName}
         autoCapitalize="characters"
-        placeholder="PECHO + ESPALDA, PIERNA…"
+        placeholder={t.routineForm.chestBackLegs}
         placeholderTextColor={theme.textSecondary}
         style={[styles.nameInput, { backgroundColor: theme.backgroundElement, color: theme.text }]}
       />
@@ -417,7 +419,7 @@ export function RoutineForm({
               onToggleSuperset={() => toggleSuperset(slot.key)}
               autoOpenPicker={slot.key === focusKey}
               routineRest={restSeconds}
-              exerciseName={slot.exerciseId ? (byId.get(slot.exerciseId)?.name ?? 'Ejercicio eliminado') : ''}
+              exerciseName={slot.exerciseId ? (byId.get(slot.exerciseId)?.name ?? t.routineForm.deletedExercise) : ''}
             />
             {hasNext ? <SupersetMark /> : null}
             {/* Une el filo con el del siguiente ejercicio por encima del espacio entre tarjetas. */}
@@ -430,7 +432,7 @@ export function RoutineForm({
       {slots.length > 0 && slots[slots.length - 1].exerciseId !== null ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Añadir ejercicio"
+          accessibilityLabel={t.routineForm.addExercise}
           onPress={addSlot}
           style={[styles.addExercise, { backgroundColor: theme.backgroundSelected }]}>
           {/* Dos barras en vez del carácter «+»: así queda exactamente centrado en cualquier tipografía. */}
@@ -441,13 +443,13 @@ export function RoutineForm({
 
       <View style={styles.rest}>
         <ThemedText type="small" themeColor="textSecondary">
-          Descanso entre series
+          {t.routineForm.restBetweenSets}
         </ThemedText>
         <View style={styles.restChips}>
           {REST_SECONDS_OPTIONS.map((seconds) => (
             <Chip
               key={seconds}
-              label={seconds === 0 ? 'Sin' : `${seconds} s`}
+              label={seconds === 0 ? tr().routineForm.none : `${seconds} s`}
               active={restSeconds === seconds}
               onPress={() => setRestSeconds(seconds)}
             />
@@ -488,6 +490,7 @@ function SlotRow({
   /** Descanso de la rutina: el que se hereda si el ejercicio no tiene uno propio. */
   routineRest: number;
 }) {
+  const tt = useT();
   const theme = useTheme();
   const [noteOpen, setNoteOpen] = useState(Boolean(slot.notes));
   const [restOpen, setRestOpen] = useState(false);
@@ -532,13 +535,13 @@ function SlotRow({
 
         {hasExercise ? (
           <View style={[styles.chosen, { backgroundColor: theme.primarySoft }]}>
-            <GridButton label="Cambiar ejercicio" onPress={() => setPicking(true)} />
+            <GridButton label={tt.routineForm.changeExercise} onPress={() => setPicking(true)} />
             <ThemedText type="smallBold" style={styles.chosenName} numberOfLines={2}>
               {exerciseName}
             </ThemedText>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Quitar ${exerciseName}`}
+              accessibilityLabel={tt.routineForm.remove(exerciseName)}
               hitSlop={10}
               onPress={onRemove}>
               <ThemedText type="small" style={{ color: theme.textSecondary }}>
@@ -550,12 +553,12 @@ function SlotRow({
           // Ya no se escribe aquí: tocar el campo abre el selector con las ilustraciones, y ahí se busca.
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Elegir ejercicio"
+            accessibilityLabel={tt.routineForm.chooseExercise}
             onPress={() => setPicking(true)}
             style={[styles.searchBox, { backgroundColor: theme.backgroundSelected }]}>
-            <GridButton label="Ver todos los ejercicios por grupo muscular" onPress={() => setPicking(true)} />
+            <GridButton label={tt.routineForm.seeAllExercisesBy} onPress={() => setPicking(true)} />
             <ThemedText themeColor="textSecondary" style={styles.search}>
-              Elegir ejercicio…
+              {tt.routineForm.chooseExercise2}
             </ThemedText>
           </Pressable>
         )}
@@ -563,7 +566,7 @@ function SlotRow({
         {hasExercise && (
           // Asa de tres rayas: se arrastra en vertical para cambiar el orden.
           <View
-            accessibilityLabel="Arrastrar para reordenar"
+            accessibilityLabel={tt.routineForm.dragToReorder}
             {...handlePan.panHandlers}
             style={[styles.handle, { touchAction: 'none' } as object]}>
             {[0, 1, 2].map((i) => (
@@ -579,10 +582,10 @@ function SlotRow({
             {/* Las etiquetas quedan fijas; solo las series se desplazan en horizontal. */}
             <View style={styles.gridLabels}>
               <ThemedText type="small" themeColor="textSecondary" style={styles.gridLabel}>
-                REPS
+                {tt.routineForm.reps}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={styles.gridLabel}>
-                KG
+                {tt.routineForm.kg}
               </ThemedText>
             </View>
             <ScrollView
@@ -594,14 +597,14 @@ function SlotRow({
               <View key={i} style={styles.gridCol}>
                 <NumberInput
                   compact
-                  accessibilityLabel={`Repeticiones de la serie ${i + 1}`}
+                  accessibilityLabel={tt.routineForm.repsForSet(i + 1)}
                   placeholder={`S${i + 1}`}
                   value={set.reps}
                   onChangeText={(t) => setField(i, 'reps', t)}
                 />
                 <NumberInput
                   compact
-                  accessibilityLabel={`Peso de la serie ${i + 1}`}
+                  accessibilityLabel={tt.routineForm.weightForSet(i + 1)}
                   placeholder="kg"
                   value={set.weightKg}
                   onChangeText={(t) => setField(i, 'weightKg', t)}
@@ -610,7 +613,7 @@ function SlotRow({
             ))}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Añadir serie"
+              accessibilityLabel={tt.routineForm.addSet}
               onPress={() =>
                 // La serie nueva copia la anterior: casi siempre se repite el peso.
                 onChange((s) => ({
@@ -624,7 +627,7 @@ function SlotRow({
             {slot.sets.length > 1 && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Quitar última serie"
+                accessibilityLabel={tt.routineForm.removeLastSet}
                 hitSlop={6}
                 onPress={() => onChange((s) => ({ ...s, sets: s.sets.slice(0, -1) }))}
                 style={styles.removeSet}>
@@ -651,10 +654,10 @@ function SlotRow({
                 }
               />
             ))}
-            <Chip compact label="Nota" active={Boolean(slot.notes)} onPress={() => setNoteOpen((open) => !open)} />
+            <Chip compact label={tt.routineForm.note} active={Boolean(slot.notes)} onPress={() => setNoteOpen((open) => !open)} />
             <Chip
               compact
-              label={slot.restSeconds === undefined ? 'Descanso' : slot.restSeconds === 0 ? 'Sin descanso' : `${slot.restSeconds} s`}
+              label={slot.restSeconds === undefined ? tr().routineForm.rest : slot.restSeconds === 0 ? tt.routineForm.noRest : `${slot.restSeconds} s`}
               active={slot.restSeconds !== undefined}
               onPress={() => setRestOpen((open) => !open)}
             />
@@ -666,24 +669,24 @@ function SlotRow({
           )}
           {noteOpen && (
             <TextInput
-              accessibilityLabel="Nota del ejercicio"
+              accessibilityLabel={tt.routineForm.exerciseNote}
               value={slot.notes ?? ''}
               onChangeText={(text) => onChange((s) => ({ ...s, notes: text }))}
               multiline
               maxLength={500}
-              placeholder="Nota: al fallo, tempo, agarre…"
+              placeholder={tt.routineForm.noteToFailureTempo}
               placeholderTextColor={theme.textSecondary}
               style={[styles.noteInput, { backgroundColor: theme.backgroundElement, color: theme.text }]}
             />
           )}
           {restOpen && (
             <ChipRow>
-              <Chip compact label="Rutina" active={slot.restSeconds === undefined} onPress={() => onChange((s) => ({ ...s, restSeconds: undefined }))} />
+              <Chip compact label={tt.routineForm.routine} active={slot.restSeconds === undefined} onPress={() => onChange((s) => ({ ...s, restSeconds: undefined }))} />
               {REST_SECONDS_OPTIONS.map((seconds) => (
                 <Chip
                   compact
                   key={seconds}
-                  label={seconds === 0 ? 'Sin' : String(seconds)}
+                  label={seconds === 0 ? tr().routineForm.none : String(seconds)}
                   active={slot.restSeconds === seconds}
                   onPress={() => onChange((s) => ({ ...s, restSeconds: seconds }))}
                 />

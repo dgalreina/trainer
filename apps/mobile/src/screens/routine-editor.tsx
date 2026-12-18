@@ -10,9 +10,11 @@ import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmAction } from '@/lib/confirm';
 import { useTrainings } from '@/lib/trainings';
+import { useT } from '@/i18n';
 
 /** Editar una rutina de un entrenamiento: nombre, ejercicios, series y descanso, todo en esta página. */
 export function RoutineEditorScreen() {
+  const tt = useT();
   const { id, rid } = useLocalSearchParams<{ id: string; rid: string }>();
   const router = useRouter();
   const theme = useTheme();
@@ -32,7 +34,7 @@ export function RoutineEditorScreen() {
         await updateRoutine(id, rid, changes);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se ha podido guardar');
+        setError(err instanceof Error ? err.message : tt.routineEditor.couldnTSave);
         throw err;
       }
     },
@@ -42,36 +44,36 @@ export function RoutineEditorScreen() {
   async function onDelete() {
     if (!routine) return;
     const ok = await confirmAction(
-      'Borrar rutina',
-      `Se borrará ${routine.name || dayLabel(index)} de este entrenamiento. Los entrenos ya registrados no se tocan.`,
-      'Borrar',
+      tt.routineEditor.deleteRoutine,
+      tt.routineEditor.willBeDeletedFrom(routine.name || dayLabel(index)),
+      tt.routineEditor.delete,
     );
     if (!ok) return;
     try {
       await removeRoutine(id, routine.id);
       goBack();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido borrar');
+      setError(err instanceof Error ? err.message : tt.routineEditor.couldnTDeleteIt);
     }
   }
 
   if (!training || !routine) {
     return (
-      <Screen title="Rutina" stacked onBack={goBack}>
+      <Screen title={tt.routineEditor.routine} stacked onBack={goBack}>
         {loading ? (
           <ActivityIndicator color={theme.primary} />
         ) : (
-          <ThemedText themeColor="textSecondary">No se ha encontrado esta rutina.</ThemedText>
+          <ThemedText themeColor="textSecondary">{tt.routineEditor.thisRoutineWasnT}</ThemedText>
         )}
       </Screen>
     );
   }
 
   return (
-    <Screen title="Editar rutina" subtitle={routine.name || undefined} stacked fade onBack={goBack}>
+    <Screen title={tt.routineEditor.editRoutine} subtitle={routine.name || undefined} stacked fade onBack={goBack}>
       <RoutineForm routine={routine} onSave={onSave} />
       <ErrorText message={error} />
-      <Button variant="danger" title="Borrar rutina" onPress={onDelete} />
+      <Button variant="danger" title={tt.routineEditor.deleteRoutine} onPress={onDelete} />
     </Screen>
   );
 }

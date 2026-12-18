@@ -23,6 +23,7 @@ import { useSessionsVersion } from '@/lib/session-events';
 import { useSettings } from '@/lib/settings';
 import { useTrainings } from '@/lib/trainings';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 export type EventKind = 'workout' | 'weight' | 'steps' | 'meal' | 'plan';
 
@@ -79,6 +80,7 @@ const WEEKS_AFTER = 3;
 
 /** Los eventos de la semana que empieza el lunes `weekStart` y de las dos que la rodean. */
 export function useWeekEvents(weekStart: string, span: { before: number; after: number } = { before: WEEKS_BEFORE, after: WEEKS_AFTER }) {
+  const tt = useT();
   const { trainings } = useTrainings();
   const { dietOn } = useSettings();
   const { foods } = useFoods();
@@ -118,7 +120,7 @@ export function useWeekEvents(weekStart: string, span: { before: number; after: 
               start,
               end: new Date(start.getTime() + FALLBACK_WORKOUT_MINUTES * MINUTE_MS),
               title: routineTitle(training.routines, routine.id),
-              subtitle: 'En curso',
+              subtitle: tt.weekEvents.inProgress,
             });
           } catch {
             // Borrador ilegible: se ignora.
@@ -156,7 +158,7 @@ export function useWeekEvents(weekStart: string, span: { before: number; after: 
       setLoaded({ from: fromDay, to: toDay });
     } catch (err) {
       if (mine !== request.current) return;
-      setError(err instanceof Error ? err.message : 'No se ha podido cargar el calendario');
+      setError(err instanceof Error ? err.message : tt.weekEvents.couldnTLoadThe);
     } finally {
       if (mine === request.current) setLoading(false);
     }
@@ -184,7 +186,7 @@ export function useWeekEvents(weekStart: string, span: { before: number; after: 
         sessionId: session.id,
         start,
         end: new Date(start.getTime() + minutes * MINUTE_MS),
-        title: routineOf && routine ? routineTitle(routineOf.routines, routine.id) : 'Entreno',
+        title: routineOf && routine ? routineTitle(routineOf.routines, routine.id) : tr().weekEvents.workout,
       };
     });
     const weighIns = weights.map((entry): DayEvent => {
@@ -206,7 +208,7 @@ export function useWeekEvents(weekStart: string, span: { before: number; after: 
         kind: 'steps',
         start,
         end: new Date(start.getTime() + POINT_EVENT_MINUTES * MINUTE_MS),
-        title: 'Pasos',
+        title: tr().weekEvents.steps,
         subtitle: entry.steps.toLocaleString(getLocale()),
         stepsId: entry.id,
         steps: entry.steps,
@@ -393,7 +395,7 @@ export function useWeekEvents(weekStart: string, span: { before: number; after: 
           await api.patch(`/sessions/${event.sessionId}`, { date });
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se ha podido mover');
+        setError(err instanceof Error ? err.message : tt.weekEvents.couldnTMoveIt);
         await load();
       }
     },

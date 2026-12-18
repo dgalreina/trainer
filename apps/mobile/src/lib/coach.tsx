@@ -28,6 +28,7 @@ import { useAuth } from '@/lib/auth';
 import { useMe } from '@/lib/me';
 import { notifySessionsChanged } from '@/lib/session-events';
 import { resetSpeech } from '@/lib/speech';
+import { tr, useT } from '@/i18n';
 
 /** Lo que se adjunta a un mensaje: una foto (con su vista previa) o un PDF. */
 export type CoachAttachment = { image: string; url: string } | { pdf: string; name: string };
@@ -71,14 +72,13 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const REVIEW_POLL_MS = 2000;
 const REVIEW_TIMEOUT_MS = 3 * 60 * 1000;
 /** Lo que dice al momento, mientras revisa el entreno (texto fijo: sale sin esperar a la IA y no cuesta nada). */
-const REVIEW_WAIT_PHRASES = [
-  '¡Buen entrenamiento! Voy a echarle un vistazo',
-  '¡Entreno hecho! Déjame revisarlo',
-  '¡Bien trabajado! Voy a ver cómo ha ido',
-];
-const REVIEW_FAILED = 'No he podido revisarlo esta vez.';
+const reviewWaitPhrases = () => {
+  const t = tr().coach;
+  return [t.greatWorkoutILl, t.workoutDoneLetMe, t.wellDoneILl];
+};
+const reviewFailed = () => tr().coach.iCouldnTReview;
 /** Se ha dejado de esperar (sin cobertura, o tarda demasiado): puede que el análisis sí termine en el servidor. */
-const REVIEW_UNSEEN = 'No he podido recibir la revisión. Si ha terminado, la verás al volver a abrir la app.';
+const reviewUnseen = () => tr().coach.iCouldnTGet;
 
 /** Lo que dice el entrenador en el bocadillo cuando habla él primero. */
 export interface CoachNudge {
@@ -145,6 +145,7 @@ const newId = () => `m${nextId++}`;
  * en el layout raíz, así la conversación sigue al cambiar de pantalla. Por ahora responde en modo de prueba.
  */
 export function CoachProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const { profile, refreshProfile, refreshWeights } = useMe();
   const [open, setOpenState] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -245,7 +246,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   }, [status, refreshUsage]);
 
   const firstName = profile.name?.trim().split(/\s+/)[0] ?? null;
-  const greeting = firstName ? `Hola ${firstName}, ¿en qué puedo ayudarte?` : 'Hola, ¿en qué puedo ayudarte?';
+  const greeting = firstName ? t.coach.hiHowCanI(firstName) : t.coach.hiHowCanI2;
 
   const stop = useCallback(() => {
     abort.current?.abort();
@@ -326,12 +327,12 @@ export function CoachProvider({ children }: { children: ReactNode }) {
           void refreshWeights();
         }
         if (job.status === 'done') result = { text: job.reply ?? '', proposal: job.proposal, replies: job.replies };
-        else if (job.status === 'error') result = { text: job.error?.message ?? 'No he podido responder.', error: true };
-        else result = { text: 'Está tardando más de lo normal. Vuelve a abrir el chat en un momento.', error: true };
+        else if (job.status === 'error') result = { text: job.error?.message ?? t.coach.iCouldnTAnswer, error: true };
+        else result = { text: t.coach.itSTakingLonger, error: true };
       } catch (e) {
         // El servidor ya manda el mensaje listo para enseñar («Has llegado al límite de este mes…»).
         result = {
-          text: e instanceof ApiError ? e.message : 'No he podido responder ahora mismo. Inténtalo de nuevo.',
+          text: e instanceof ApiError ? e.message : t.coach.iCouldnTAnswer2,
           error: true,
         };
       }
@@ -433,9 +434,9 @@ export function CoachProvider({ children }: { children: ReactNode }) {
         setReviewing((n) => n + 1);
         setMessages((prev) => [
           ...prev,
-          { id: pendingId, role: 'coach', text: '', streaming: true, review: true, activity: 'Revisando tu entreno…' },
+          { id: pendingId, role: 'coach', text: '', streaming: true, review: true, activity: t.coach.reviewingYourWorkout },
         ]);
-        speak({ text: REVIEW_WAIT_PHRASES[Math.floor(Math.random() * REVIEW_WAIT_PHRASES.length)], thinking: true });
+        speak({ text: reviewWaitPhrases()[Math.floor(Math.random() * reviewWaitPhrases().length)], thinking: true });
 
         let result: string | null = null;
         let replies: string[] | undefined;
@@ -468,7 +469,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
         }
         if (sessionRef.current !== mine) return;
         setReviewing((n) => Math.max(0, n - 1));
-        const outcome = result ?? (failed ? REVIEW_FAILED : REVIEW_UNSEEN);
+        const outcome = result ?? (failed ? reviewFailed() : reviewUnseen());
         // La respuesta va al final de la conversación (en el servidor también queda ahí).
         setMessages((prev) => [
           ...prev.filter((m) => m.id !== pendingId),

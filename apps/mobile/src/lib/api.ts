@@ -1,4 +1,5 @@
 import { config } from '@/config';
+import { tr } from '@/i18n';
 
 type TokenProvider = () => Promise<string | null>;
 
@@ -27,7 +28,7 @@ export class ApiError extends Error {
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const token = await getToken();
-  if (!token) throw new ApiError(401, 'Sesión caducada');
+  if (!token) throw new ApiError(401, tr().common.sessionExpired);
 
   let res: Response;
   try {
@@ -40,13 +41,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'Sin conexión con el servidor');
+    throw new ApiError(0, tr().common.noServerConnection);
   }
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     if (res.status === 403 && (data.code === 'account_pending_deletion' || data.code === 'account_suspended')) onAccountPending?.();
-    const message = typeof data.message === 'string' ? data.message : 'Error del servidor';
+    const message = typeof data.message === 'string' ? data.message : tr().common.serverError;
     throw new ApiError(res.status, message);
   }
   if (res.status === 204) return undefined as T;

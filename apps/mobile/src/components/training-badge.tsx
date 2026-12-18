@@ -6,6 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { todayISO } from '@/lib/dates';
 import { progressLabel, progressShort } from '@/lib/training-progress';
+import { useT } from '@/i18n';
 
 const SIZE = 100;
 const BORDER = 1.5;
@@ -30,6 +31,7 @@ function nameFontSize(name: string): number {
 
 /** Círculo con el entrenamiento actual y la semana en que va. Se toca para abrirlo. */
 export function TrainingBadge({ training, onPress }: { training: Training; onPress: () => void }) {
+  const t = useT();
   const theme = useTheme();
   const progress = trainingProgress(training, todayISO());
   const fontSize = nameFontSize(training.name);
@@ -37,7 +39,7 @@ export function TrainingBadge({ training, onPress }: { training: Training; onPre
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Entrenamiento actual: ${training.name}. ${progressLabel(training, progress)}`}
+      accessibilityLabel={t.trainingBadge.currentTrainingPlan(training.name, progressLabel(training, progress))}
       onPress={onPress}
       style={({ pressed }) => [
         styles.circle,

@@ -12,6 +12,7 @@ import { useCoach } from '@/lib/coach';
 import { addDays, todayISO } from '@/lib/dates';
 import { requestMeSection } from '@/lib/me-section';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
+import { useT } from '@/i18n';
 
 /** El plan recién guardado por el que todavía no se ha contestado a la pregunta de las fotos. */
 const KEY = 'trainer.plan-photos.ask';
@@ -28,6 +29,7 @@ export function askForPlanPhotos(proposalId: string): Promise<void> {
  * tiene fotos recientes; contestada una vez, no vuelve.
  */
 export function PlanPhotosPrompt({ proposalId }: { proposalId: string }) {
+  const t = useT();
   const theme = useTheme();
   const { setOpen } = useCoach();
   const [visible, setVisible] = useState(false);
@@ -58,11 +60,11 @@ export function PlanPhotosPrompt({ proposalId }: { proposalId: string }) {
 
   return (
     <View style={[styles.box, { backgroundColor: theme.tealSoft }]}>
-      <ThemedText type="smallBold">¿Quieres guardar tus fotos de partida?</ThemedText>
-      <ThemedText type="small">Servirán para comparar en los controles.</ThemedText>
+      <ThemedText type="smallBold">{t.planPhotosPrompt.doYouWantTo}</ThemedText>
+      <ThemedText type="small">{t.planPhotosPrompt.theyLlBeUsed}</ThemedText>
       <View style={styles.row}>
-        <ActionButton label="Hacer las fotos" onPress={() => answer(true)} />
-        <ActionButton label="Ahora no" kind="secondary" onPress={() => answer(false)} />
+        <ActionButton label={t.planPhotosPrompt.takeThePhotos} onPress={() => answer(true)} />
+        <ActionButton label={t.planPhotosPrompt.notNow} kind="secondary" onPress={() => answer(false)} />
       </View>
     </View>
   );

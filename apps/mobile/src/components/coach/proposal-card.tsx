@@ -17,6 +17,7 @@ import { useCoach } from '@/lib/coach';
 import { todayISO } from '@/lib/dates';
 import { useSettings } from '@/lib/settings';
 import { useTrainings } from '@/lib/trainings';
+import { useT } from '@/i18n';
 
 /** «4 × 10-10-9-8»: las series de un ejercicio de un vistazo. */
 const setsText = (sets: { reps?: number }[]) => `${sets.length} × ${sets.map((s) => s.reps ?? '?').join('-')}`;
@@ -35,6 +36,7 @@ function TrainingProposalCard({
   /** «Pedir cambios»: deja el cuadro de texto listo para que el usuario diga qué cambiar. */
   onRequestChanges: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const router = useRouter();
   const { updateProposal, setOpen: setChatOpen } = useCoach();
@@ -51,7 +53,7 @@ function TrainingProposalCard({
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido completar.');
+      setError(e instanceof Error ? e.message : t.proposalCard.couldnTCompleteIt);
     } finally {
       setBusy(false);
     }
@@ -84,7 +86,7 @@ function TrainingProposalCard({
   if (status === 'rejected') {
     return (
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-        Propuesta descartada.
+        {t.proposalCard.proposalDiscarded}
       </ThemedText>
     );
   }
@@ -94,12 +96,12 @@ function TrainingProposalCard({
   return (
     <View style={[styles.card, { borderColor: theme.skySoft, backgroundColor: theme.background }]}>
       <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-        {status === 'accepted' ? 'Guardado en tus entrenos' : 'Entrenamiento propuesto'}
+        {status === 'accepted' ? t.proposalCard.savedToYourTraining : t.proposalCard.trainingProposed}
       </ThemedText>
       <ThemedText type="smallBold">{training.name}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {training.routines.length} {training.routines.length === 1 ? 'día' : 'días'} · {training.durationWeeks}{' '}
-        {training.durationWeeks === 1 ? 'semana' : 'semanas'}
+        {training.routines.length} {training.routines.length === 1 ? t.proposalCard.day : t.proposalCard.days} · {training.durationWeeks}{' '}
+        {training.durationWeeks === 1 ? t.proposalCard.week : t.proposalCard.weeks}
       </ThemedText>
 
       <View style={styles.routines}>
@@ -115,7 +117,7 @@ function TrainingProposalCard({
                 {routine.name ? ` · ${routine.name}` : ''}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {routine.slots.length} ej. {open === i ? '▴' : '▾'}
+                {t.proposalCard.ex(routine.slots.length, open === i ? '▴' : '▾')}
               </ThemedText>
             </Pressable>
             {open === i ? (
@@ -153,10 +155,10 @@ function TrainingProposalCard({
 
       {status === 'pending' ? (
         <View style={styles.actions}>
-          <ActionButton label="Guardar como mi entrenamiento" onPress={save} disabled={busy} />
+          <ActionButton label={t.proposalCard.saveAsMyTraining} onPress={save} disabled={busy} />
           <View style={styles.row}>
-            <ActionButton label="Pedir cambios" kind="secondary" onPress={onRequestChanges} disabled={busy} />
-            <ActionButton label="Descartar" kind="secondary" onPress={discard} disabled={busy} />
+            <ActionButton label={t.proposalCard.askForChanges} kind="secondary" onPress={onRequestChanges} disabled={busy} />
+            <ActionButton label={t.proposalCard.discard} kind="secondary" onPress={discard} disabled={busy} />
           </View>
         </View>
       ) : (
@@ -164,7 +166,7 @@ function TrainingProposalCard({
           <View style={styles.row}>
             {proposal.trainingId ? (
               <ActionButton
-                label="Ver entrenamiento"
+                label={t.proposalCard.viewTrainingPlan}
                 onPress={() => {
                   // El chat es pantalla completa y va por encima de todo: hay que cerrarlo para ver la pantalla.
                   setChatOpen(false);
@@ -174,7 +176,7 @@ function TrainingProposalCard({
             ) : null}
             {proposal.trainingId && !isActive ? (
               <ActionButton
-                label="Marcar como actual"
+                label={t.proposalCard.setAsCurrent}
                 kind="secondary"
                 disabled={busy}
                 onPress={() => run(() => setActiveTraining(proposal.trainingId as string))}
@@ -183,7 +185,7 @@ function TrainingProposalCard({
           </View>
           {isActive ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Es tu entrenamiento actual.
+              {t.proposalCard.thisIsYourCurrent}
             </ThemedText>
           ) : null}
         </View>

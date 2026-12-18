@@ -6,12 +6,14 @@ import { Button, ErrorText } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { api } from '@/lib/api';
 import { getPosition, locationSupported } from '@/lib/location';
+import { useT } from '@/i18n';
 
 /**
  * Activar o desactivar «Personas cerca» desde Mi cuenta (en Amigos se activa también). Desactivarlo borra la zona
  * aproximada guardada y deja de verte y de ver a nadie.
  */
 export function LocationCard() {
+  const t = useT();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export function LocationCard() {
     try {
       setEnabled((await action()).enabled);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido. Inténtalo de nuevo.');
+      setError(e instanceof Error ? e.message : t.locationCard.couldnTDoIt);
     } finally {
       setBusy(false);
     }
@@ -44,18 +46,18 @@ export function LocationCard() {
 
   return (
     <Card>
-      <ThemedText type="smallBold">Ubicación</ThemedText>
+      <ThemedText type="smallBold">{t.locationCard.location}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {enabled
-          ? 'Activada: ves a quien está cerca y te ven por tramos de distancia («menos de 2 km»), nunca tu posición exacta. Al desactivarla se borra.'
-          : 'Desactivada: nadie te ve cerca ni ves a nadie. Actívala para encontrar gente que entrene cerca.'}
+          ? t.locationCard.onYouSeeWho
+          : t.locationCard.offNobodySeesYou}
       </ThemedText>
       <ErrorText message={error} />
       {enabled ? (
-        <Button title="Desactivar ubicación" variant="secondary" loading={busy} onPress={() => void change(() => api.delete<NearbyOverview>('/friends/nearby/location'))} />
+        <Button title={t.locationCard.turnOffLocation} variant="secondary" loading={busy} onPress={() => void change(() => api.delete<NearbyOverview>('/friends/nearby/location'))} />
       ) : (
         <Button
-          title="Activar ubicación"
+          title={t.locationCard.turnOnLocation}
           loading={busy}
           onPress={() => void change(async () => api.put<NearbyOverview>('/friends/nearby/location', await getPosition()))}
         />

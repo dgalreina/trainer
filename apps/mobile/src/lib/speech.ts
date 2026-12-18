@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { ApiError, api } from '@/lib/api';
+import { tr } from '@/i18n';
 
 /** Los textos largos se leen a trozos: algunos navegadores cortan una locución larga a medias. */
 const CHUNK_CHARS = 200;
@@ -188,14 +189,14 @@ export function speak(id: string, markdown: string): void {
         // iOS no deja sonar un audio que llega tras esperar a la red. El audio bueno ya está en caché: se pide
         // tocar otra vez (esta vez suena al instante) en vez de caer a la voz del móvil.
         if (mine !== turn) return;
-        update({ id: null, loading: false, notice: { id, text: 'Toca otra vez para escucharlo.' } });
+        update({ id: null, loading: false, notice: { id, text: tr().speech.tapAgainToListen } });
       }
     } catch (err) {
       if (mine !== turn) return;
       // El API Gateway también contesta 429 si hay demasiadas peticiones: solo se avisa si es por el cupo de voz.
       if (err instanceof ApiError && err.status === 429 && err.message.includes('voz') && !quotaWarned) {
         quotaWarned = true;
-        update({ notice: { id, text: 'Se ha acabado la voz de este mes: sigo con la del móvil.' } });
+        update({ notice: { id, text: tr().speech.thisMonthSVoice } });
       }
       speakWithDevice(mine, markdown);
     }

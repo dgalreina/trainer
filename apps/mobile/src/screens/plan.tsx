@@ -11,23 +11,19 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { useCoach } from '@/lib/coach';
+import { tr, useT } from '@/i18n';
 
-const PRO_FEATURES = [
-  'Un entrenador personal que te conoce y está siempre disponible',
-  'Entrenamientos y dietas hechos a tu medida',
-  'Su opinión al terminar cada entreno',
-  'Apunta comidas con una foto o contándoselo',
-  'Compara tus fotos de progreso',
-];
+const proFeatures = () => {
+  const t = tr().plan;
+  return [t.aPersonalCoachWho, t.trainingPlansAndDiets, t.itsOpinionAfterEvery, t.logMealsWithA, t.comparesYourProgressPhotos];
+};
 
-const FREE_FEATURES = [
-  'Tus entrenamientos y rutinas, serie a serie',
-  'Dietas y lo que comes en el calendario',
-  'Tu peso, tus marcas y tu progreso',
-  'Amigos, chat y rankings',
-];
+const freeFeatures = () => {
+  const t = tr().plan;
+  return [t.yourTrainingPlansAnd, t.dietsAndWhatYou, t.yourWeightYourMarks, t.friendsChatAndRankings];
+};
 
-const FREE_SUMMARY = 'Entrenos, dietas, calendario y amigos, sin entrenador.';
+const freeSummary = () => tr().plan.workoutsDietsCalendarAnd;
 
 /**
  * Planes. Dos caras:
@@ -41,6 +37,7 @@ const FREE_SUMMARY = 'Entrenos, dietas, calendario y amigos, sin entrenador.';
  * que vende su suscripción, y allí lo pone el administrador.
  */
 export function PlanScreen() {
+  const t = useT();
   const router = useRouter();
   const { inicio } = useLocalSearchParams<{ inicio?: string }>();
   const first = inicio === '1';
@@ -63,20 +60,20 @@ export function PlanScreen() {
 
   if (!first) {
     return (
-      <Screen title="Tu plan" stacked fade onBack={leave}>
+      <Screen title={t.plan.yourPlan} stacked fade onBack={leave}>
         <ComparePlans plan={plan} isAdmin={isAdmin} canRedeem={canRedeem} redeemed={redeemed} onRedeem={redeem} />
       </Screen>
     );
   }
 
   return (
-    <Screen title="Elige tu plan" stacked fade>
+    <Screen title={t.plan.chooseYourPlan} stacked fade>
       <ProCard plan={plan} hero current={withCoach}>
         {redeemed ? <Redeemed /> : null}
         {!withCoach ? (
           <ProSoon canRedeem={canRedeem} onRedeem={redeem} />
         ) : (
-          <CtaButton title="Empezar" onPress={leave} />
+          <CtaButton title={t.plan.getStarted} onPress={leave} />
         )}
       </ProCard>
 
@@ -100,14 +97,15 @@ function ComparePlans({
   redeemed: boolean;
   onRedeem: (code: string) => Promise<void>;
 }) {
+  const t = useT();
   const withCoach = plan !== 'gratis';
   const [open, setOpen] = useState(false);
 
   const freeNote = isAdmin
-    ? 'Como administrador siempre tienes Pro.'
+    ? t.plan.asAnAdministratorYou
     : plan === 'legacy'
-      ? 'Tu plan Legacy es para siempre y no se cambia a Gratis: si lo dejaras, no podrías recuperarlo.'
-      : 'Para pasar a Gratis, cancela tu suscripción.';
+      ? t.plan.yourLegacyPlanIs
+      : t.plan.toSwitchToFree;
 
   return (
     <>
@@ -140,6 +138,7 @@ function FreeCard({
   open?: boolean;
   children?: ReactNode;
 }) {
+  const t = useT();
   const theme = useTheme();
   const body = (
     <View
@@ -148,10 +147,10 @@ function FreeCard({
         { backgroundColor: theme.backgroundElement, borderColor: current || open ? theme.primary : theme.backgroundSelected },
         current && { borderWidth: 2 },
       ]}>
-      <CardHeader title="Gratis" tagline="Para siempre" current={current} accent={theme.primaryText} light={theme.light} />
-      <Features items={FREE_FEATURES} tickColor={theme.primaryText} tickBackground={theme.light} />
+      <CardHeader title={t.plan.free} tagline={tr().plan.forever} current={current} accent={theme.primaryText} light={theme.light} />
+      <Features items={freeFeatures()} tickColor={theme.primaryText} tickBackground={theme.light} />
       {children}
-      {onPress && !open ? <SwitchHint text="Cambiar a Gratis" color={theme.primaryText} /> : null}
+      {onPress && !open ? <SwitchHint text={t.plan.switchToFree} color={theme.primaryText} /> : null}
     </View>
   );
   return onPress ? (
@@ -179,10 +178,11 @@ function ProCard({
   open?: boolean;
   children?: ReactNode;
 }) {
+  const t = useT();
   const theme = useTheme();
   const legacy = plan === 'legacy';
   const title = legacy ? 'Legacy' : 'Pro';
-  const tagline = legacy ? 'Pro gratis para siempre' : hero ? 'Tu entrenador personal, solo para ti' : 'Con tu entrenador personal';
+  const tagline = legacy ? t.plan.proFreeForever : hero ? t.plan.yourPersonalCoachJust : t.plan.withYourPersonalCoach;
   const body = (
     <View
       style={[
@@ -215,17 +215,17 @@ function ProCard({
       )}
       {!hero ? (
         <ThemedText type="small" themeColor="textSecondary">
-          Todo lo de Gratis, y además:
+          {t.plan.everythingInFreePlus}
         </ThemedText>
       ) : null}
-      <Features items={PRO_FEATURES} tickColor={theme.aiText} tickBackground={theme.light} />
+      <Features items={proFeatures()} tickColor={theme.aiText} tickBackground={theme.light} />
       {legacy ? (
         <ThemedText type="small" themeColor="textSecondary" style={hero ? styles.center : undefined}>
-          Gracias por estar desde el principio.
+          {t.plan.thanksForBeingHere}
         </ThemedText>
       ) : null}
       {children}
-      {onPress && !open ? <SwitchHint text="Cambiar a Pro" color={theme.aiText} /> : null}
+      {onPress && !open ? <SwitchHint text={t.plan.switchToPro} color={theme.aiText} /> : null}
     </View>
   );
   return onPress ? (
@@ -269,10 +269,11 @@ function CardHeader({
 }
 
 function Badge({ color, background, floating }: { color: string; background: string; floating?: boolean }) {
+  const t = useT();
   return (
     <View style={[styles.badge, floating && styles.badgeFloating, { backgroundColor: background }]}>
       <ThemedText type="smallBold" style={{ color }}>
-        Tu plan
+        {t.plan.yourPlan}
       </ThemedText>
     </View>
   );
@@ -307,17 +308,18 @@ function SwitchHint({ text, color }: { text: string; color: string }) {
 
 /** Pro todavía no se puede contratar: precio de entrada, «Muy pronto» y, en la web, el código. */
 function ProSoon({ canRedeem, onRedeem }: { canRedeem: boolean; onRedeem: (code: string) => Promise<void> }) {
+  const t = useT();
   const theme = useTheme();
   return (
     <>
       <View style={[styles.price, { backgroundColor: theme.light }]}>
         <ThemedText type="small" style={{ color: theme.aiText }}>
-          Primer mes a precio reducido
+          {t.plan.firstMonthAtA}
         </ThemedText>
       </View>
       <View style={[styles.cta, styles.ctaSoon, { borderColor: theme.teal }]}>
         <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-          Muy pronto
+          {t.plan.comingSoon}
         </ThemedText>
       </View>
       {canRedeem ? <CodeRedeem onRedeem={onRedeem} /> : null}
@@ -326,6 +328,7 @@ function ProSoon({ canRedeem, onRedeem }: { canRedeem: boolean; onRedeem: (code:
 }
 
 function CodeRedeem({ onRedeem }: { onRedeem: (code: string) => Promise<void> }) {
+  const tt = useT();
   const theme = useTheme();
   const [showCode, setShowCode] = useState(false);
   const [code, setCode] = useState('');
@@ -339,7 +342,7 @@ function CodeRedeem({ onRedeem }: { onRedeem: (code: string) => Promise<void> })
     try {
       await onRedeem(code);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido canjear el código.');
+      setError(err instanceof Error ? err.message : tt.plan.couldnTRedeemThe);
     } finally {
       setRedeeming(false);
     }
@@ -349,7 +352,7 @@ function CodeRedeem({ onRedeem }: { onRedeem: (code: string) => Promise<void> })
     return (
       <Pressable accessibilityRole="button" onPress={() => setShowCode(true)} hitSlop={8} style={styles.link}>
         <ThemedText type="small" style={{ color: theme.aiText, textDecorationLine: 'underline' }}>
-          Tengo un código
+          {tt.plan.iHaveACode}
         </ThemedText>
       </Pressable>
     );
@@ -360,7 +363,7 @@ function CodeRedeem({ onRedeem }: { onRedeem: (code: string) => Promise<void> })
         <TextInput
           value={code}
           onChangeText={(t) => setCode(t.toUpperCase())}
-          placeholder="Tu código"
+          placeholder={tt.plan.yourCode}
           placeholderTextColor={theme.textSecondary}
           autoCapitalize="characters"
           autoFocus
@@ -374,7 +377,7 @@ function CodeRedeem({ onRedeem }: { onRedeem: (code: string) => Promise<void> })
           disabled={!ready}
           style={({ pressed }) => [styles.codeButton, { backgroundColor: theme.teal }, (pressed || !ready) && styles.pressed]}>
           <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
-            {redeeming ? '…' : 'Canjear'}
+            {redeeming ? '…' : tr().plan.redeem}
           </ThemedText>
         </Pressable>
       </View>
@@ -388,13 +391,14 @@ function CodeRedeem({ onRedeem }: { onRedeem: (code: string) => Promise<void> })
 }
 
 function Redeemed() {
+  const t = useT();
   const theme = useTheme();
   return (
     <View style={[styles.notice, { backgroundColor: theme.light }]}>
       <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-        ¡Código canjeado!
+        {t.plan.codeRedeemed}
       </ThemedText>
-      <ThemedText type="small">Ya tienes a tu entrenador personal, gratis para siempre.</ThemedText>
+      <ThemedText type="small">{t.plan.youNowHaveYour}</ThemedText>
     </View>
   );
 }
@@ -414,15 +418,16 @@ function CtaButton({ title, onPress }: { title: string; onPress: () => void }) {
 }
 
 function FreeLink({ onPress }: { onPress: () => void }) {
+  const t = useT();
   return (
     <View style={styles.free}>
       <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
         <ThemedText type="small" themeColor="textSecondary" style={styles.freeLink}>
-          Prefiero empezar gratis
+          {t.plan.iDRatherStart}
         </ThemedText>
       </Pressable>
       <ThemedText type="small" themeColor="textSecondary" style={[styles.center, styles.freeNote]}>
-        {FREE_SUMMARY}
+        {freeSummary()}
       </ThemedText>
     </View>
   );

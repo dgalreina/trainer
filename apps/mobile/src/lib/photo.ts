@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import { PHOTO_MAX_BYTES } from '@trainer/shared';
+import { tr } from '@/i18n';
 
 /** Hoy solo en la web (PWA); en la app nativa irá con `expo-image-picker`. */
 export const photoSupported = Platform.OS === 'web' && typeof document !== 'undefined';
@@ -69,7 +70,7 @@ export async function openPhoto(file: File): Promise<PickedPhoto> {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('No se ha podido preparar la foto');
+  if (!context) throw new Error(tr().photo.couldnTPrepareThe);
   context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
   return { canvas, url: canvas.toDataURL('image/jpeg', 0.9), width, height };
@@ -85,14 +86,14 @@ export async function cropPhoto(photo: PickedPhoto, x: number, y: number, side: 
   out.width = OUTPUT;
   out.height = OUTPUT;
   const context = out.getContext('2d');
-  if (!context) throw new Error('No se ha podido preparar la foto');
+  if (!context) throw new Error(tr().photo.couldnTPrepareThe);
   context.drawImage(photo.canvas, x, y, side, side, 0, 0, OUTPUT, OUTPUT);
   // Si pesa demasiado, se baja la calidad hasta que quepa.
   for (const quality of [0.85, 0.7, 0.55, 0.4]) {
     const blob = await new Promise<Blob | null>((done) => out.toBlob(done, 'image/jpeg', quality));
     if (blob && blob.size <= PHOTO_MAX_BYTES) return toBase64(blob);
   }
-  throw new Error('La foto pesa demasiado');
+  throw new Error(tr().photo.thePhotoIsToo);
 }
 
 /** Una foto lista para mandar por un chat: reducida (sin recortar), sin metadatos y como mucho de `PHOTO_MAX_BYTES`. */
@@ -120,7 +121,7 @@ export async function chatPhoto(file: File, limits: { maxSide?: number; maxBytes
       canvas.width = width;
       canvas.height = height;
       const context = canvas.getContext('2d');
-      if (!context) throw new Error('No se ha podido preparar la foto');
+      if (!context) throw new Error(tr().photo.couldnTPrepareThe);
       context.drawImage(bitmap, 0, 0, width, height);
       for (const quality of [0.8, 0.7, 0.6, 0.5]) {
         const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', quality));
@@ -133,7 +134,7 @@ export async function chatPhoto(file: File, limits: { maxSide?: number; maxBytes
   } finally {
     bitmap.close();
   }
-  throw new Error('La foto pesa demasiado');
+  throw new Error(tr().photo.thePhotoIsToo);
 }
 
 /** Un archivo (un PDF, por ejemplo) como base64. */
@@ -143,7 +144,7 @@ function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(new Error('No se ha podido leer la foto'));
+    reader.onerror = () => reject(new Error(tr().photo.couldnTReadThe));
     reader.readAsDataURL(blob);
   });
 }

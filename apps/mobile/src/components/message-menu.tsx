@@ -7,6 +7,7 @@ import { Avatar } from '@/components/avatar';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { tr, useT } from '@/i18n';
 
 /** El menú de un mensaje: mantener pulsado. Responder, copiar, reenviar a otro amigo, denunciar (si es de la otra persona) y eliminar para mí. */
 export function MessageMenu({
@@ -43,6 +44,7 @@ export function MessageMenu({
   blockable?: boolean;
   forwardable?: boolean;
 }) {
+  const t = useT();
   const theme = useTheme();
   const [step, setStep] = useState<'menu' | 'forward' | 'report' | 'reported'>('menu');
   const [sending, setSending] = useState(false);
@@ -72,7 +74,7 @@ export function MessageMenu({
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
       <View style={styles.root}>
         {/* Fondo desenfocado: tocar fuera cierra. */}
-        <Pressable accessibilityLabel="Cerrar" style={[styles.backdrop, backdrop]} onPress={closeFromBackdrop} />
+        <Pressable accessibilityLabel={t.messageMenu.close} style={[styles.backdrop, backdrop]} onPress={closeFromBackdrop} />
         <Animated.View style={[styles.content, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]} pointerEvents="box-none">
           {/* El mensaje, para ver sobre cuál se actúa. */}
           <View
@@ -81,7 +83,7 @@ export function MessageMenu({
               message.mine ? { alignSelf: 'flex-end', backgroundColor: theme.primary } : { alignSelf: 'flex-start', backgroundColor: theme.butter },
             ]}>
             <ThemedText numberOfLines={5} style={message.mine ? { color: theme.onPrimary } : undefined}>
-              {message.text || (message.image ? (message.image.viewOnce ? '📷 Foto de un solo vistazo' : '📷 Foto') : '')}
+              {message.text || (message.image ? (message.image.viewOnce ? t.messageMenu.viewOncePhoto : tr().messageMenu.photoLabel) : '')}
             </ThemedText>
           </View>
 
@@ -89,12 +91,12 @@ export function MessageMenu({
             {step === 'forward' ? (
               <>
                 <ThemedText type="smallBold" themeColor="textSecondary" style={styles.heading}>
-                  Reenviar a…
+                  {t.messageMenu.forwardTo}
                 </ThemedText>
                 <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
                   {others.length === 0 ? (
                     <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
-                      No tienes más amigos a quienes reenviarlo.
+                      {t.messageMenu.youHaveNoMore}
                     </ThemedText>
                   ) : null}
                   {others.map((friend) => (
@@ -105,7 +107,7 @@ export function MessageMenu({
             ) : step === 'report' ? (
               <>
                 <ThemedText type="smallBold" themeColor="textSecondary" style={styles.heading}>
-                  ¿Qué le pasa a este mensaje?
+                  {t.messageMenu.whatSWrongWith}
                 </ThemedText>
                 {REPORT_REASONS.map((reason) => (
                   <Row key={reason} label={REPORT_REASON_LABEL[reason]} onPress={() => void sendReport(reason)} />
@@ -114,24 +116,24 @@ export function MessageMenu({
             ) : step === 'reported' ? (
               <>
                 <ThemedText type="smallBold" style={styles.heading}>
-                  Reporte enviado. Gracias, lo revisaremos.
+                  {t.messageMenu.reportSentThankYou}
                 </ThemedText>
                 {blockable ? (
                   <>
                     <ThemedText type="small" themeColor="textSecondary" style={styles.heading}>
-                      ¿Quieres bloquear también a @{friendName}? Dejaréis de ser amigos y no podrá escribirte ni encontrarte.
+                      {t.messageMenu.doYouAlsoWant(friendName)}
                     </ThemedText>
-                    <Row label={`Bloquear a @${friendName}`} danger onPress={onBlock} />
-                    <Row label="No, gracias" onPress={onClose} />
+                    <Row label={t.messageMenu.block(friendName)} danger onPress={onBlock} />
+                    <Row label={t.messageMenu.noThanks} onPress={onClose} />
                   </>
                 ) : (
-                  <Row label="Cerrar" onPress={onClose} />
+                  <Row label={t.messageMenu.close} onPress={onClose} />
                 )}
               </>
             ) : (
               <>
                 <Row
-                  label="Responder"
+                  label={t.messageMenu.reply}
                   onPress={onReply}
                   lead={
                     <Svg width={22} height={22} viewBox="0 0 24 24">
@@ -142,7 +144,7 @@ export function MessageMenu({
                 {/* Copiar solo si hay texto; reenviar solo mensajes de texto (una foto no se reenvía). */}
                 {message.text ? (
                   <Row
-                    label="Copiar"
+                    label={t.messageMenu.copy}
                     onPress={onCopy}
                     lead={
                       <Svg width={22} height={22} viewBox="0 0 24 24">
@@ -154,7 +156,7 @@ export function MessageMenu({
                 ) : null}
                 {message.image || !forwardable ? null : (
                   <Row
-                    label="Reenviar"
+                    label={t.messageMenu.forward}
                     onPress={() => setStep('forward')}
                     lead={
                       <Svg width={22} height={22} viewBox="0 0 24 24">
@@ -166,7 +168,7 @@ export function MessageMenu({
                 {/* Solo se denuncia lo que escribe la otra persona. */}
                 {message.mine || !reportable ? null : (
                   <Row
-                    label="Reportar"
+                    label={t.messageMenu.report}
                     onPress={() => setStep('report')}
                     lead={
                       <Svg width={22} height={22} viewBox="0 0 24 24">
@@ -176,7 +178,7 @@ export function MessageMenu({
                   />
                 )}
                 <Row
-                  label="Eliminar"
+                  label={t.messageMenu.delete}
                   danger
                   onPress={onDelete}
                   lead={

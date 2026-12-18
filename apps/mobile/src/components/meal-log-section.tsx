@@ -12,6 +12,7 @@ import { formatShortDay, todayISO } from '@/lib/dates';
 import { useMe } from '@/lib/me';
 import { useSettings } from '@/lib/settings';
 import type { DayEvent } from '@/lib/week-events';
+import { useT } from '@/i18n';
 
 /**
  * Resumen del día, flotando abajo. Cerrado son dos líneas: las calorías y, debajo, cómo vas (déficit,
@@ -36,6 +37,7 @@ export function MealLogSection({
   /** Si ya hay datos de ese día: hasta entonces no se dan cifras (serían las de un día vacío). */
   ready?: boolean;
 }) {
+  const t = useT();
   const theme = useTheme();
   const { dietOn } = useSettings();
   // La dieta que rige ese día (puede no ser la de hoy si se ha cambiado).
@@ -64,7 +66,7 @@ export function MealLogSection({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={open ? 'Ocultar el detalle del día' : 'Ver el detalle del día'}
+        accessibilityLabel={open ? t.mealLogSection.hideTheDayS : t.mealLogSection.seeTheDayS}
         onPress={() => setOpen((value) => !value)}
         hitSlop={8}
         style={styles.header}>
@@ -94,28 +96,23 @@ export function MealLogSection({
       {open && (
         <>
           <ThemedText type="small" themeColor="textSecondary">
-            Proteínas {eaten.protein} g · Hidratos {eaten.carbs} g · Grasas {eaten.fat} g
+            {t.mealLogSection.proteinGCarbsG(eaten.protein, eaten.carbs, eaten.fat)}
           </ThemedText>
           {targets ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Objetivo: {targets.kcal} kcal ·{' '}
-              {eaten.kcal <= targets.kcal
-                ? `te quedan ${targets.kcal - eaten.kcal}`
-                : `te pasas ${eaten.kcal - targets.kcal}`}
+              {t.mealLogSection.targetKcal(targets.kcal, eaten.kcal <= targets.kcal
+                ? t.mealLogSection.left(targets.kcal - eaten.kcal)
+                : t.mealLogSection.over(eaten.kcal - targets.kcal))}
             </ThemedText>
           ) : null}
           {energy?.hasBurn ? (
             <ThemedText type="small" themeColor="textSecondary">
-              {projected ? 'Gasto previsto' : 'Gasto estimado'}: {energy.totals.burn} kcal (basal {energy.totals.basal}
-              {energy.totals.workouts > 0 ? ` + entrenos ${energy.totals.workouts}` : ''}
-              {energy.totals.digestion > 0 ? ` + digestión ${energy.totals.digestion}` : ''}
-              {energy.totals.activity > 0 ? ` + actividad ${energy.totals.activity}` : ''})
+              {t.mealLogSection.kcalBasal(projected ? t.mealLogSection.spentProjected : t.mealLogSection.spentEstimated, energy.totals.burn, energy.totals.basal, energy.totals.workouts > 0 ? t.mealLogSection.plusWorkouts(energy.totals.workouts) : '', energy.totals.digestion > 0 ? t.mealLogSection.digestion(energy.totals.digestion) : '', energy.totals.activity > 0 ? t.mealLogSection.plusActivity(energy.totals.activity) : '')}
             </ThemedText>
           ) : null}
           {energy?.hasBurn ? (
             <ThemedText type="small" themeColor="textSecondary">
-              En el cuerpo a las 24:00: {signedKcal(bodyLevel)} kcal (hoy {signedKcal(dayBalance)} y {signedKcal(inherited)} de lo que
-              traías; empezaste el día con {signedKcal(Math.round(energy.startLevel))} y una parte se va olvidando)
+              {t.mealLogSection.inTheBodyAt(signedKcal(bodyLevel), signedKcal(dayBalance), signedKcal(inherited), signedKcal(Math.round(energy.startLevel)))}
             </ThemedText>
           ) : null}
         </>
@@ -124,7 +121,7 @@ export function MealLogSection({
       {/* Sin gasto no hay barra: se dice por qué, también con la tarjeta cerrada. */}
       {ready && !energy?.hasBurn && !loading ? (
         <ThemedText type="small" themeColor="textSecondary">
-          Completa tu ficha (y registra tu peso) para ver el gasto y el balance del día.
+          {t.mealLogSection.completeYourProfileAnd}
         </ThemedText>
       ) : null}
 

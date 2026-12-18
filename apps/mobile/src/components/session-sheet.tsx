@@ -14,6 +14,7 @@ import { confirmAction } from '@/lib/confirm';
 import { formatDay, isoOf, startOfDay } from '@/lib/dates';
 import { useExercises } from '@/lib/exercises';
 import { notifySessionsChanged } from '@/lib/session-events';
+import { tr, useT } from '@/i18n';
 
 /** Una serie mientras se edita: los números son texto, como en los campos. */
 interface SetDraft {
@@ -45,6 +46,7 @@ export function SessionSheet({
   title: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const { byId } = useExercises();
   // Al cerrar, el título se conserva mientras dura el fundido de la ventana.
@@ -79,7 +81,7 @@ export function SessionSheet({
           })),
         );
       })
-      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : 'No se ha podido cargar el entreno'));
+      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : t.sessionSheet.couldnTLoadThe));
     return () => {
       cancelled = true;
     };
@@ -111,12 +113,12 @@ export function SessionSheet({
   async function save() {
     if (!session) return;
     const match = /^(\d{2}):(\d{2})$/.exec(time);
-    if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return setError('Elige una hora válida');
-    if (entries.length === 0) return setError('Un entreno necesita al menos un ejercicio. Si ya no existe, bórralo.');
+    if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return setError(t.sessionSheet.chooseAValidTime);
+    if (entries.length === 0) return setError(t.sessionSheet.aWorkoutNeedsAt);
     // Vacía = sin duración (0): se guarda como tal, no se deja la antigua sin avisar.
     const minutesNumber = minutes.trim() === '' ? 0 : parseNumber(minutes);
     if (minutesNumber === null || minutesNumber > 1440) {
-      return setError('La duración debe ser un número de minutos entre 0 y 1440');
+      return setError(t.sessionSheet.durationMustBeA);
     }
 
     const payloadEntries: SessionEntry[] = [];
@@ -127,7 +129,7 @@ export function SessionSheet({
         const weightKg = s.weightKg.trim() === '' ? 0 : parseNumber(s.weightKg);
         if (reps === null || !Number.isInteger(reps) || reps > 1000 || weightKg === null || weightKg > 1000) {
           return setError(
-            `Revisa las series de «${byId.get(entry.exerciseId)?.name ?? 'un ejercicio'}»: repeticiones enteras (hasta 1000) y peso en kg (hasta 1000).`,
+            t.sessionSheet.checkTheSetsOf(byId.get(entry.exerciseId)?.name ?? t.sessionSheet.anExercise),
           );
         }
         sets.push({ reps, weightKg, ...(s.rpe !== undefined && { rpe: s.rpe }) });
@@ -150,7 +152,7 @@ export function SessionSheet({
       notifySessionsChanged();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido guardar el entreno');
+      setError(err instanceof Error ? err.message : t.sessionSheet.couldnTSaveThe);
     } finally {
       setSaving(false);
     }
@@ -159,9 +161,9 @@ export function SessionSheet({
   async function remove() {
     if (!session) return;
     const ok = await confirmAction(
-      'Borrar entreno',
-      'Se borrará este entreno del historial. Los pesos de la próxima vez se tomarán del entreno anterior.',
-      'Borrar',
+      t.sessionSheet.deleteWorkout,
+      t.sessionSheet.thisWorkoutWillBe,
+      t.sessionSheet.delete,
     );
     if (!ok) return;
     setSaving(true);
@@ -171,7 +173,7 @@ export function SessionSheet({
       notifySessionsChanged();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido borrar el entreno');
+      setError(err instanceof Error ? err.message : t.sessionSheet.couldnTDeleteThe);
     } finally {
       setSaving(false);
     }
@@ -190,7 +192,7 @@ export function SessionSheet({
             ) : null}
           </View>
           {/* Por si te arrepientes: cierra sin guardar. */}
-          <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={() => !saving && onClose()} hitSlop={12}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.sessionSheet.close} onPress={() => !saving && onClose()} hitSlop={12}>
             <ThemedText type="subtitle" themeColor="textSecondary" style={styles.close}>
               ✕
             </ThemedText>
@@ -198,18 +200,18 @@ export function SessionSheet({
         </View>
 
         {!session ? (
-          error ? <ErrorText message={error} /> : <ActivityIndicator color={theme.primary} accessibilityLabel="Cargando el entreno" />
+          error ? <ErrorText message={error} /> : <ActivityIndicator color={theme.primary} accessibilityLabel={t.sessionSheet.loadingTheWorkout} />
         ) : (
           <>
             <View style={styles.row}>
               <View style={styles.half}>
-                <TimeField label="Hora de inicio" value={time} onChange={setTime} />
+                <TimeField label={t.sessionSheet.startTime} value={time} onChange={setTime} />
               </View>
               <View style={styles.half}>
                 <ThemedText type="smallBold" themeColor="textSecondary">
-                  Duración (min)
+                  {t.sessionSheet.durationMin}
                 </ThemedText>
-                <NumberInput field accessibilityLabel="Duración en minutos" placeholder="min" value={minutes} onChangeText={setMinutes} />
+                <NumberInput field accessibilityLabel={t.sessionSheet.durationInMinutes} placeholder="min" value={minutes} onChangeText={setMinutes} />
               </View>
             </View>
 
@@ -217,11 +219,11 @@ export function SessionSheet({
               <View key={`${entry.exerciseId}-${entryIndex}`} style={[styles.exercise, { backgroundColor: theme.backgroundElement }]}>
                 <View style={styles.exerciseHeader}>
                   <ThemedText type="smallBold" style={styles.exerciseName}>
-                    {byId.get(entry.exerciseId)?.name ?? 'Ejercicio eliminado'}
+                    {byId.get(entry.exerciseId)?.name ?? t.sessionSheet.deletedExercise}
                   </ThemedText>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Quitar ${byId.get(entry.exerciseId)?.name ?? 'el ejercicio'}`}
+                    accessibilityLabel={t.sessionSheet.remove(byId.get(entry.exerciseId)?.name ?? t.sessionSheet.theExercise)}
                     onPress={() => removeEntry(entryIndex)}
                     hitSlop={10}>
                     <ThemedText themeColor="textSecondary">✕</ThemedText>
@@ -235,11 +237,11 @@ export function SessionSheet({
                 <View style={styles.setRow}>
                   <View style={styles.num} />
                   <ThemedText type="small" themeColor="textSecondary" style={styles.columnTitle}>
-                    Repeticiones
+                    {t.sessionSheet.reps}
                   </ThemedText>
                   <ThemedText style={styles.hidden}>×</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary" style={styles.columnTitle}>
-                    Peso
+                    {t.sessionSheet.weight}
                   </ThemedText>
                   <ThemedText type="small" style={styles.hidden}>✕</ThemedText>
                 </View>
@@ -250,7 +252,7 @@ export function SessionSheet({
                     </ThemedText>
                     <View style={styles.cell}>
                       <NumberInput
-                        accessibilityLabel={`Repeticiones de la serie ${setIndex + 1} de ${byId.get(entry.exerciseId)?.name ?? 'un ejercicio'}`}
+                        accessibilityLabel={t.sessionSheet.repsForSetOf(setIndex + 1, byId.get(entry.exerciseId)?.name ?? t.sessionSheet.anExercise)}
                         placeholder="reps"
                         value={set.reps}
                         onChangeText={(text) => patchSet(entryIndex, setIndex, 'reps', text)}
@@ -259,7 +261,7 @@ export function SessionSheet({
                     <ThemedText themeColor="textSecondary">×</ThemedText>
                     <View style={styles.cell}>
                       <NumberInput
-                        accessibilityLabel={`Peso de la serie ${setIndex + 1} de ${byId.get(entry.exerciseId)?.name ?? 'un ejercicio'}`}
+                        accessibilityLabel={t.sessionSheet.weightForSetOf(setIndex + 1, byId.get(entry.exerciseId)?.name ?? t.sessionSheet.anExercise)}
                         placeholder="kg"
                         value={set.weightKg}
                         onChangeText={(text) => patchSet(entryIndex, setIndex, 'weightKg', text)}
@@ -267,7 +269,7 @@ export function SessionSheet({
                     </View>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Quitar serie ${setIndex + 1}`}
+                      accessibilityLabel={t.sessionSheet.removeSet(setIndex + 1)}
                       onPress={() => removeSet(entryIndex, setIndex)}
                       disabled={entry.sets.length === 1}
                       hitSlop={8}
@@ -276,14 +278,14 @@ export function SessionSheet({
                     </Pressable>
                   </View>
                 ))}
-                <LinkButton title="+ Serie" onPress={() => addSet(entryIndex)} />
+                <LinkButton title={tr().sessionSheet.addSet} onPress={() => addSet(entryIndex)} />
               </View>
             ))}
 
-            <Button variant="secondary" title="+ Añadir ejercicio" onPress={() => setPicking(true)} />
+            <Button variant="secondary" title={t.sessionSheet.addExercise} onPress={() => setPicking(true)} />
             <ErrorText message={error} />
-            <Button title="Guardar cambios" onPress={save} loading={saving} />
-            <Button variant="danger" title="Borrar entreno" onPress={remove} disabled={saving} />
+            <Button title={t.sessionSheet.saveChanges} onPress={save} loading={saving} />
+            <Button variant="danger" title={t.sessionSheet.deleteWorkout} onPress={remove} disabled={saving} />
           </>
         )}
       </Sheet>

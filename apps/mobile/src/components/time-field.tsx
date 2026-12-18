@@ -4,6 +4,7 @@ import { Platform, StyleSheet, TextInput } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 /**
  * Campo de hora "HH:MM". En la web usa el selector de hora del propio navegador; en nativo,
@@ -21,6 +22,7 @@ export function TimeField({
   /** Fondo del campo cuando va sobre una tarjeta del mismo tono que el de por defecto. */
   background?: string;
 }) {
+  const t = useT();
   const theme = useTheme();
   const box = { backgroundColor: background ?? theme.backgroundElement, color: theme.text };
 
@@ -42,7 +44,7 @@ export function TimeField({
           accessibilityLabel={label}
           value={value}
           onChangeText={onChange}
-          placeholder="HH:MM"
+          placeholder={t.timeField.hhMm}
           placeholderTextColor={theme.textSecondary}
           keyboardType="numbers-and-punctuation"
           style={[styles.input, box]}

@@ -19,6 +19,7 @@ import {
 
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/i18n';
 
 interface TrainingsValue {
   trainings: Training[];
@@ -47,6 +48,7 @@ interface TrainingsValue {
 const TrainingsContext = createContext<TrainingsValue | null>(null);
 
 export function TrainingsProvider({ children }: { children: ReactNode }) {
+  const tt = useT();
   const { status } = useAuth();
   const [trainings, setTrainings] = useState<Training[]>([]);
   const [templates, setTemplates] = useState<TrainingTemplate[]>([]);
@@ -69,7 +71,7 @@ export function TrainingsProvider({ children }: { children: ReactNode }) {
     try {
       setTrainings(await fetchAll());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se han podido cargar los entrenamientos');
+      setError(err instanceof Error ? err.message : tt.trainings.couldnTLoadThe);
     } finally {
       setLoading(false);
     }

@@ -5,6 +5,7 @@ import type { OptionRow } from '@/components/option-rows';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { tr } from '@/i18n';
 
 /**
  * Desplegable: cerrado es un campo con la opción elegida y una flecha; al tocarlo se abre la lista debajo (con la
@@ -14,7 +15,7 @@ export function SelectField<T extends string>({
   options,
   selected,
   onSelect,
-  placeholder = 'Elegir…',
+  placeholder = tr().selectField.choose,
   accessibilityLabel,
 }: {
   options: OptionRow<T>[];

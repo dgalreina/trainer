@@ -15,6 +15,7 @@ import { CATEGORY_LABELS } from '@/lib/categories';
 import { todayISO } from '@/lib/dates';
 import { useTrainings } from '@/lib/trainings';
 import type { ExerciseCategory } from '@trainer/shared';
+import { tr, useT } from '@/i18n';
 
 /** «10-8-8» o «3 series» si no hay repeticiones anotadas. */
 function repsText(sets: { reps?: number }[]): string {
@@ -25,6 +26,7 @@ function repsText(sets: { reps?: number }[]): string {
 
 /** Un entrenamiento que comparte un amigo: las rutinas sin pesos y un botón para guardarlo como propio. */
 export function SharedTrainingScreen() {
+  const tt = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
@@ -39,7 +41,7 @@ export function SharedTrainingScreen() {
     api
       .get<SharedTrainingView>(`/shared-trainings/${id}`)
       .then((t) => !cancelled && setTraining(t))
-      .catch((e) => !cancelled && (e instanceof ApiError && e.status === 404 ? setGone(true) : setError('No se ha podido cargar.')));
+      .catch((e) => !cancelled && (e instanceof ApiError && e.status === 404 ? setGone(true) : setError(tt.sharedTraining.couldnTLoadIt)));
     return () => {
       cancelled = true;
     };
@@ -56,16 +58,16 @@ export function SharedTrainingScreen() {
       // Se guarda como uno más, SIN ponerlo como actual (eso lo decide quien lo guarda): directo a su copia, para ajustar fechas y pesos.
       router.replace({ pathname: '/entrenamiento/[id]', params: { id: saved.id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido guardar');
+      setError(e instanceof Error ? e.message : tt.sharedTraining.couldnTSave);
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Screen title={training?.name ?? 'Entrenamiento'} subtitle={training ? `de @${training.owner.username}` : undefined} stacked fade onBack={goBack}>
+    <Screen title={training?.name ?? tr().sharedTraining.trainingPlan} subtitle={training ? tt.sharedTraining.by(training.owner.username) : undefined} stacked fade onBack={goBack}>
       {gone ? (
-        <ThemedText themeColor="textSecondary">Este entrenamiento ya no está compartido.</ThemedText>
+        <ThemedText themeColor="textSecondary">{tt.sharedTraining.thisTrainingPlanIs}</ThemedText>
       ) : !training ? (
         error ? <ErrorText message={error} /> : <ActivityIndicator color={theme.primary} />
       ) : (
@@ -73,16 +75,16 @@ export function SharedTrainingScreen() {
           <View style={styles.owner}>
             <Avatar name={training.owner.username} photoUrl={training.owner.photoUrl} size={32} />
             <ThemedText type="small" themeColor="textSecondary" style={styles.ownerText}>
-              {training.routines.length} {training.routines.length === 1 ? 'rutina' : 'rutinas'} · {training.durationWeeks} semanas. Sin pesos: los pones tú.
+              {tt.sharedTraining.weeksNoWeightsYou(training.routines.length, training.routines.length === 1 ? 'rutina' : 'rutinas', training.durationWeeks)}
             </ThemedText>
           </View>
 
           {training.routines.map((routine, index) => (
             <Card key={index} style={styles.routine}>
               <ThemedText type="small" themeColor="primaryText">
-                Día {index + 1}
+                {tt.sharedTraining.day(index + 1)}
               </ThemedText>
-              <ThemedText type="smallBold">{routine.name || 'Sin nombre'}</ThemedText>
+              <ThemedText type="smallBold">{routine.name || tt.sharedTraining.unnamed}</ThemedText>
               {routine.slots.map((slot, i) => (
                 <View key={i} style={styles.slot}>
                   <ThemedText type="smallBold">{slot.exercise.name}</ThemedText>
@@ -99,9 +101,9 @@ export function SharedTrainingScreen() {
           ))}
 
           <ErrorText message={error} />
-          <Button title="Guardar como mío" onPress={() => void save()} loading={saving} />
+          <Button title={tt.sharedTraining.saveAsMine} onPress={() => void save()} loading={saving} />
           <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-            Se guarda una copia tuya que empieza hoy; no cambia tu entrenamiento actual. Si @{training.owner.username} lo cambia después, tu copia no cambia.
+            {tt.sharedTraining.aCopyOfYour(training.owner.username)}
           </ThemedText>
         </>
       )}

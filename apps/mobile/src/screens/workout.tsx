@@ -40,6 +40,7 @@ import {
   type WorkoutSummary,
 } from '@/lib/workout-draft';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 /** Segundos que se muestra «Descanso terminado» antes de limpiar el aviso. */
 const REST_DONE_VISIBLE_MS = 4000;
@@ -86,6 +87,7 @@ function useNow(active: boolean, ms: number): number {
 
 /** El entreno del día: una rutina del entrenamiento, con sus series editables, Comenzar y Finalizar. */
 export function WorkoutScreen() {
+  const tt = useT();
   const { id, rid, at } = useLocalSearchParams<{ id: string; rid: string; at?: string }>();
   // Si se llega desde el calendario tocando una hora, el entreno empieza a esa hora.
   const startAt = Number(at) > 0 ? Number(at) : null;
@@ -97,7 +99,7 @@ export function WorkoutScreen() {
 
   const training = trainings.find((t) => t.id === id);
   const routine = training?.routines.find((r) => r.id === rid);
-  const title = training && routine ? routineTitle(training.routines, routine.id) : 'Entreno';
+  const title = training && routine ? routineTitle(training.routines, routine.id) : tr().workout.workoutTitle;
   // El descanso se define en la rutina, no mientras se entrena.
   const restSeconds = routine?.restSeconds ?? 0;
   /** El descanso de un ejercicio: el suyo si lo tiene, y si no el de la rutina. */
@@ -330,7 +332,7 @@ export function WorkoutScreen() {
     // Marcar las series es opcional: si no se marca ninguna, se acaba igual y cuentan todas (con las repeticiones que tengan).
     const result = toSessionPayload(draft, Date.now(), true);
     if (!result) {
-      return setError('No hay nada que guardar: escribe el peso o las repeticiones de lo que has hecho, o marca alguna serie.');
+      return setError(tt.workout.thereSNothingTo);
     }
 
     // (Un toque sin querer no cierra el entreno: el botón hay que mantenerlo pulsado.)
@@ -349,7 +351,7 @@ export function WorkoutScreen() {
       reviewSession(saved.id);
       await offerAddedExercises(result.payload.entries);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido guardar el entreno');
+      setError(err instanceof Error ? err.message : tt.workout.couldnTSaveThe);
     } finally {
       setSaving(false);
     }
@@ -366,11 +368,11 @@ export function WorkoutScreen() {
         return entry ? [entry] : [];
       });
     if (extras.length === 0) return;
-    const names = extras.map((e) => byId.get(e.exerciseId)?.name ?? 'Ejercicio').join(', ');
+    const names = extras.map((e) => byId.get(e.exerciseId)?.name ?? tr().workout.exercise).join(', ');
     const ok = await confirmAction(
-      'Añadir a la rutina',
-      `Hoy has añadido ${names}. ¿Quieres dejarlo en la rutina para los próximos entrenos?`,
-      'Añadir a la rutina',
+      tt.workout.addToTheRoutine,
+      tt.workout.todayYouAddedDo(names),
+      tt.workout.addToTheRoutine,
       false,
     );
     if (!ok) return;
@@ -385,9 +387,9 @@ export function WorkoutScreen() {
 
   async function discard() {
     const ok = await confirmAction(
-      'Descartar entreno',
-      'Se perderá lo que llevas anotado de este entreno.',
-      'Descartar',
+      tt.workout.discardWorkout,
+      tt.workout.whatYouVeLogged,
+      tt.workout.discard,
     );
     if (!ok) return;
     await deleteItem(key);
@@ -397,11 +399,11 @@ export function WorkoutScreen() {
 
   if (!training || !routine) {
     return (
-      <Screen title="Entreno" stacked onBack={goBack}>
+      <Screen title={tt.workout.workout} stacked onBack={goBack}>
         {loading ? (
           <ActivityIndicator color={theme.primary} />
         ) : (
-          <ThemedText themeColor="textSecondary">No se ha encontrado esta rutina.</ThemedText>
+          <ThemedText themeColor="textSecondary">{tt.workout.thisRoutineWasnT}</ThemedText>
         )}
       </Screen>
     );
@@ -409,22 +411,20 @@ export function WorkoutScreen() {
 
   if (finished) {
     return (
-      <Screen title="¡Entreno guardado!" subtitle={title} stacked>
+      <Screen title={tt.workout.workoutSaved} subtitle={title} stacked>
         <Card tone="primarySoft">
-          <ThemedText type="smallBold">Resumen</ThemedText>
+          <ThemedText type="smallBold">{tt.workout.summary}</ThemedText>
           <ThemedText>
-            {finished.sets} {finished.sets === 1 ? 'serie' : 'series'} · {finished.volumeKg.toLocaleString(getLocale())} kg
-            movidos
-            {finished.durationSeconds !== null ? ` · ${formatClock(finished.durationSeconds)}` : ''}
+            {tt.workout.kgMoved(finished.sets, finished.sets === 1 ? tt.workout.setOne : tt.workout.setMany, finished.volumeKg.toLocaleString(getLocale()), finished.durationSeconds !== null ? ` · ${formatClock(finished.durationSeconds)}` : '')}
           </ThemedText>
           {/* Solo si el plan incluye IA: es quien analiza el entreno y habla después, junto al icono. */}
           {usage && usage.capTokens > 0 ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Tu entrenador está mirando cómo ha ido: te dirá algo en unos segundos.
+              {tt.workout.yourCoachIsLooking}
             </ThemedText>
           ) : null}
         </Card>
-        <Button title="Volver a Hoy" onPress={() => router.navigate('/')} />
+        <Button title={tt.workout.backToToday} onPress={() => router.navigate('/')} />
       </Screen>
     );
   }
@@ -448,18 +448,18 @@ export function WorkoutScreen() {
         <View style={[styles.restBar, { backgroundColor: theme.primarySoft }]}>
           <View style={styles.restText}>
             <ThemedText type="small" themeColor="textSecondary">
-              {restRemaining > 0 ? 'Descanso' : 'Descanso terminado'}
+              {restRemaining > 0 ? tt.workout.rest : tt.workout.restFinished}
             </ThemedText>
             <ThemedText type="subtitle" style={styles.restClock}>
-              {restRemaining > 0 ? formatClock(restRemaining) : '¡A por la siguiente!'}
+              {restRemaining > 0 ? formatClock(restRemaining) : tt.workout.onToTheNext}
             </ThemedText>
           </View>
           {restRemaining > 0 ? (
-            <LinkButton title="Saltar" onPress={() => patch((d) => ({ ...d, restEndsAt: null }))} />
+            <LinkButton title={tt.workout.skip} onPress={() => patch((d) => ({ ...d, restEndsAt: null }))} />
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Cerrar"
+              accessibilityLabel={tt.workout.close}
               onPress={() => patch((d) => ({ ...d, restEndsAt: null }))}
               hitSlop={12}>
               <ThemedText type="smallBold" themeColor="textSecondary">
@@ -482,12 +482,12 @@ export function WorkoutScreen() {
         resolve={resolveImprovement}
       />
 
-      {draft.startedAt === null ? <Button title="Comenzar" onPress={start} /> : null}
+      {draft.startedAt === null ? <Button title={tt.workout.start} onPress={start} /> : null}
 
       <ThemedText type="small" themeColor="textSecondary">
         {restSeconds > 0
-          ? `Descanso entre series: ${restSeconds} s`
-          : 'Sin descanso entre series'}
+          ? tt.workout.restBetweenSetsS(restSeconds)
+          : tt.workout.noRestBetweenSets}
       </ThemedText>
 
       {chainBlocks(draft.entries).map((block, blockIndex) => (
@@ -507,7 +507,7 @@ export function WorkoutScreen() {
                 <ExerciseThumb name={exerciseName} frames={frames} still={entry.finished || entry.skipped || picking} />
               ) : null}
               <ThemedText type="smallBold" style={styles.exerciseTitle}>
-                {exerciseName ?? 'Ejercicio eliminado'}
+                {exerciseName ?? tt.workout.deletedExercise}
               </ThemedText>
               {entry.finished ? (
                 <FinishedTick />
@@ -517,7 +517,7 @@ export function WorkoutScreen() {
                 // La cruz de la cabecera: «este ejercicio no lo he hecho hoy».
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Hoy no he hecho este ejercicio"
+                  accessibilityLabel={tt.workout.iDidnTDo}
                   onPress={() => setEntrySkipped(entryIndex, true)}
                   hitSlop={10}>
                   <CrossIcon color={theme.textSecondary} />
@@ -537,7 +537,7 @@ export function WorkoutScreen() {
             ) : null}
             {entry.restSeconds !== undefined && entry.restSeconds !== restSeconds ? (
               <ThemedText type="small" themeColor="textSecondary">
-                {entry.restSeconds === 0 ? 'Sin descanso en este ejercicio' : `Descanso de este ejercicio: ${entry.restSeconds} s`}
+                {entry.restSeconds === 0 ? tt.workout.noRestForThis : tt.workout.restForThisExercise(entry.restSeconds)}
               </ThemedText>
             ) : null}
             {/* Lo que el entrenador te propuso mejorar en este ejercicio la última vez. */}
@@ -551,11 +551,11 @@ export function WorkoutScreen() {
             <View style={styles.setRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <View style={styles.checkSpace} />
               <ThemedText type="small" themeColor="textSecondary" style={styles.columnTitle}>
-                Repeticiones
+                {tt.workout.reps}
               </ThemedText>
               <ThemedText style={styles.hidden}>×</ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={styles.columnTitle}>
-                Peso
+                {tt.workout.weight}
               </ThemedText>
               <ThemedText type="small" style={styles.hidden}>✕</ThemedText>
             </View>
@@ -574,7 +574,7 @@ export function WorkoutScreen() {
                 <Pressable
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: set.done }}
-                  accessibilityLabel={`Serie ${setIndex + 1} hecha`}
+                  accessibilityLabel={tt.workout.setDone(setIndex + 1)}
                   onPress={() => toggleDone(entryIndex, setIndex)}
                   style={[styles.check, { backgroundColor: set.done ? theme.primary : theme.backgroundSelected }]}>
                   <ThemedText type="smallBold" style={{ color: set.done ? theme.onPrimary : theme.textSecondary }}>
@@ -583,7 +583,7 @@ export function WorkoutScreen() {
                 </Pressable>
                 <View style={styles.cell}>
                   <NumberInput
-                    accessibilityLabel={`Repeticiones de la serie ${setIndex + 1}`}
+                    accessibilityLabel={tt.workout.repsForSet(setIndex + 1)}
                     placeholder="reps"
                     value={set.reps}
                     highlight={repsDelta !== null}
@@ -591,15 +591,14 @@ export function WorkoutScreen() {
                   />
                   {repsDiff !== null && (
                     <ThemedText type="small" themeColor="textSecondary" style={styles.delta}>
-                      antes {lastSet?.reps?.toLocaleString(getLocale())}
-                      {repsDelta !== null && <ThemedText type="small" themeColor="primaryText" style={styles.deltaNum}> ({formatDelta(repsDelta)})</ThemedText>}
+                      {tt.workout.before(lastSet?.reps?.toLocaleString(getLocale()) ?? '')}{repsDelta !== null && <ThemedText type="small" themeColor="primaryText" style={styles.deltaNum}> ({formatDelta(repsDelta)})</ThemedText>}
                     </ThemedText>
                   )}
                 </View>
                 <ThemedText themeColor="textSecondary">×</ThemedText>
                 <View style={styles.cell}>
                   <NumberInput
-                    accessibilityLabel={`Peso de la serie ${setIndex + 1}`}
+                    accessibilityLabel={tt.workout.weightForSet(setIndex + 1)}
                     placeholder="kg"
                     value={set.weightKg}
                     highlight={delta !== null}
@@ -608,19 +607,18 @@ export function WorkoutScreen() {
                   {/* Lo que se hizo en esa serie la última vez, con la diferencia entre paréntesis (también en las repeticiones): se entiende de dónde sale el +/−. */}
                   {weightDiff !== null && (
                     <ThemedText type="small" themeColor="textSecondary" style={styles.delta}>
-                      antes {lastSet?.weightKg?.toLocaleString(getLocale())} kg
-                      {delta !== null && <ThemedText type="small" themeColor="primaryText" style={styles.deltaNum}> ({formatDelta(delta)})</ThemedText>}
+                      {tt.workout.beforeKg(lastSet?.weightKg?.toLocaleString(getLocale()) ?? '')}{delta !== null && <ThemedText type="small" themeColor="primaryText" style={styles.deltaNum}> ({formatDelta(delta)})</ThemedText>}
                     </ThemedText>
                   )}
                   {weightDiff === null && set.fromReps !== undefined && (
                     <ThemedText type="small" themeColor="textSecondary" style={styles.delta}>
-                      antes: × {set.fromReps}
+                      {tt.workout.before2(set.fromReps)}
                     </ThemedText>
                   )}
                 </View>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Quitar serie ${setIndex + 1}`}
+                  accessibilityLabel={tt.workout.removeSet(setIndex + 1)}
                   onPress={() => removeSet(entryIndex, setIndex)}
                   disabled={entry.sets.length === 1}
                   hitSlop={8}
@@ -635,9 +633,9 @@ export function WorkoutScreen() {
             {entry.skipped ? (
               <View style={styles.exerciseActions}>
                 <ThemedText type="small" themeColor="textSecondary" style={styles.feedbackText}>
-                  Hoy no lo has hecho: no se guardará.
+                  {tt.workout.youDidnTDo}
                 </ThemedText>
-                <LinkButton title="Deshacer" onPress={() => setEntrySkipped(entryIndex, false)} />
+                <LinkButton title={tt.workout.undo} onPress={() => setEntrySkipped(entryIndex, false)} />
               </View>
             ) : entry.finished ? (
               <View style={styles.exerciseActions}>
@@ -648,7 +646,7 @@ export function WorkoutScreen() {
                 ) : (
                   <View style={styles.feedbackText} />
                 )}
-                <LinkButton title="Retomar" onPress={() => setEntryFinished(entryIndex, false)} />
+                <LinkButton title={tt.workout.resume} onPress={() => setEntryFinished(entryIndex, false)} />
               </View>
             ) : (
               <>
@@ -656,7 +654,7 @@ export function WorkoutScreen() {
                 <View style={styles.exerciseActions}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Añadir serie"
+                    accessibilityLabel={tt.workout.addSet}
                     onPress={() => addSet(entryIndex)}
                     hitSlop={8}
                     style={[styles.roundButton, { backgroundColor: theme.backgroundSelected }]}>
@@ -665,7 +663,7 @@ export function WorkoutScreen() {
                     <View style={[styles.plusBar, styles.plusBarVertical, { backgroundColor: theme.primaryText }]} />
                   </Pressable>
                   <Chip
-                    label="Nota"
+                    label={tt.workout.note}
                     active={noteOpen.has(entryIndex) || !!entry.feedback?.trim()}
                     onPress={() =>
                       setNoteOpen((open) => {
@@ -678,7 +676,7 @@ export function WorkoutScreen() {
                   />
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Marcar el ejercicio como terminado"
+                    accessibilityLabel={tt.workout.markTheExerciseAs}
                     onPress={() => setEntryFinished(entryIndex, true)}
                     hitSlop={8}
                     style={[styles.roundButton, { borderColor: theme.primaryText, borderWidth: 2 }]}>
@@ -687,10 +685,10 @@ export function WorkoutScreen() {
                 </View>
                 {noteOpen.has(entryIndex) || entry.feedback ? (
                   <TextInput
-                    accessibilityLabel="Nota sobre cómo te ha ido el ejercicio"
+                    accessibilityLabel={tt.workout.noteOnHowThe}
                     value={entry.feedback ?? ''}
                     onChangeText={(text) => changeFeedback(entryIndex, text)}
-                    placeholder="¿Cómo te ha ido este ejercicio?"
+                    placeholder={tt.workout.howDidThisExercise}
                     placeholderTextColor={theme.textSecondary}
                     maxLength={FEEDBACK_MAX_LENGTH}
                     multiline
@@ -711,7 +709,7 @@ export function WorkoutScreen() {
       <View style={styles.addExercise}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Añadir ejercicio"
+          accessibilityLabel={tt.workout.addExercise}
           onPress={() => setPicking(true)}
           hitSlop={8}
           style={[styles.roundButton, styles.addExerciseButton, { backgroundColor: theme.backgroundSelected }]}>
@@ -725,9 +723,9 @@ export function WorkoutScreen() {
         <View style={{ gap: Spacing.two }}>
           <ErrorText message={error} />
           <HoldButton
-            title={`Finalizar · ${formatClock((now - draft.startedAt) / 1000)}`}
-            caption="Mantén pulsado"
-            hint="Mantén pulsado para finalizar"
+            title={tt.workout.finish(formatClock((now - draft.startedAt) / 1000))}
+            caption={tt.workout.hold}
+            hint={tt.workout.holdToFinish}
             onConfirm={() => finish()}
             loading={saving}
           />
@@ -735,28 +733,28 @@ export function WorkoutScreen() {
             // Sin cerrar tocando fuera: al soltar el dedo tras mantener pulsado, el «clic» cae sobre el fondo y la cerraría al instante.
             <Sheet visible={longAsk} onClose={() => undefined}>
               <ThemedText type="smallBold">
-                Han pasado {formatLong((now - draft.startedAt) / 1000)} desde que pulsaste Comenzar
+                {tt.workout.havePassedSinceYou(formatLong((now - draft.startedAt) / 1000))}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                ¿Es lo que has entrenado o ha sido menos? Si se te olvidó finalizar, escribe cuántos minutos entrenaste de verdad (de eso salen las calorías).
+                {tt.workout.isThatWhatYou}
               </ThemedText>
               <View style={styles.longRow}>
                 <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
                   <View style={{ flex: 1 }}>
-                    <NumberInput field accessibilityLabel="Minutos entrenados" placeholder="ej. 90" value={longMinutes} onChangeText={setLongMinutes} />
+                    <NumberInput field accessibilityLabel={tt.workout.minutesTrained} placeholder={tt.workout.eG90} value={longMinutes} onChangeText={setLongMinutes} />
                   </View>
-                  <ThemedText type="smallBold">min</ThemedText>
+                  <ThemedText type="smallBold">{tt.workout.min}</ThemedText>
                 </View>
                 <View style={{ width: 120 }}>
                   <Button
-                    title="Guardar"
+                    title={tt.workout.save}
                     disabled={!(Number(longMinutes.replace(',', '.')) >= 1 && Number(longMinutes.replace(',', '.')) <= 600)}
                     onPress={() => finish(Math.round(Number(longMinutes.replace(',', '.'))))}
                   />
                 </View>
               </View>
-              <LinkButton title={`Fue así: ${formatLong((now - draft.startedAt) / 1000)}`} onPress={() => finish(Math.min(1440, Math.round((now - draft.startedAt!) / 60_000)))} />
-            <LinkButton title="Volver al entreno" onPress={() => setLongAsk(false)} />
+              <LinkButton title={tt.workout.itWentLikeThis(formatLong((now - draft.startedAt) / 1000))} onPress={() => finish(Math.min(1440, Math.round((now - draft.startedAt!) / 60_000)))} />
+            <LinkButton title={tt.workout.backToTheWorkout} onPress={() => setLongAsk(false)} />
             </Sheet>
           ) : null}
         </View>
@@ -764,7 +762,7 @@ export function WorkoutScreen() {
         <ErrorText message={error} />
       )}
 
-      <LinkButton title="Descartar entreno" onPress={discard} />
+      <LinkButton title={tt.workout.discardWorkout} onPress={discard} />
 
       <ExercisePicker visible={picking} onSelect={(exercise) => addExercise(exercise.id)} onClose={() => setPicking(false)} />
     </Screen>

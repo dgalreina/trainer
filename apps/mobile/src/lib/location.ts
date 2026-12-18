@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { tr } from '@/i18n';
 
 export interface Position {
   lat: number;
@@ -15,7 +16,7 @@ export const locationSupported = Platform.OS === 'web' && typeof navigator !== '
 export function getPosition(): Promise<Position> {
   return new Promise((resolve, reject) => {
     if (!locationSupported) {
-      reject(new Error('Este dispositivo no permite saber dónde estás.'));
+      reject(new Error(tr().location.thisDeviceCanT));
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -24,8 +25,8 @@ export function getPosition(): Promise<Position> {
         reject(
           new Error(
             e.code === 1
-              ? 'No tienes permiso para ver tu ubicación. Actívalo en los ajustes del navegador o del móvil.'
-              : 'No se ha podido saber dónde estás. Inténtalo de nuevo.',
+              ? tr().location.noPermission
+              : tr().location.couldntLocate,
           ),
         ),
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 5 * 60_000 },

@@ -12,6 +12,7 @@ import {
 
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/i18n';
 
 interface ExercisesValue {
   exercises: Exercise[];
@@ -30,6 +31,7 @@ const byName = (a: Exercise, b: Exercise) =>
 
 /** Catálogo (base + propios) cargado una vez y compartido por todas las pantallas. */
 export function ExercisesProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const { status } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(false);
@@ -41,7 +43,7 @@ export function ExercisesProvider({ children }: { children: ReactNode }) {
     try {
       setExercises(await api.get<Exercise[]>('/exercises'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se han podido cargar los ejercicios');
+      setError(err instanceof Error ? err.message : t.exercises.couldnTLoadThe);
     } finally {
       setLoading(false);
     }

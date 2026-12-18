@@ -7,11 +7,11 @@ import { ActionButton } from '@/components/coach/proposal-button';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { useCoach } from '@/lib/coach';
 import { todayISO } from '@/lib/dates';
 import { useDiets } from '@/lib/diets';
-import { GOAL_LABELS } from '@/lib/profile-labels';
 import { useSettings } from '@/lib/settings';
 
 /** «160 g prot · 230 g hid · 70 g gras» */
@@ -32,6 +32,7 @@ export function DietProposalCard({
   onRequestChanges: () => void;
 }) {
   const theme = useTheme();
+  const t = useT();
   const router = useRouter();
   const { updateProposal, setOpen: setChatOpen } = useCoach();
   const { reload, loading: listLoading, error: listError } = useDiets();
@@ -47,7 +48,7 @@ export function DietProposalCard({
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido completar.');
+      setError(e instanceof Error ? e.message : t.dietProposalCard.couldnTCompleteIt);
     } finally {
       setBusy(false);
     }
@@ -74,7 +75,7 @@ export function DietProposalCard({
   if (status === 'rejected') {
     return (
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-        Propuesta descartada.
+        {t.dietProposalCard.proposalDiscarded}
       </ThemedText>
     );
   }
@@ -84,13 +85,13 @@ export function DietProposalCard({
   return (
     <View style={[styles.card, { borderColor: theme.skySoft, backgroundColor: theme.background }]}>
       <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-        {status === 'accepted' ? 'Guardada en tus dietas' : 'Dieta propuesta'}
+        {status === 'accepted' ? t.dietProposalCard.savedToYourDiets : t.dietProposalCard.dietProposed}
       </ThemedText>
       <ThemedText type="smallBold">{diet.name}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {GOAL_LABELS[diet.goal]} · {diet.meals.length} {diet.meals.length === 1 ? 'comida' : 'comidas'}
+        {t.profile.goal[diet.goal]} · {t.common.meals(diet.meals.length)}
       </ThemedText>
-      <ThemedText type="smallBold">{Math.round(diet.totals.kcal)} kcal al día</ThemedText>
+      <ThemedText type="smallBold">{t.dietProposalCard.kcalADay(Math.round(diet.totals.kcal))}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {macrosText(diet.totals)}
       </ThemedText>
@@ -107,7 +108,7 @@ export function DietProposalCard({
                 {meal.time} · {meal.name}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {Math.round(meal.macros.kcal)} kcal {open === i ? '▴' : '▾'}
+                {t.dietProposalCard.kcal(Math.round(meal.macros.kcal), open === i ? '▴' : '▾')}
               </ThemedText>
             </Pressable>
             {open === i ? (
@@ -118,7 +119,7 @@ export function DietProposalCard({
                       {item.foodName}
                     </ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">
-                      {Math.round(item.grams)} g
+                      {t.dietProposalCard.g(Math.round(item.grams))}
                     </ThemedText>
                   </View>
                 ))}
@@ -139,10 +140,10 @@ export function DietProposalCard({
 
       {status === 'pending' ? (
         <View style={styles.actions}>
-          <ActionButton label="Guardar como mi dieta" onPress={save} disabled={busy} />
+          <ActionButton label={t.dietProposalCard.saveAsMyDiet} onPress={save} disabled={busy} />
           <View style={styles.row}>
-            <ActionButton label="Pedir cambios" kind="secondary" onPress={onRequestChanges} disabled={busy} />
-            <ActionButton label="Descartar" kind="secondary" onPress={discard} disabled={busy} />
+            <ActionButton label={t.dietProposalCard.askForChanges} kind="secondary" onPress={onRequestChanges} disabled={busy} />
+            <ActionButton label={t.dietProposalCard.discard} kind="secondary" onPress={discard} disabled={busy} />
           </View>
         </View>
       ) : (
@@ -150,7 +151,7 @@ export function DietProposalCard({
           <View style={styles.row}>
             {proposal.dietId ? (
               <ActionButton
-                label="Ver dieta"
+                label={t.dietProposalCard.viewDiet}
                 onPress={() => {
                   setChatOpen(false);
                   router.push({ pathname: '/mi-dieta/[id]', params: { id: proposal.dietId as string } });
@@ -159,7 +160,7 @@ export function DietProposalCard({
             ) : null}
             {proposal.dietId && !isActive ? (
               <ActionButton
-                label="Marcar como actual"
+                label={t.dietProposalCard.setAsCurrent}
                 kind="secondary"
                 disabled={busy}
                 onPress={() => run(() => setActiveDiet(proposal.dietId as string))}
@@ -168,7 +169,7 @@ export function DietProposalCard({
           </View>
           {isActive ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Es tu dieta actual.
+              {t.dietProposalCard.thisIsYourCurrent}
             </ThemedText>
           ) : null}
         </View>

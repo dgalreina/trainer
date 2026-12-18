@@ -8,14 +8,30 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useCoach } from '@/lib/coach';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
-const PLAN_LABEL: Record<AiPlan, string> = { gratis: 'Gratis', prueba: 'Prueba', pro: 'Pro', legacy: 'Legacy' };
+const PLAN_LABEL: Record<AiPlan, string> = {
+  get gratis() {
+    return tr().coachUsageCard.planFree;
+  },
+  get prueba() {
+    return tr().coachUsageCard.planTrial;
+  },
+  pro: 'Pro',
+  legacy: 'Legacy',
+};
 
 /** Qué se le dice al usuario en cada tramo de uso (A normal, B amarillo, C rojo). */
 const TIER_TEXT: Record<AiTier, string> = {
-  a: 'Uso mayoritario de Sonnet.',
-  b: 'Mezcla de Sonnet y Haiku: te acercas al límite del mes.',
-  c: 'Estás acabando los tokens: uso mayoritario de Haiku.',
+  get a() {
+    return tr().coachUsageCard.mostlySonnetUse;
+  },
+  get b() {
+    return tr().coachUsageCard.aMixOfSonnet;
+  },
+  get c() {
+    return tr().coachUsageCard.youReRunningOut;
+  },
 };
 
 const number = (n: number) => n.toLocaleString(getLocale());
@@ -31,6 +47,7 @@ function monthLabel(month: string): string {
  * reparto exacto entre Haiku y Sonnet solo los ve el administrador, en Admin; el usuario ve en qué tramo está (A, B o C). Los números los calcula el servidor (`GET /coach/usage`).
  */
 export function CoachUsageCard() {
+  const t = useT();
   const theme = useTheme();
   const { usage, refreshUsage } = useCoach();
   // Escuchar respuestas también gasta: se pide de nuevo al abrir la tarjeta.
@@ -50,9 +67,9 @@ export function CoachUsageCard() {
   return (
     <Card>
       <View style={styles.header}>
-        <ThemedText type="smallBold">Uso de la IA</ThemedText>
+        <ThemedText type="smallBold">{t.coachUsageCard.aiUsage}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Plan: {PLAN_LABEL[usage.plan]}
+          {t.coachUsageCard.plan(PLAN_LABEL[usage.plan])}
         </ThemedText>
       </View>
 
@@ -62,16 +79,15 @@ export function CoachUsageCard() {
             <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: tierColor }]} />
           </View>
           <ThemedText type="small">
-            {number(usage.totalTokens)} de {number(usage.capTokens)} tokens en {monthLabel(usage.month)}
+            {t.coachUsageCard.ofTokensIn(number(usage.totalTokens), number(usage.capTokens), monthLabel(usage.month))}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {usage.calls} {usage.calls === 1 ? 'mensaje' : 'mensajes'} · entrada {number(usage.inputTokens)} · salida{' '}
-            {number(usage.outputTokens)}
+            {t.coachUsageCard.inputOutput(usage.calls, usage.calls === 1 ? 'mensaje' : 'mensajes', number(usage.inputTokens), number(usage.outputTokens))}
           </ThemedText>
           <ThemedText type="small" style={tier === 'c' ? { color: theme.danger } : tier === 'b' ? { color: theme.amberDeep } : undefined}>
             {TIER_TEXT[tier]}
           </ThemedText>
-          {share >= 1 ? <ThemedText type="small">Has llegado al límite: el entrenador vuelve el día 1.</ThemedText> : null}
+          {share >= 1 ? <ThemedText type="small">{t.coachUsageCard.youVeReachedThe}</ThemedText> : null}
 
           {voiceCap > 0 ? (
             <>
@@ -79,17 +95,17 @@ export function CoachUsageCard() {
                 <View style={[styles.fill, { width: `${voiceShare * 100}%`, backgroundColor: voiceShare >= 1 ? theme.amber : theme.sky }]} />
               </View>
               <ThemedText type="small">
-                {number(usage.voiceChars)} de {number(voiceCap)} caracteres de voz
+                {t.coachUsageCard.ofVoiceCharacters(number(usage.voiceChars), number(voiceCap))}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {voiceShare >= 1 ? 'Agotados: hasta el día 1 se lee con la voz del móvil.' : 'Al agotarlos se lee con la voz del móvil.'}
+                {voiceShare >= 1 ? t.coachUsageCard.usedUpUntilThe : t.coachUsageCard.whenUsedUpIt}
               </ThemedText>
             </>
           ) : null}
         </>
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
-          Tu plan no incluye el entrenador de IA.
+          {t.coachUsageCard.yourPlanDoesnT}
         </ThemedText>
       )}
     </Card>

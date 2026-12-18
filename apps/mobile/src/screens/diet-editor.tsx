@@ -19,9 +19,11 @@ import { isValidISODate, todayISO } from '@/lib/dates';
 import { useDiets } from '@/lib/diets';
 import { useFoods } from '@/lib/foods';
 import { useMe } from '@/lib/me';
+import { tr, useT } from '@/i18n';
 
 /** Dieta: sus datos, el objetivo diario calculado y las comidas del día con sus alimentos. */
 export function DietEditorScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
@@ -61,7 +63,7 @@ export function DietEditorScreen() {
     const timer = setTimeout(() => {
       update(existing.id, { name: trimmed, startDate })
         .then(() => setError(null))
-        .catch((err) => setError(err instanceof Error ? err.message : 'No se ha podido guardar'));
+        .catch((err) => setError(err instanceof Error ? err.message : t.dietEditor.couldnTSave));
     }, 700);
     return () => clearTimeout(timer);
   }, [existing, name, startDate, update]);
@@ -69,8 +71,8 @@ export function DietEditorScreen() {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/dieta'));
   async function onSave() {
     const trimmed = name.trim();
-    if (!trimmed) return setError('Ponle un nombre a la dieta');
-    if (!isValidISODate(startDate)) return setError('Elige una fecha de inicio válida');
+    if (!trimmed) return setError(t.dietEditor.giveTheDietA);
+    if (!isValidISODate(startDate)) return setError(t.dietEditor.chooseAValidStart);
 
     setSaving(true);
     setError(null);
@@ -80,7 +82,7 @@ export function DietEditorScreen() {
       // Recién creada está vacía: se pasa a su página para añadirle comidas.
       router.replace({ pathname: '/mi-dieta/[id]', params: { id: created.id } });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido guardar');
+      setError(err instanceof Error ? err.message : t.dietEditor.couldnTSave);
     } finally {
       setSaving(false);
     }
@@ -93,7 +95,7 @@ export function DietEditorScreen() {
     try {
       await update(existing.id, { shared });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido cambiar');
+      setError(err instanceof Error ? err.message : t.dietEditor.couldnTChangeIt);
     } finally {
       setSharing(false);
     }
@@ -106,30 +108,30 @@ export function DietEditorScreen() {
       await remove(existing.id);
       goBack();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido borrar');
+      setError(err instanceof Error ? err.message : t.dietEditor.couldnTDeleteIt);
     }
   }
 
   async function onAddMeal() {
     if (!existing) return;
-    if (!mealName.trim()) return setError('Ponle un nombre a la comida');
+    if (!mealName.trim()) return setError(t.dietEditor.giveTheMealA);
     setError(null);
     try {
       await addMeal(existing.id, { name: mealName.trim(), time: mealTime, items: [] });
       setMealName('');
       setAddingMeal(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido añadir la comida');
+      setError(err instanceof Error ? err.message : t.dietEditor.couldnTAddThe);
     }
   }
 
   if (!isNew && !existing) {
     return (
-      <Screen title="Dieta" stacked onBack={goBack}>
+      <Screen title={t.dietEditor.diet} stacked onBack={goBack}>
         {loading ? (
           <ActivityIndicator color={theme.primary} />
         ) : (
-          <ThemedText themeColor="textSecondary">No se ha encontrado esta dieta.</ThemedText>
+          <ThemedText themeColor="textSecondary">{t.dietEditor.thisDietWasnT}</ThemedText>
         )}
       </Screen>
     );
@@ -139,31 +141,31 @@ export function DietEditorScreen() {
 
   return (
     <Screen
-      title={isNew ? 'Nueva dieta' : 'Editar dieta'}
+      title={isNew ? t.dietEditor.newDiet : t.dietEditor.editDiet}
       subtitle={isNew ? undefined : existing?.name || undefined}
       stacked
       fade
       onBack={goBack}>
       <Field
-        label="Nombre"
-        accessibilityLabel="Nombre de la dieta"
+        label={t.dietEditor.name}
+        accessibilityLabel={t.dietEditor.dietName}
         value={name}
         onChangeText={setName}
-        placeholder="Definición, Volumen…"
+        placeholder={t.dietEditor.cuttingBulking}
       />
-      <DateField label="Fecha de inicio" value={startDate} onChange={setStartDate} />
+      <DateField label={t.dietEditor.startDate} value={startDate} onChange={setStartDate} />
 
       <ErrorText message={error} />
-      {isNew && <Button title="Crear dieta" onPress={onSave} loading={saving} />}
+      {isNew && <Button title={t.dietEditor.createDiet} onPress={onSave} loading={saving} />}
 
       {existing && total && (
         <>
           <ThemedText type="smallBold" style={styles.section}>
-            Comidas
+            {t.dietEditor.meals}
           </ThemedText>
           {existing.meals.length === 0 && !addingMeal && (
             <ThemedText themeColor="textSecondary">
-              Aún no tiene comidas. Añade las del día: desayuno, comida, cena…
+              {t.dietEditor.itHasNoMeals}
             </ThemedText>
           )}
           {existing.meals.map((meal) => (
@@ -176,7 +178,7 @@ export function DietEditorScreen() {
                 await updateMeal(existing.id, meal.id, changes);
               }}
               onRemove={async () => {
-                const ok = await confirmAction('Borrar comida', `Se borrará «${meal.name}».`, 'Borrar');
+                const ok = await confirmAction(t.dietEditor.deleteMeal, t.dietEditor.willBeDeleted(meal.name), t.dietEditor.delete);
                 if (ok) await removeMeal(existing.id, meal.id).catch(() => {});
               }}
             />
@@ -185,25 +187,25 @@ export function DietEditorScreen() {
           {addingMeal ? (
             <Card style={styles.newMeal}>
               <Field
-                label="Nombre de la comida"
-                accessibilityLabel="Nombre de la nueva comida"
+                label={t.dietEditor.mealName}
+                accessibilityLabel={t.dietEditor.newMealName}
                 value={mealName}
                 onChangeText={setMealName}
-                placeholder="Desayuno, Comida, Cena…"
+                placeholder={t.dietEditor.breakfastLunchDinner}
                 style={{ backgroundColor: theme.backgroundSelected }}
               />
-              <TimeField label="Hora" value={mealTime} onChange={setMealTime} />
-              <Button title="Añadir comida" onPress={onAddMeal} />
-              <LinkButton title="Cancelar" onPress={() => setAddingMeal(false)} centered />
+              <TimeField label={t.dietEditor.time} value={mealTime} onChange={setMealTime} />
+              <Button title={t.dietEditor.addMeal} onPress={onAddMeal} />
+              <LinkButton title={t.dietEditor.cancel} onPress={() => setAddingMeal(false)} centered />
             </Card>
           ) : (
-            <Button variant="secondary" title="+ Añadir comida" onPress={() => setAddingMeal(true)} />
+            <Button variant="secondary" title={t.dietEditor.addMeal2} onPress={() => setAddingMeal(true)} />
           )}
 
           <Card tone="primarySoft" style={styles.targets}>
-            <ThemedText type="smallBold">Tu día en esta dieta</ThemedText>
+            <ThemedText type="smallBold">{t.dietEditor.yourDayOnThis}</ThemedText>
             <ThemedText>
-              {total.kcal} kcal · P {total.protein} · H {total.carbs} · G {total.fat}
+              {t.dietEditor.kcalPCF(total.kcal, total.protein, total.carbs, total.fat)}
             </ThemedText>
           </Card>
 
@@ -211,9 +213,9 @@ export function DietEditorScreen() {
             shared={Boolean(existing.shared)}
             sharing={sharing}
             onToggle={(next) => void onShare(next)}
-            seen="el nombre, las comidas con sus alimentos y gramos y las calorías del día"
+            seen={tr().dietEditor.sharedSeen}
           />
-          <HoldButton tone="danger" title="Borrar dieta" hint="Mantén pulsado para borrar" onConfirm={() => void onDelete()} />
+          <HoldButton tone="danger" title={t.dietEditor.deleteDiet} hint={t.dietEditor.holdToDelete} onConfirm={() => void onDelete()} />
         </>
       )}
     </Screen>

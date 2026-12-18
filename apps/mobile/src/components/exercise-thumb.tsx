@@ -9,6 +9,7 @@ import { useAppAwake } from '@/hooks/use-app-awake';
 import { useCoach } from '@/lib/coach';
 import type { ExerciseFrames } from '@/lib/exercise-images';
 import { exerciseVideo } from '@/lib/exercise-videos';
+import { useT } from '@/i18n';
 
 const SIZE = 72;
 /** Con al menos esta parte de la miniatura en pantalla, se mueve. */
@@ -48,6 +49,7 @@ export function ExerciseThumb({
   /** Quieto (por ejemplo, un ejercicio ya terminado). */
   still?: boolean;
 }) {
+  const t = useT();
   const reduced = useReducedMotion();
   const awake = useAppAwake();
   const { ref, visible } = useOnScreen();
@@ -59,7 +61,7 @@ export function ExerciseThumb({
 
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Ver en grande: ${name}`} onPress={() => setZoomed(true)}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.exerciseThumb.viewLarger(name)} onPress={() => setZoomed(true)}>
         <View ref={ref} style={styles.thumb}>
           <ExerciseMotion frames={frames} animate={moving} />
           {exerciseVideo(name) ? (

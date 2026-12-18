@@ -1,12 +1,12 @@
 /** Pestañas de la app, de izquierda a derecha. Fuente única para la barra y el paginador. */
-export const TABS: readonly { key: string; path: string; label: string; noWaves?: boolean }[] = [
-  { key: 'index', path: '/', label: 'Hoy' },
+export const TABS: readonly { key: string; path: string; noWaves?: boolean }[] = [
+  { key: 'index', path: '/' },
   // Sin ondas: suben fuera de la pantalla al entrar (la línea de tiempo ocupa toda la pantalla) y bajan al salir.
-  { key: 'calendario', path: '/calendario', label: 'Calendario', noWaves: true },
-  { key: 'entrenamientos', path: '/entrenamientos', label: 'Entrenos' },
-  { key: 'dieta', path: '/dieta', label: 'Dietas' },
-  { key: 'amigos', path: '/amigos', label: 'Amigos' },
-  { key: 'yo', path: '/yo', label: 'Yo' },
+  { key: 'calendario', path: '/calendario', noWaves: true },
+  { key: 'entrenamientos', path: '/entrenamientos' },
+  { key: 'dieta', path: '/dieta' },
+  { key: 'amigos', path: '/amigos' },
+  { key: 'yo', path: '/yo' },
 ] as const;
 
 /** Índice de la pestaña a la que corresponde la ruta, o -1 si no es una pestaña. */

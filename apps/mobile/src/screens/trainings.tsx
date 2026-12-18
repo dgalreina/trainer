@@ -19,8 +19,10 @@ import { useNewTraining } from '@/lib/new-training';
 import { useSettings } from '@/lib/settings';
 import { progressLabel } from '@/lib/training-progress';
 import { useTrainings } from '@/lib/trainings';
+import { useT } from '@/i18n';
 
 export function TrainingsScreen() {
+  const t = useT();
   const router = useRouter();
   const { trainings, templates, templatesError, reloadTemplates, loading, error, refresh, applyTemplate } = useTrainings();
   // Al entrar se vuelve a pedir al servidor: el entrenamiento pudo cambiar desde otro sitio.
@@ -51,7 +53,7 @@ export function TrainingsScreen() {
       setSection('mis');
       router.push({ pathname: '/entrenamiento/[id]', params: { id: training.id } });
     } catch (err) {
-      setTemplateError(err instanceof Error ? err.message : 'No se ha podido usar la plantilla');
+      setTemplateError(err instanceof Error ? err.message : t.screensTrainings.couldnTUseThe);
     } finally {
       using.current = false;
       setUsingId(null);
@@ -64,9 +66,9 @@ export function TrainingsScreen() {
       fixedTop={
         <SectionTabs
           options={[
-            { key: 'mis', label: 'Mis entrenos' },
-            { key: 'plantillas', label: 'Plantillas' },
-            { key: 'historial', label: 'Historial' },
+            { key: 'mis', label: t.screensTrainings.myWorkouts },
+            { key: 'plantillas', label: t.screensTrainings.templates },
+            { key: 'historial', label: t.screensTrainings.history },
           ]}
           value={section}
           onChange={setSection}
@@ -78,14 +80,14 @@ export function TrainingsScreen() {
         templates.length === 0 ? (
           <>
             <TemplatesPlaceholder
-              text={templatesError ? 'No se han podido cargar las plantillas.' : 'No hay plantillas de entreno disponibles ahora mismo.'}
+              text={templatesError ? t.screensTrainings.couldnTLoadThe : t.screensTrainings.noTrainingTemplatesAre}
             />
-            {templatesError ? <Button title="Reintentar" variant="secondary" onPress={reloadTemplates} /> : null}
+            {templatesError ? <Button title={t.screensTrainings.retry} variant="secondary" onPress={reloadTemplates} /> : null}
           </>
         ) : (
           <>
             <ThemedText type="small" themeColor="textSecondary">
-              Entrenamientos de ejemplo para empezar. «Usar» te copia uno a Mis entrenos, desde hoy; luego lo ajustas a tu gusto (los pesos los pones tú).
+              {t.screensTrainings.exampleTrainingPlansTo}
             </ThemedText>
             <ErrorText message={templateError} />
             {templates.map((template) => (
@@ -102,11 +104,11 @@ export function TrainingsScreen() {
       ) : (
         <>
           <Button
-            title="Nuevo entrenamiento"
+            title={t.screensTrainings.newTrainingPlan}
             onPress={() =>
               newTraining().then(
                 () => setCreateError(null),
-                (err) => setCreateError(err instanceof Error ? err.message : 'No se ha podido crear'),
+                (err) => setCreateError(err instanceof Error ? err.message : t.screensTrainings.couldnTCreateIt),
               )
             }
           />
@@ -114,8 +116,7 @@ export function TrainingsScreen() {
 
           {!loading && trainings.length === 0 && !error && (
             <ThemedText themeColor="textSecondary">
-              Todavía no tienes ningún entrenamiento. Crea el primero con el botón de arriba y añádele
-              las rutinas de cada día.
+              {t.screensTrainings.youDonTHave}
             </ThemedText>
           )}
 
@@ -137,7 +138,7 @@ export function TrainingsScreen() {
                   <View style={styles.right}>
                   {/* Dos personitas: lo tienen compartido tus amigos. */}
                   {training.shared ? (
-                    <View accessible accessibilityLabel="Compartido con tus amigos">
+                    <View accessible accessibilityLabel={t.screensTrainings.sharedWithYourFriends}>
                       <TabIcon name="amigos" size={21} color={theme.textSecondary} />
                     </View>
                   ) : null}
@@ -145,7 +146,7 @@ export function TrainingsScreen() {
                   <Pressable
                     accessibilityRole="radio"
                     accessibilityState={{ checked: isActive }}
-                    accessibilityLabel={isActive ? `Quitar ${training.name} como entrenamiento actual` : `Usar ${training.name} como entrenamiento actual`}
+                    accessibilityLabel={isActive ? t.screensTrainings.removeAsCurrentTraining(training.name) : t.screensTrainings.useAsCurrentTraining(training.name)}
                     hitSlop={8}
                     onPress={() => {
                       if (!isActive) {
@@ -154,9 +155,9 @@ export function TrainingsScreen() {
                       }
                       // Se puede dejar sin entrenamiento actual, pero avisando de lo que pasa.
                       void confirmAction(
-                        'Quitar el entrenamiento actual',
-                        `Si quitas «${training.name}», «Hoy» dejará de ofrecerte sus rutinas hasta que marques otro entrenamiento como actual. No se borra nada: sus entrenos y marcas se conservan.`,
-                        'Quitar',
+                        t.screensTrainings.removeTheCurrentTraining,
+                        t.screensTrainings.ifYouRemoveToday(training.name),
+                        t.screensTrainings.remove,
                       ).then((ok) => (ok ? setActiveTraining(null).catch(() => {}) : undefined));
                     }}
                     style={styles.dotHit}>

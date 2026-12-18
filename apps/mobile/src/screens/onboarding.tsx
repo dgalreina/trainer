@@ -23,11 +23,11 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Waves, WAVES_HEIGHT } from '@/components/waves';
 import { Spacing } from '@/constants/theme';
+import { useT } from '@/i18n';
 import { useTheme } from '@/hooks/use-theme';
 import { useCoach } from '@/lib/coach';
 import { isValidISODate } from '@/lib/dates';
 import { useMe } from '@/lib/me';
-import { EXPERIENCE_LABELS, GOAL_LABELS, PLACE_LABELS, SEX_LABELS } from '@/lib/profile-labels';
 import { useSettings } from '@/lib/settings';
 
 const STEPS = ['hola', 'tu', 'cuerpo', 'objetivo', 'experiencia', 'lugar', 'dias', 'notas'] as const;
@@ -52,6 +52,7 @@ const toNumber = (text: string) => (text.trim() === '' ? null : Number.parseFloa
 export function OnboardingScreen() {
   const router = useRouter();
   const theme = useTheme();
+  const t = useT();
   const { profile, loading, saveProfile, latestWeight, addWeight } = useMe();
   const { settings, loaded, finishOnboarding } = useSettings();
   const { usage, messages } = useCoach();
@@ -99,12 +100,12 @@ export function OnboardingScreen() {
 
   /** Lo que no valga de la pantalla actual (los huecos vacíos sí valen: todo es opcional). */
   function problem(): string | null {
-    if (step === 'tu' && birthDate !== '' && !isValidISODate(birthDate)) return 'Elige una fecha de nacimiento válida';
+    if (step === 'tu' && birthDate !== '' && !isValidISODate(birthDate)) return t.onboarding.badBirthDate;
     if (step === 'cuerpo') {
       const h = toNumber(height);
       const w = toNumber(weight);
-      if (h !== null && !(h >= 100 && h <= 250)) return 'La altura va de 100 a 250 cm';
-      if (w !== null && !(w >= 20 && w <= 400)) return 'El peso va de 20 a 400 kg';
+      if (h !== null && !(h >= 100 && h <= 250)) return t.onboarding.badHeight;
+      if (w !== null && !(w >= 20 && w <= 400)) return t.onboarding.badWeight;
     }
     return null;
   }
@@ -140,7 +141,7 @@ export function OnboardingScreen() {
       await finishOnboarding();
       router.replace(firstTime ? '/plan?inicio=1' : '/');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se han podido guardar tus respuestas');
+      setError(err instanceof Error ? err.message : t.onboarding.saveFailed);
       setSaving(false);
     }
   }
@@ -175,81 +176,81 @@ export function OnboardingScreen() {
       <View style={styles.hello}>
         <View style={styles.greeting}>
           <ThemedText type="subtitle" style={styles.centered}>
-            ¡Hola!
+            {t.onboarding.hello}
           </ThemedText>
           <ThemedText type="smallBold" style={[styles.centered, styles.welcome]}>
-            Te damos la bienvenida a Horyzon
+            {t.onboarding.welcome}
           </ThemedText>
         </View>
         <ThemedText style={styles.centered}>
-          Antes de empezar, cuéntanos un poco sobre ti para ajustar a tu medida tus entrenos, tus calorías y tu progreso.
+          {t.onboarding.intro}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          Es un minuto. Puedes dejar en blanco lo que quieras.
+          {t.onboarding.aMinute}
         </ThemedText>
       </View>
     ) : key === 'tu' ? (
-      <Question title="¿Cómo te llamas?">
-        <Field value={name} onChangeText={setName} placeholder="Tu nombre" accessibilityLabel="¿Cómo te llamas?" />
-        <DateField label="Fecha de nacimiento" value={birthDate} onChange={setBirthDate} />
+      <Question title={t.onboarding.nameQuestion}>
+        <Field value={name} onChangeText={setName} placeholder={t.onboarding.namePlaceholder} accessibilityLabel={t.onboarding.nameQuestion} />
+        <DateField label={t.onboarding.birthDate} value={birthDate} onChange={setBirthDate} />
         <ThemedText type="smallBold" themeColor="textSecondary">
-          Sexo (para calcular las calorías)
+          {t.onboarding.sex}
         </ThemedText>
         <View style={styles.chips}>
           {SEXES.map((value) => (
-            <Chip key={value} label={SEX_LABELS[value]} active={sex === value} onPress={() => setSex(sex === value ? null : value)} />
+            <Chip key={value} label={t.profile.sex[value]} active={sex === value} onPress={() => setSex(sex === value ? null : value)} />
           ))}
         </View>
       </Question>
     ) : key === 'cuerpo' ? (
-      <Question title="Tu cuerpo, hoy" hint="Con esto se calcula lo que gastas cada día.">
+      <Question title={t.onboarding.bodyTitle} hint={t.onboarding.bodyHint}>
         <View style={styles.numberRow}>
-          <ThemedText type="smallBold">Altura (cm)</ThemedText>
-          <NumberInput field accessibilityLabel="Altura en centímetros" placeholder="cm" value={height} onChangeText={setHeight} />
+          <ThemedText type="smallBold">{t.onboarding.height}</ThemedText>
+          <NumberInput field accessibilityLabel={t.onboarding.heightLabel} placeholder="cm" value={height} onChangeText={setHeight} />
         </View>
         <View style={styles.numberRow}>
-          <ThemedText type="smallBold">Peso (kg)</ThemedText>
-          <NumberInput field accessibilityLabel="Peso en kilos" placeholder="kg" value={weight} onChangeText={setWeight} />
+          <ThemedText type="smallBold">{t.onboarding.weight}</ThemedText>
+          <NumberInput field accessibilityLabel={t.onboarding.weightLabel} placeholder="kg" value={weight} onChangeText={setWeight} />
         </View>
       </Question>
     ) : key === 'objetivo' ? (
-      <Question title="¿Qué quieres conseguir?">
+      <Question title={t.onboarding.goalQuestion}>
         {GOALS.map((value) => (
           <ChoiceCard
             key={value}
             icon={GOAL_ICONS[value]}
-            title={GOAL_LABELS[value]}
+            title={t.profile.goal[value]}
             active={goal === value}
             onPress={() => setGoal(goal === value ? null : value)}
           />
         ))}
       </Question>
     ) : key === 'experiencia' ? (
-      <Question title="¿Cuánto has entrenado?">
+      <Question title={t.onboarding.experienceQuestion}>
         {EXPERIENCE_LEVELS.map((value) => (
           <ChoiceCard
             key={value}
             icon={EXPERIENCE_ICONS[value]}
-            {...EXPERIENCE_LABELS[value]}
+            {...t.profile.experience[value]}
             active={experience === value}
             onPress={() => setExperience(experience === value ? null : value)}
           />
         ))}
       </Question>
     ) : key === 'lugar' ? (
-      <Question title="¿Dónde vas a entrenar?">
+      <Question title={t.onboarding.placeQuestion}>
         {TRAINING_PLACES.map((value) => (
           <ChoiceCard
             key={value}
             icon={PLACE_ICONS[value]}
-            {...PLACE_LABELS[value]}
+            {...t.profile.place[value]}
             active={place === value}
             onPress={() => setPlace(place === value ? null : value)}
           />
         ))}
       </Question>
     ) : key === 'dias' ? (
-      <Question title="¿Cuántos días a la semana?" hint="Los que puedas cumplir de verdad.">
+      <Question title={t.onboarding.daysQuestion} hint={t.onboarding.daysHint}>
         <View style={styles.days}>
           {DAYS.map((value) => {
             const active = days === value;
@@ -257,7 +258,7 @@ export function OnboardingScreen() {
               <Pressable
                 key={value}
                 accessibilityRole="radio"
-                accessibilityLabel={value === 1 ? '1 día' : `${value} días`}
+                accessibilityLabel={t.onboarding.days(value)}
                 accessibilityState={{ selected: active }}
                 onPress={() => setDays(active ? null : value)}
                 style={[
@@ -276,19 +277,19 @@ export function OnboardingScreen() {
         </View>
       </Question>
     ) : (
-      <Question title="¿Algo que deba saber?" hint="Lesiones, molestias o preferencias.">
+      <Question title={t.onboarding.notesQuestion} hint={t.onboarding.notesHint}>
         <Field
-          accessibilityLabel="Lesiones, molestias o preferencias"
+          accessibilityLabel={t.onboarding.notesHint}
           value={notes}
           onChangeText={setNotes}
-          placeholder="Por ejemplo: me molesta el hombro derecho"
+          placeholder={t.onboarding.notesPlaceholder}
           multiline
           numberOfLines={4}
           style={styles.notes}
         />
         {willMeetCoach ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-            Ahora conocerás a tu entrenador: te preguntará lo que falte y te preparará un entrenamiento si quieres.
+            {t.onboarding.meetCoachNote}
           </ThemedText>
         ) : null}
       </Question>
@@ -302,9 +303,9 @@ export function OnboardingScreen() {
           <View style={styles.side}>{index > 0 ? <BackButton onPress={() => goTo(index - 1)} /> : null}</View>
           <View style={[styles.side, styles.sideRight]}>
             {!last && !saving ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Saltar la bienvenida" onPress={() => void finish()} hitSlop={10}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t.onboarding.skipLabel} onPress={() => void finish()} hitSlop={10}>
                 <ThemedText type="small" themeColor="textSecondary">
-                  Saltar
+                  {t.onboarding.skip}
                 </ThemedText>
               </Pressable>
             ) : null}
@@ -337,7 +338,7 @@ export function OnboardingScreen() {
           {/* En la primera pantalla ocupa su sitio sin verse: el botón no salta al empezar. */}
           <View
             accessibilityRole="progressbar"
-            accessibilityLabel={`Pregunta ${index} de ${STEPS.length - 1}`}
+            accessibilityLabel={t.onboarding.progress(index, STEPS.length - 1)}
             aria-hidden={index === 0}
             style={[styles.track, { backgroundColor: theme.backgroundSelected, opacity: index === 0 ? 0 : 1 }]}>
             <View
@@ -350,7 +351,7 @@ export function OnboardingScreen() {
           </View>
           <ErrorText message={error} />
           <Button
-            title={step === 'hola' ? 'Empezar' : last ? (willMeetCoach ? 'Conocer a mi entrenador' : 'Terminar') : 'Siguiente'}
+            title={step === 'hola' ? t.onboarding.start : last ? (willMeetCoach ? t.onboarding.meetCoach : t.onboarding.finish) : t.onboarding.next}
             onPress={next}
             loading={saving}
           />

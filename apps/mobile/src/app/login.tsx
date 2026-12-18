@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Waves } from '@/components/waves';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useT } from '@/i18n';
 import { CognitoError } from '@/lib/cognito';
 import { useAuth } from '@/lib/auth';
 
@@ -14,6 +15,7 @@ type Mode = 'signIn' | 'signUp' | 'confirm';
 
 export default function LoginScreen() {
   const auth = useAuth();
+  const t = useT();
   const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,7 +36,7 @@ export default function LoginScreen() {
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Algo ha fallado');
+      setError(err instanceof Error ? err.message : t.auth.somethingFailed);
     } finally {
       setBusy(false);
     }
@@ -42,7 +44,7 @@ export default function LoginScreen() {
 
   const submit = () =>
     run(async () => {
-      if (!email.includes('@')) throw new Error('Escribe un email válido');
+      if (!email.includes('@')) throw new Error(t.auth.invalidEmail);
 
       if (mode === 'signIn') {
         try {
@@ -52,7 +54,7 @@ export default function LoginScreen() {
           if (err instanceof CognitoError && err.code === 'UserNotConfirmedException') {
             await auth.resendCode(email);
             go('confirm');
-            setInfo('Te hemos enviado un código al email.');
+            setInfo(t.auth.codeSent);
             return;
           }
           throw err;
@@ -60,7 +62,7 @@ export default function LoginScreen() {
       } else if (mode === 'signUp') {
         await auth.signUp(email, password);
         go('confirm');
-        setInfo('Te hemos enviado un código al email.');
+        setInfo(t.auth.codeSent);
       } else {
         await auth.confirmSignUp(email, code);
         await auth.signIn(email, password);
@@ -70,10 +72,10 @@ export default function LoginScreen() {
   const resend = () =>
     run(async () => {
       await auth.resendCode(email);
-      setInfo('Código reenviado.');
+      setInfo(t.auth.codeResent);
     });
 
-  const title = mode === 'signIn' ? 'Entrar' : mode === 'signUp' ? 'Crear cuenta' : 'Confirma tu email';
+  const title = mode === 'signIn' ? t.auth.signIn : mode === 'signUp' ? t.auth.signUp : t.auth.confirmEmail;
 
   return (
     <ThemedView style={styles.container}>
@@ -91,7 +93,7 @@ export default function LoginScreen() {
             {mode !== 'signIn' && <ThemedText themeColor="textSecondary">{title}</ThemedText>}
 
             <Field
-              label="Email"
+              label={t.auth.email}
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
@@ -101,7 +103,7 @@ export default function LoginScreen() {
             />
             {mode !== 'confirm' && (
               <Field
-                label="Contraseña"
+                label={t.auth.password}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry
@@ -112,12 +114,12 @@ export default function LoginScreen() {
             )}
             {mode === 'signUp' && (
               <ThemedText type="small" themeColor="textSecondary">
-                Mínimo 10 caracteres, con mayúsculas, minúsculas y números.
+                {t.auth.passwordRules}
               </ThemedText>
             )}
             {mode === 'confirm' && (
               <Field
-                label="Código del email"
+                label={t.auth.emailCode}
                 value={code}
                 onChangeText={setCode}
                 keyboardType="number-pad"
@@ -130,21 +132,21 @@ export default function LoginScreen() {
             {info && <ThemedText type="small">{info}</ThemedText>}
 
             <Button
-              title={mode === 'signIn' ? 'Entrar' : mode === 'signUp' ? 'Crear cuenta' : 'Confirmar'}
+              title={mode === 'signIn' ? t.auth.signIn : mode === 'signUp' ? t.auth.signUp : t.auth.confirm}
               onPress={submit}
               loading={busy}
             />
 
             {mode === 'signIn' && (
-              <LinkButton centered title="No tengo cuenta, crear una" onPress={() => go('signUp')} />
+              <LinkButton centered title={t.auth.noAccount} onPress={() => go('signUp')} />
             )}
             {mode === 'signUp' && (
-              <LinkButton centered title="Ya tengo cuenta, entrar" onPress={() => go('signIn')} />
+              <LinkButton centered title={t.auth.haveAccount} onPress={() => go('signIn')} />
             )}
             {mode === 'confirm' && (
               <>
-                <LinkButton centered title="Reenviar código" onPress={resend} />
-                <LinkButton centered title="Volver" onPress={() => go('signIn')} />
+                <LinkButton centered title={t.auth.resendCode} onPress={resend} />
+                <LinkButton centered title={t.auth.back} onPress={() => go('signIn')} />
               </>
             )}
           </ScrollView>

@@ -6,6 +6,7 @@ import { Sheet } from '@/components/sheet';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import type { PickedPhoto } from '@/lib/photo';
+import { useT } from '@/i18n';
 
 /** Lado del círculo en pantalla (px). */
 const VIEW = 280;
@@ -39,6 +40,7 @@ export function PhotoCropper({
   onAnother: () => void;
   onConfirm: (crop: { x: number; y: number; side: number }) => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const min = VIEW / Math.min(photo.width, photo.height);
   const place = (scale: number, x: number, y: number): Frame => {
@@ -129,10 +131,10 @@ export function PhotoCropper({
   return (
     <Sheet visible onClose={busy ? () => undefined : onCancel}>
       <ThemedText type="smallBold" style={styles.center}>
-        Encuadra tu foto
+        {t.photoCropper.frameYourPhoto}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        Mueve la foto con un dedo y amplíala o redúcela con dos. Lo que quede dentro del círculo es lo que verán tus amigos.
+        {t.photoCropper.moveThePhotoWith}
       </ThemedText>
       <View
         ref={box}
@@ -151,9 +153,9 @@ export function PhotoCropper({
           pointerEvents="none"
         />
       </View>
-      <Button title="Usar esta foto" loading={busy} onPress={confirm} />
-      <Button title="Elegir otra foto" variant="secondary" disabled={busy} onPress={onAnother} />
-      <Button title="Cancelar" variant="secondary" disabled={busy} onPress={onCancel} />
+      <Button title={t.photoCropper.useThisPhoto} loading={busy} onPress={confirm} />
+      <Button title={t.photoCropper.chooseAnotherPhoto} variant="secondary" disabled={busy} onPress={onAnother} />
+      <Button title={t.photoCropper.cancel} variant="secondary" disabled={busy} onPress={onCancel} />
     </Sheet>
   );
 }

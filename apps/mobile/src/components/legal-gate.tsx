@@ -13,12 +13,12 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { LEGAL_DOCS, type LegalDocId } from '@/lib/legal-texts';
+import { tr, useT } from '@/i18n';
 
-const CHECKS = [
-  'Acepto las normas de uso y la política de privacidad.',
-  'Doy permiso para usar mis datos de salud (peso, comidas y entrenos).',
-  `Tengo ${LEGAL_MIN_AGE} años o más.`,
-];
+const checkLabels = () => {
+  const t = tr().legalGate;
+  return [t.iAcceptTheTerms, t.iGivePermissionTo, t.iAmOrOlder(LEGAL_MIN_AGE)];
+};
 
 function Check({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
   const theme = useTheme();
@@ -39,8 +39,9 @@ function Check({ label, checked, onPress }: { label: string; checked: boolean; o
  * textos). Los textos se leen aquí mismo: la app de detrás aún no está montada.
  */
 export function LegalGate({ updated, onAccept, onDelete }: { updated: boolean; onAccept: () => Promise<void>; onDelete: () => Promise<void> }) {
+  const t = useT();
   const { signOut } = useAuth();
-  const [checks, setChecks] = useState(CHECKS.map(() => false));
+  const [checks, setChecks] = useState(checkLabels().map(() => false));
   const [reading, setReading] = useState<LegalDocId | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -52,7 +53,7 @@ export function LegalGate({ updated, onAccept, onDelete }: { updated: boolean; o
     try {
       await onAccept();
     } catch {
-      setError('No se ha podido guardar. Prueba otra vez.');
+      setError(t.legalGate.couldnTSaveTry);
       setBusy(false);
     }
   }
@@ -63,38 +64,38 @@ export function LegalGate({ updated, onAccept, onDelete }: { updated: boolean; o
       <SafeAreaView style={styles.fill}>
         {reading ? (
           <ScrollView key={reading} contentContainerStyle={styles.body}>
-            <LinkButton title="‹ Volver" onPress={() => setReading(null)} />
+            <LinkButton title={t.legalGate.back} onPress={() => setReading(null)} />
             <ThemedText type="subtitle">{LEGAL_DOCS[reading].title}</ThemedText>
             <LegalDocument id={reading} />
           </ScrollView>
         ) : (
           <ScrollView contentContainerStyle={[styles.body, styles.gate]}>
-            <ThemedText type="subtitle">{updated ? 'Han cambiado las condiciones' : 'Antes de empezar'}</ThemedText>
+            <ThemedText type="subtitle">{updated ? t.legalGate.theTermsHaveChanged : t.legalGate.beforeYouStart}</ThemedText>
             <View>
-              <LinkButton title="Leer las normas de uso" onPress={() => setReading('normas')} />
-              <LinkButton title="Leer la política de privacidad" onPress={() => setReading('privacidad')} />
+              <LinkButton title={t.legalGate.readTheTermsOf} onPress={() => setReading('normas')} />
+              <LinkButton title={t.legalGate.readThePrivacyPolicy} onPress={() => setReading('privacidad')} />
             </View>
-            {CHECKS.map((label, i) => (
+            {checkLabels().map((label, i) => (
               <Check key={label} label={label} checked={checks[i]} onPress={() => setChecks((c) => c.map((v, j) => (j === i ? !v : v)))} />
             ))}
-            <Button title="Aceptar y continuar" disabled={!checks.every(Boolean)} loading={busy} onPress={() => void accept()} />
+            <Button title={t.legalGate.acceptAndContinue} disabled={!checks.every(Boolean)} loading={busy} onPress={() => void accept()} />
             {error ? (
               <ThemedText type="small" themeColor="danger">
                 {error}
               </ThemedText>
             ) : null}
-            <LinkButton centered title="Cerrar sesión" onPress={() => void signOut()} />
+            <LinkButton centered title={t.legalGate.signOut} onPress={() => void signOut()} />
             {deleting ? (
               <HoldButton
                 tone="danger"
-                title="Borrar mi cuenta"
-                hint="Mantén pulsado 5 s para borrar"
-                warning="Tu cuenta se borrará en 30 días; hasta entonces puedes recuperarla"
+                title={t.legalGate.deleteMyAccount}
+                hint={t.legalGate.holdFor5S}
+                warning={tr().settings.deleteAccountWarning}
                 duration={HOLD_CRITICAL_MS}
-                onConfirm={() => void onDelete().catch(() => setError('No se ha podido pedir el borrado.'))}
+                onConfirm={() => void onDelete().catch(() => setError(t.legalGate.couldnTRequestThe))}
               />
             ) : (
-              <LinkButton centered title="No acepto: borrar mi cuenta" onPress={() => setDeleting(true)} />
+              <LinkButton centered title={t.legalGate.iDonTAccept} onPress={() => setDeleting(true)} />
             )}
           </ScrollView>
         )}

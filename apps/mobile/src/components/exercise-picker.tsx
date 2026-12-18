@@ -27,6 +27,7 @@ import { useExercises } from '@/lib/exercises';
 import { exerciseFrames } from '@/lib/exercise-images';
 import { exerciseVideo } from '@/lib/exercise-videos';
 import { searchExercises } from '@/lib/exercise-search';
+import { tr, useT } from '@/i18n';
 
 /** Cuántas ilustraciones se mueven a la vez: las primeras que se ven enteras en pantalla. */
 const ANIMATED_TILES = 4;
@@ -44,6 +45,7 @@ export function ExercisePicker({
   onSelect: (exercise: Exercise) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const { exercises, create } = useExercises();
   const [creating, setCreating] = useState(false);
 
@@ -62,8 +64,8 @@ export function ExercisePicker({
       <ThemedView style={styles.root}>
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <ThemedText type="subtitle">Elegir ejercicio</ThemedText>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} hitSlop={10}>
+            <ThemedText type="subtitle">{t.exercisePicker.chooseExercise}</ThemedText>
+            <Pressable accessibilityRole="button" accessibilityLabel={t.exercisePicker.close} onPress={onClose} hitSlop={10}>
               <ThemedText type="subtitle" themeColor="textSecondary">
                 ✕
               </ThemedText>
@@ -72,12 +74,12 @@ export function ExercisePicker({
           <ExerciseBrowser
             active={visible}
             onPick={onSelect}
-            placeholder="Buscar o crear un ejercicio…"
+            placeholder={t.exercisePicker.searchForOrCreate}
             extra={(query) => {
               const key = exerciseNameKey(query);
               const canCreate = key.length > 0 && !exercises.some((e) => exerciseNameKey(e.name) === key);
               return canCreate ? (
-                <Button title={`Crear «${query.trim()}» en Otros`} onPress={() => createAndSelect(query.trim())} loading={creating} />
+                <Button title={t.exercisePicker.createInOther(query.trim())} onPress={() => createAndSelect(query.trim())} loading={creating} />
               ) : null;
             }}
           />
@@ -95,7 +97,7 @@ export function ExerciseBrowser({
   active = true,
   onPick,
   onRemove,
-  placeholder = 'Press banca, sentadilla…',
+  placeholder = tr().exercisePicker.pressBenchSquat,
   extra,
 }: {
   active?: boolean;
@@ -105,6 +107,7 @@ export function ExerciseBrowser({
   /** Contenido entre los botones de grupo y la lista (por ejemplo, «Crear…»). */
   extra?: (query: string) => ReactNode;
 }) {
+  const t = useT();
   const { exercises } = useExercises();
   const [query, setQuery] = useState('');
   const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -199,7 +202,7 @@ export function ExerciseBrowser({
   return (
     <>
       <Field
-        accessibilityLabel="Buscar ejercicio"
+        accessibilityLabel={t.exercisePicker.searchExercise}
         value={query}
         onChangeText={setQuery}
         placeholder={placeholder}
@@ -216,7 +219,7 @@ export function ExerciseBrowser({
           <Pressable
             key={group.category}
             accessibilityRole="button"
-            accessibilityLabel={`Ir a ${CATEGORY_LABELS[group.category]}`}
+            accessibilityLabel={t.exercisePicker.goTo(CATEGORY_LABELS[group.category])}
             onPress={() => goTo(group.category)}
             style={({ pressed }) => [
               styles.chip,
@@ -236,7 +239,7 @@ export function ExerciseBrowser({
         onScroll={onScroll}
         onLayout={onScrollLayout}>
         {groups.length === 0 && (
-          <ThemedText themeColor="textSecondary">No hay ejercicios con ese nombre.</ThemedText>
+          <ThemedText themeColor="textSecondary">{t.exercisePicker.noExercisesWithThat}</ThemedText>
         )}
         {groups.map((group) => (
           <Group key={group.category} category={group.category} items={group.items} animated={animated} track={track} onPick={pick} onRemove={onRemove} />
@@ -267,6 +270,7 @@ function Group({
   onPick: (exercise: Exercise) => void;
   onRemove?: (exercise: Exercise) => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const awake = useAppAwake();
   const reduced = useReducedMotion();
@@ -296,7 +300,7 @@ function Group({
                 {exerciseVideo(exercise.name) ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Ver en grande: ${exercise.name}`}
+                    accessibilityLabel={t.exercisePicker.viewLarger(exercise.name)}
                     onPress={() => setWatching(exercise)}
                     hitSlop={12}
                     style={styles.play}>
@@ -311,7 +315,7 @@ function Group({
             {onRemove && exercise.ownerId && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Borrar ${exercise.name}`}
+                accessibilityLabel={t.exercisePicker.delete(exercise.name)}
                 onPress={() => onRemove(exercise)}
                 hitSlop={8}
                 style={styles.remove}>

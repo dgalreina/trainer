@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getLocale } from '@/lib/language';
+import { useT } from '@/i18n';
 
 /** Una comida del día para poner su número: cuándo empieza y cuántas kcal tiene. */
 export interface ReadoutMeal {
@@ -149,6 +150,7 @@ export function ScrubReadout({
   /** La hora «HH:MM» de ese punto. */
   hourLabel: (slotStart: Date) => string;
 }) {
+  const t = useT();
   const theme = useTheme();
   const map = chartMapper(energy, scale, width);
   const slot = Math.min(Math.max(Math.floor((y / height) * ENERGY_SLOTS), 0), ENERGY_SLOTS - 1);
@@ -163,7 +165,7 @@ export function ScrubReadout({
 
   const rows: { color: string; text: string }[] = [
     { color: theme.sky, text: burnPerHour === null ? '—' : `−${Math.round(burnPerHour).toLocaleString(getLocale())} kcal/h` },
-    ...(activityPerHour > 0 ? [{ color: theme.teal, text: `−${Math.round(activityPerHour).toLocaleString(getLocale())} kcal/h` }] : []),
+    ...(activityPerHour > 0 ? [{ color: theme.teal, text: t.energyReadout.kcalH(Math.round(activityPerHour).toLocaleString(getLocale())) }] : []),
     { color: theme.primary, text: `${meal ? signed(meal.kcal) : '0'} kcal` },
     { color: theme.amber, text: `${signed(level)} kcal` },
   ];

@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { addDays, formatDay, isoOf, parseISO } from '@/lib/dates';
 import { useExercises } from '@/lib/exercises';
 import { getLocale } from '@/lib/language';
+import { useT } from '@/i18n';
 
 /**
  * Los ejercicios que mejor representan cada postura, en dos grupos: de cada grupo sale el que más veces se haya
@@ -67,6 +68,7 @@ export function StudyCompare({
   onChangeDay: (photoId: string, day: string) => Promise<boolean>;
   onClose: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   const width = Math.min(windowWidth, MaxContentWidth);
@@ -186,7 +188,7 @@ export function StudyCompare({
                         {/* La fecha arriba a la izquierda y el peso abajo a la derecha: ahí nunca hay nada que tapar. */}
                         <DateTap
                           value={photo.day}
-                          label="Cambiar la fecha de la foto"
+                          label={t.studyCompare.changeThePhotoS}
                           onPick={(day) => void onChangeDay(photo.id, day)}
                           style={[styles.pill, styles.date, { backgroundColor: theme.background }]}>
                           <ThemedText type="smallBold">{formatDay(photo.day)}</ThemedText>
@@ -194,8 +196,7 @@ export function StudyCompare({
                         {weight ? (
                           <View pointerEvents="none" style={[styles.pill, styles.weight, { backgroundColor: theme.background }]}>
                             <ThemedText type="smallBold">
-                              {weight.approx ? '≈ ' : ''}
-                              {num(weight.kg)} kg
+                              {t.studyCompare.kg(weight.approx ? '≈ ' : '', num(weight.kg))}
                             </ThemedText>
                           </View>
                         ) : null}

@@ -4,6 +4,7 @@ import { Platform, StyleSheet, TextInput } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 /**
  * Campo de fecha "AAAA-MM-DD". En la web usa el selector de fecha del propio navegador
@@ -18,6 +19,7 @@ export function DateField({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const box = { backgroundColor: theme.backgroundElement, color: theme.text };
 
@@ -44,7 +46,7 @@ export function DateField({
           accessibilityLabel={label}
           value={value}
           onChangeText={onChange}
-          placeholder="AAAA-MM-DD"
+          placeholder={t.dateField.yyyyMmDd}
           placeholderTextColor={theme.textSecondary}
           keyboardType="numbers-and-punctuation"
           style={[styles.input, box]}

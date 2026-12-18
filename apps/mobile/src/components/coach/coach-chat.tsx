@@ -35,6 +35,7 @@ import { COACH_IMAGE_MAX_BYTES, COACH_PDF_MAX_BYTES } from '@trainer/shared';
 import { chatPhoto, fileToBase64, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
 import { speak, speechSupported, stopSpeech, useSpeech } from '@/lib/speech';
 import { useDictation } from '@/lib/use-dictation';
+import { tr, useT } from '@/i18n';
 
 /**
  * Con qué suavidad se desliza hasta el final (ms): en cada fotograma se recorre una parte de lo que falta, así un renglón
@@ -109,6 +110,7 @@ function StopIcon({ color }: { color: string }) {
 
 /** El «play» bajo cada respuesta: la lee en voz alta; mientras suena, la para. */
 function SpeakButton({ id, text, onSpeak }: { id: string; text: string; onSpeak?: () => void }) {
+  const t = useT();
   const theme = useTheme();
   const speech = useSpeech();
   const active = speech.id === id;
@@ -116,7 +118,7 @@ function SpeakButton({ id, text, onSpeak }: { id: string; text: string; onSpeak?
     <View style={styles.speakRow}>
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={active ? 'Dejar de leer' : 'Escuchar la respuesta'}
+      accessibilityLabel={active ? t.coachChat.stopReading : t.coachChat.listenToTheReply}
       onPress={() => {
         if (active) return stopSpeech();
         onSpeak?.();
@@ -224,6 +226,7 @@ function Bubble({
  * centra. Todo lo de la IA es azulado y verdoso, no salmón. Escape o la ✕ lo cierran; con el teclado, sube con él.
  */
 export function CoachChat() {
+  const t = useT();
   const { open, setOpen, expanded, setExpanded, messages, greeting, nudge, busy, excited, thinking, send, stop } = useCoach();
   // Alto del bocadillo: si es más alto que el icono, la colita se queda abajo, a su altura.
   const [bubbleHeight, setBubbleHeight] = useState(0);
@@ -410,7 +413,7 @@ export function CoachChat() {
 
   // «Pedir cambios» de una propuesta: el cuadro de texto queda listo para decir qué cambiar.
   function requestChanges() {
-    setDraft((prev) => prev || 'Cámbiame ');
+    setDraft((prev) => prev || t.coachChat.change);
     inputRef.current?.focus();
   }
 
@@ -432,7 +435,7 @@ export function CoachChat() {
       if (!file) return;
       if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
         if (file.size > COACH_PDF_MAX_BYTES) {
-          setPhotoError('El PDF pesa más de 5 MB.');
+          setPhotoError(t.coachChat.thePdfIsLarger);
           return;
         }
         setPhoto(null);
@@ -443,7 +446,7 @@ export function CoachChat() {
         setPhoto(await chatPhoto(file, { maxSide: 2000, maxBytes: COACH_IMAGE_MAX_BYTES }));
       }
     } catch {
-      setPhotoError('No se ha podido preparar la foto.');
+      setPhotoError(t.coachChat.couldnTPrepareThe);
     }
   }
 
@@ -455,7 +458,7 @@ export function CoachChat() {
     <>
       {/* En nativo, un fondo táctil sin color: tocar fuera cierra el bocadillo. (En la web se detecta sin tapar la pantalla.) */}
       {Platform.OS !== 'web' && !expanded ? (
-        <Pressable accessibilityLabel="Cerrar el chat" style={styles.backdrop} onPress={() => setOpen(false)} />
+        <Pressable accessibilityLabel={t.coachChat.closeTheChat} style={styles.backdrop} onPress={() => setOpen(false)} />
       ) : null}
 
       {!expanded ? (
@@ -472,7 +475,7 @@ export function CoachChat() {
           ]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={nudge ? `${nudge.text}. Abrir el chat` : 'Abrir el chat'}
+            accessibilityLabel={nudge ? t.coachChat.openTheChat(nudge.text) : t.coachChat.openTheChat2}
             onPress={() => setExpanded(true)}
             onLayout={(e) => setBubbleHeight(e.nativeEvent.layout.height)}
             style={[
@@ -516,7 +519,7 @@ export function CoachChat() {
               {/* Solo la ✕, sobre un círculo para que se vea aunque pase texto por debajo. */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Cerrar el chat"
+                accessibilityLabel={t.coachChat.closeTheChat}
                 onPress={() => setOpen(false)}
                 hitSlop={8}
                 style={[styles.close, { backgroundColor: theme.skySoft }]}>
@@ -605,7 +608,7 @@ export function CoachChat() {
                   <ThemedText type="smallBold" numberOfLines={1} style={styles.pdfName}>
                     📄 {pdf.name}
                   </ThemedText>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Quitar el PDF" onPress={() => setPdf(null)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t.coachChat.removeThePdf} onPress={() => setPdf(null)}>
                     <ThemedText type="smallBold">✕</ThemedText>
                   </Pressable>
                 </View>
@@ -613,7 +616,7 @@ export function CoachChat() {
               {photo ? (
                 <View style={styles.attached}>
                   <Image source={{ uri: photo.url }} resizeMode="cover" style={styles.attachedImage} />
-                  <Pressable accessibilityRole="button" accessibilityLabel="Quitar la foto" onPress={() => setPhoto(null)} style={[styles.attachedRemove, { backgroundColor: theme.background }]}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t.coachChat.removeThePhoto} onPress={() => setPhoto(null)} style={[styles.attachedRemove, { backgroundColor: theme.background }]}>
                     <ThemedText type="smallBold">✕</ThemedText>
                   </Pressable>
                 </View>
@@ -623,7 +626,7 @@ export function CoachChat() {
                 <Pressable
                   accessibilityRole="button"
                   ref={keepKeyboard}
-                  accessibilityLabel="Adjuntar una foto o un PDF"
+                  accessibilityLabel={t.coachChat.attachAPhotoOr}
                   onPress={() => void attachPhoto()}
                   style={[styles.send, { backgroundColor: theme.background }]}>
                   <CameraIcon color={theme.aiText} />
@@ -631,10 +634,10 @@ export function CoachChat() {
               ) : null}
               <TextInput
                 ref={inputRef}
-                accessibilityLabel="Escribe a tu entrenador"
+                accessibilityLabel={t.coachChat.writeToYourCoach}
                 value={draft}
                 onChangeText={setDraft}
-                placeholder="Escribe tu pregunta…"
+                placeholder={t.coachChat.typeYourQuestion}
                 placeholderTextColor={theme.textSecondary}
                 autoComplete="off"
                 multiline
@@ -649,7 +652,7 @@ export function CoachChat() {
                 <Pressable
                   accessibilityRole="button"
                   ref={keepKeyboard}
-                  accessibilityLabel="Mantén pulsado para dictar"
+                  accessibilityLabel={t.coachChat.holdToDictate}
                   // Dos formas de usarlo: un toque empieza y otro toque para; o mantener pulsado graba mientras dure
                   // y al soltar se para. El texto queda en el cuadro para revisarlo y enviarlo.
                   onPressIn={() => {
@@ -679,7 +682,7 @@ export function CoachChat() {
               <Pressable
                 accessibilityRole="button"
                 ref={keepKeyboard}
-                accessibilityLabel={busy ? 'Parar' : 'Enviar'}
+                accessibilityLabel={busy ? tr().coachChat.stop : tr().coachChat.send}
                 disabled={!busy && !draft.trim() && !photo && !pdf}
                 onPress={busy ? stop : submit}
                 style={[styles.send, { backgroundColor: theme.teal, opacity: !busy && !draft.trim() && !photo && !pdf ? 0.4 : 1 }]}>

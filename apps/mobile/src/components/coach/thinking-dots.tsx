@@ -4,6 +4,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { useAppAwake } from '@/hooks/use-app-awake';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 const SIZE = 6;
 /** Lo que sube cada punto (px). */
@@ -16,6 +17,7 @@ const HOP = 0.45;
 
 /** Tres puntitos que suben y bajan, uno detrás de otro: se está pensando. Pueden ir dentro de un texto. */
 export function ThinkingDots() {
+  const t = useT();
   const theme = useTheme();
   const reduced = useReducedMotion();
   const awake = useAppAwake();
@@ -40,7 +42,7 @@ export function ThinkingDots() {
   }, [reduced, awake, time]);
 
   return (
-    <View accessibilityLabel="Pensando" style={styles.row}>
+    <View accessibilityLabel={t.thinkingDots.thinking} style={styles.row}>
       {[0, 1, 2].map((i) => {
         const from = i * DELAY;
         // Sube frenando y baja acelerando, como un bote.

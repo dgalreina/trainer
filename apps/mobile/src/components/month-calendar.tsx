@@ -11,14 +11,16 @@ import { useAllSessions } from '@/lib/all-sessions';
 import { api } from '@/lib/api';
 import { addDays, formatLongDay, formatMonthYear, isoOf, mondayOf, parseISO, startOfDay, weekdayInitials } from '@/lib/dates';
 import { useMe } from '@/lib/me';
+import { useT } from '@/i18n';
 
 /** El icono discreto que abre el mes: una hoja de calendario. */
 export function MonthButton({ onPress }: { onPress: () => void }) {
+  const t = useT();
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Ver el mes"
+      accessibilityLabel={t.monthCalendar.viewTheMonth}
       hitSlop={8}
       onPress={onPress}
       style={[styles.button, { backgroundColor: theme.backgroundElement, borderColor: theme.backgroundSelected }]}>
@@ -59,6 +61,7 @@ export function MonthCalendar({
   onSelect: (day: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const [month, setMonth] = useState(() => monthStart(day));
   const { sessions, error: sessionsError } = useAllSessions();
@@ -120,11 +123,11 @@ export function MonthCalendar({
 
   return (
     <Sheet visible onClose={onClose}>
-      <SheetTitle title="Calendario" onClose={onClose} />
+      <SheetTitle title={t.monthCalendar.calendar} onClose={onClose} />
       <View style={styles.monthRow}>
-        {arrow('Mes anterior', 'M15 5l-7 7 7 7', -1, canGoBack)}
+        {arrow(t.monthCalendar.previousMonth, 'M15 5l-7 7 7 7', -1, canGoBack)}
         <ThemedText type="smallBold">{title.charAt(0).toUpperCase() + title.slice(1)}</ThemedText>
-        {arrow('Mes siguiente', 'M9 5l7 7-7 7', 1, canGoOn)}
+        {arrow(t.monthCalendar.nextMonth, 'M9 5l7 7-7 7', 1, canGoOn)}
       </View>
 
       <View>
@@ -171,16 +174,16 @@ export function MonthCalendar({
       <View style={styles.legend}>
         <View style={[styles.dot, { backgroundColor: theme.sky }]} />
         <ThemedText type="small" themeColor="textSecondary">
-          Entreno
+          {t.monthCalendar.workout}
         </ThemedText>
         <View style={[styles.dot, styles.legendGap, { backgroundColor: theme.textSecondary }]} />
         <ThemedText type="small" themeColor="textSecondary">
-          Peso
+          {t.monthCalendar.weight}
         </ThemedText>
       </View>
       {sessionsError || weightsFailed ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.initial}>
-          No se han podido cargar todos los puntos.
+          {t.monthCalendar.couldnTLoadAll}
         </ThemedText>
       ) : null}
     </Sheet>

@@ -1,0 +1,43 @@
+import { zone } from '../zone';
+
+/** Textos de `screens/trainings.tsx`. */
+export const screensTrainings = zone(
+  {
+    couldnTUseThe: 'No se ha podido usar la plantilla',
+    myWorkouts: 'Mis entrenos',
+    templates: 'Plantillas',
+    history: 'Historial',
+    couldnTLoadThe: 'No se han podido cargar las plantillas.',
+    noTrainingTemplatesAre: 'No hay plantillas de entreno disponibles ahora mismo.',
+    retry: 'Reintentar',
+    exampleTrainingPlansTo: 'Entrenamientos de ejemplo para empezar. «Usar» te copia uno a Mis entrenos, desde hoy; luego lo ajustas a tu gusto (los pesos los pones tú).',
+    newTrainingPlan: 'Nuevo entrenamiento',
+    couldnTCreateIt: 'No se ha podido crear',
+    youDonTHave: 'Todavía no tienes ningún entrenamiento. Crea el primero con el botón de arriba y añádele las rutinas de cada día.',
+    sharedWithYourFriends: 'Compartido con tus amigos',
+    removeAsCurrentTraining: (a: string | number) => `Quitar ${a} como entrenamiento actual`,
+    useAsCurrentTraining: (a: string | number) => `Usar ${a} como entrenamiento actual`,
+    removeTheCurrentTraining: 'Quitar el entrenamiento actual',
+    ifYouRemoveToday: (a: string | number) => `Si quitas «${a}», «Hoy» dejará de ofrecerte sus rutinas hasta que marques otro entrenamiento como actual. No se borra nada: sus entrenos y marcas se conservan.`,
+    remove: 'Quitar',
+  },
+  {
+    couldnTUseThe: 'Couldn\'t use the template',
+    myWorkouts: 'My workouts',
+    templates: 'Templates',
+    history: 'History',
+    couldnTLoadThe: 'Couldn\'t load the templates.',
+    noTrainingTemplatesAre: 'No training templates are available right now.',
+    retry: 'Retry',
+    exampleTrainingPlansTo: 'Example training plans to get started. "Use" copies one to My workouts, from today; then you adjust it to your liking (you add the weights).',
+    newTrainingPlan: 'New training plan',
+    couldnTCreateIt: 'Couldn\'t create it',
+    youDonTHave: 'You don\'t have any training plan yet. Create the first one with the button above and add the routines for each day.',
+    sharedWithYourFriends: 'Shared with your friends',
+    removeAsCurrentTraining: (a: string | number) => `Remove ${a} as current training plan`,
+    useAsCurrentTraining: (a: string | number) => `Use ${a} as current training plan`,
+    removeTheCurrentTraining: 'Remove the current training plan',
+    ifYouRemoveToday: (a: string | number) => `If you remove "${a}", "Today" will stop offering its routines until you mark another training plan as current. Nothing is deleted: its workouts and marks are kept.`,
+    remove: 'Remove',
+  },
+);

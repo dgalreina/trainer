@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useSessionsVersion } from '@/lib/session-events';
+import { useT } from '@/i18n';
 
 const PAGE = 100;
 /** Tope de páginas (1000 entrenos): más de lo que cabe en años de gimnasio, y evita un bucle si algo falla. */
@@ -21,6 +22,7 @@ const AllSessionsContext = createContext<AllSessionsValue | null>(null);
 
 /** Todos los entrenos terminados, del más reciente al más antiguo, compartidos entre pantallas. Se recarga al guardar uno. */
 export function AllSessionsProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const { status } = useAuth();
   const version = useSessionsVersion();
   const [wanted, setWanted] = useState(false);
@@ -46,7 +48,7 @@ export function AllSessionsProvider({ children }: { children: ReactNode }) {
       setSessions(all);
     } catch (err) {
       if (mine !== request.current) return;
-      setError(err instanceof Error ? err.message : 'No se han podido cargar los entrenos');
+      setError(err instanceof Error ? err.message : t.allSessions.couldnTLoadThe);
     } finally {
       if (mine === request.current) setLoading(false);
     }

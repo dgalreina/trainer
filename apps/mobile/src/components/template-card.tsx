@@ -5,6 +5,7 @@ import { Card } from '@/components/card';
 import { Button } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useT } from '@/i18n';
 
 /** Una plantilla de entrenamiento: qué trae y un botón para copiarla a los entrenos propios. */
 export function TemplateCard({
@@ -19,21 +20,22 @@ export function TemplateCard({
   disabled?: boolean;
   onUse: () => void;
 }) {
+  const t = useT();
   return (
     <Card tone="backgroundElement" style={styles.card}>
       <ThemedText type="smallBold">{template.name}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {template.routines.length} {template.routines.length === 1 ? 'rutina' : 'rutinas'} · {template.durationWeeks} semanas
+        {t.templateCard.weeks(template.routines.length, template.routines.length === 1 ? t.templateCard.routine : t.templateCard.routines, template.durationWeeks)}
       </ThemedText>
       {template.description ? <ThemedText type="small">{template.description}</ThemedText> : null}
       <View style={styles.routines}>
         {template.routines.map((routine, index) => (
           <ThemedText key={index} type="small" themeColor="textSecondary">
-            Día {index + 1} · {routine.name || 'Sin nombre'} · {routine.slots.length} ejercicios
+            {t.templateCard.dayExercises(index + 1, routine.name || t.templateCard.unnamed, routine.slots.length)}
           </ThemedText>
         ))}
       </View>
-      <Button title="Usar esta plantilla" onPress={onUse} loading={using} disabled={disabled} />
+      <Button title={t.templateCard.useThisTemplate} onPress={onUse} loading={using} disabled={disabled} />
     </Card>
   );
 }

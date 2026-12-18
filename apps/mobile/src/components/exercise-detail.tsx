@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { exerciseGuide } from '@/lib/exercise-guides';
 import type { ExerciseFrames } from '@/lib/exercise-images';
 import { exerciseVideo } from '@/lib/exercise-videos';
+import { useT } from '@/i18n';
 
 /** Ancho máximo del contenido en pantallas grandes. */
 const MAX_WIDTH = 480;
@@ -29,6 +30,7 @@ export function ExerciseDetail({
   playing: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -58,17 +60,17 @@ export function ExerciseDetail({
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.four }]}>
           {guide ? (
             <View style={[styles.guide, { width: column }]}>
-              <Section title="Para qué sirve">
+              <Section title={t.exerciseDetail.whatItSFor}>
                 {guide.purpose.map((item) => (
                   <Line key={item} mark="•" text={item} />
                 ))}
               </Section>
-              <Section title="Cómo se hace">
+              <Section title={t.exerciseDetail.howToDoIt}>
                 {guide.steps.map((step, i) => (
                   <Line key={step} mark={`${i + 1}.`} text={step} />
                 ))}
               </Section>
-              <Section title="Evita">
+              <Section title={t.exerciseDetail.avoid}>
                 {guide.avoid.map((item) => (
                   <Line key={item} mark="•" text={item} />
                 ))}

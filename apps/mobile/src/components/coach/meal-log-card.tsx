@@ -12,15 +12,26 @@ import { useCoach } from '@/lib/coach';
 import { addDays, startOfDay, todayISO } from '@/lib/dates';
 import { notifySessionsChanged } from '@/lib/session-events';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 function dayTitle(day: string): string {
-  if (day === todayISO()) return 'Hoy';
-  if (day === addDays(todayISO(), -1)) return 'Ayer';
+  if (day === todayISO()) return tr().mealLogCard.today;
+  if (day === addDays(todayISO(), -1)) return tr().mealLogCard.yesterday;
   const text = startOfDay(day).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-const what: Record<MealLogChange['action'], string> = { replace: 'Cambiada', skip: 'Saltada', add: 'Añadida' };
+const what: Record<MealLogChange['action'], string> = {
+  get replace() {
+    return tr().mealLogCard.replaced;
+  },
+  get skip() {
+    return tr().mealLogCard.skipped;
+  },
+  get add() {
+    return tr().mealLogCard.added;
+  },
+};
 
 /**
  * Lo comido que el entrenador va a apuntar en el calendario, a partir de lo que se le ha contado. Nada se guarda hasta
@@ -35,6 +46,7 @@ export function MealLogCard({
   proposal: MealsProposal;
   onRequestChanges: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const router = useRouter();
   const { updateProposal, setOpen: setChatOpen } = useCoach();
@@ -51,7 +63,7 @@ export function MealLogCard({
       updateProposal(messageId, { ...proposal, status: action === 'accept' ? 'accepted' : 'rejected' });
       if (action === 'accept') notifySessionsChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido completar.');
+      setError(e instanceof Error ? e.message : t.mealLogCard.couldnTCompleteIt);
     } finally {
       setBusy(false);
     }
@@ -60,7 +72,7 @@ export function MealLogCard({
   if (status === 'rejected') {
     return (
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-        No se ha apuntado.
+        {t.mealLogCard.itWasnTSaved}
       </ThemedText>
     );
   }
@@ -68,7 +80,7 @@ export function MealLogCard({
   return (
     <View style={[styles.card, { borderColor: theme.skySoft, backgroundColor: theme.background }]}>
       <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-        {status === 'accepted' ? 'Apuntado en tu calendario' : 'Para apuntar'}
+        {status === 'accepted' ? t.mealLogCard.savedToYourCalendar : t.mealLogCard.toBeLogged}
         {days.length === 1 ? ` · ${dayTitle(days[0])}` : ''}
       </ThemedText>
       {days.map((day) => (
@@ -82,7 +94,7 @@ export function MealLogCard({
               {change.time} · {change.name}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              {change.action === 'skip' ? 'saltada' : `${change.kcal} kcal`}
+              {change.action === 'skip' ? tr().mealLogCard.skippedLower : `${change.kcal} kcal`}
             </ThemedText>
           </View>
           {change.action === 'skip' ? null : (
@@ -102,17 +114,17 @@ export function MealLogCard({
       {status === 'pending' ? (
         <>
           <View style={styles.row}>
-            <ActionButton label="Guardar" disabled={busy} onPress={() => void resolve('accept')} />
+            <ActionButton label={t.mealLogCard.save} disabled={busy} onPress={() => void resolve('accept')} />
           </View>
           <View style={styles.row}>
-            <ActionButton label="Cambiar algo" kind="secondary" disabled={busy} onPress={onRequestChanges} />
-            <ActionButton label="Descartar" kind="secondary" disabled={busy} onPress={() => void resolve('reject')} />
+            <ActionButton label={t.mealLogCard.changeSomething} kind="secondary" disabled={busy} onPress={onRequestChanges} />
+            <ActionButton label={t.mealLogCard.discard} kind="secondary" disabled={busy} onPress={() => void resolve('reject')} />
           </View>
         </>
       ) : (
         <View style={styles.row}>
           <ActionButton
-            label="Ver el calendario"
+            label={t.mealLogCard.viewTheCalendar}
             kind="secondary"
             onPress={() => {
               setChatOpen(false);

@@ -12,11 +12,13 @@ import { StudySection } from '@/components/study-section';
 import { Spacing } from '@/constants/theme';
 import { useCoach } from '@/lib/coach';
 import { clearMeSectionRequest, useRequestedMeSection } from '@/lib/me-section';
+import { useT } from '@/i18n';
 
 type Section = 'datos' | 'metricas' | 'estudio' | 'cuenta' | 'admin';
 
 /** «Yo»: la ficha, las métricas (peso y ejercicios), el estudio y la cuenta. */
 export function MeScreen() {
+  const t = useT();
   const [section, setSection] = useState<Section>('datos');
   // Otra pantalla (el calendario) puede pedir abrir una sección, por ejemplo el Estudio.
   const requested = useRequestedMeSection();
@@ -37,12 +39,12 @@ export function MeScreen() {
       fixedTop={
         <SectionTabs
           options={[
-            { key: 'datos', label: 'Ficha técnica' },
-            { key: 'metricas', label: 'Métricas' },
-            { key: 'estudio', label: 'Estudio' },
-            { key: 'cuenta', label: 'Mi cuenta' },
+            { key: 'datos', label: t.me.profileSheet },
+            { key: 'metricas', label: t.me.metrics },
+            { key: 'estudio', label: t.me.study },
+            { key: 'cuenta', label: t.me.myAccount },
           ]}
-          extra={isAdmin ? [{ key: 'admin', label: 'Admin' }] : []}
+          extra={isAdmin ? [{ key: 'admin', label: t.me.admin }] : []}
           value={section}
           onChange={setSection}
         />

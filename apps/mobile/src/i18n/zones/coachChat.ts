@@ -1,0 +1,41 @@
+import { zone } from '../zone';
+
+/** Textos de `components/coach/coach-chat.tsx`. */
+export const coachChat = zone(
+  {
+    stopReading: 'Dejar de leer',
+    listenToTheReply: 'Escuchar la respuesta',
+    change: 'Cámbiame ',
+    thePdfIsLarger: 'El PDF pesa más de 5 MB.',
+    couldnTPrepareThe: 'No se ha podido preparar la foto.',
+    closeTheChat: 'Cerrar el chat',
+    openTheChat: (a: string | number) => `${a}. Abrir el chat`,
+    openTheChat2: 'Abrir el chat',
+    removeThePdf: 'Quitar el PDF',
+    removeThePhoto: 'Quitar la foto',
+    attachAPhotoOr: 'Adjuntar una foto o un PDF',
+    writeToYourCoach: 'Escribe a tu entrenador',
+    typeYourQuestion: 'Escribe tu pregunta…',
+    holdToDictate: 'Mantén pulsado para dictar',
+    stop: 'Parar',
+    send: 'Enviar',
+  },
+  {
+    stopReading: 'Stop reading',
+    listenToTheReply: 'Listen to the reply',
+    change: 'Change ',
+    thePdfIsLarger: 'The PDF is larger than 5 MB.',
+    couldnTPrepareThe: 'Couldn\'t prepare the photo.',
+    closeTheChat: 'Close the chat',
+    openTheChat: (a: string | number) => `${a}. Open the chat`,
+    openTheChat2: 'Open the chat',
+    removeThePdf: 'Remove the PDF',
+    removeThePhoto: 'Remove the photo',
+    attachAPhotoOr: 'Attach a photo or a PDF',
+    writeToYourCoach: 'Write to your coach',
+    typeYourQuestion: 'Type your question…',
+    holdToDictate: 'Hold to dictate',
+    stop: 'Stop',
+    send: 'Send',
+  },
+);

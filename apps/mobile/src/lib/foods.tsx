@@ -11,6 +11,7 @@ import {
 
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/i18n';
 
 const byName = (a: Food, b: Food) => foodNameKey(a.name).localeCompare(foodNameKey(b.name));
 
@@ -27,6 +28,7 @@ const FoodsContext = createContext<FoodsValue | null>(null);
 
 /** Catálogo de alimentos (base + propios) cargado una vez y compartido por todas las pantallas. */
 export function FoodsProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const { status } = useAuth();
   const [foods, setFoods] = useState<Food[]>([]);
   const [loading, setLoading] = useState(false);
@@ -38,7 +40,7 @@ export function FoodsProvider({ children }: { children: ReactNode }) {
     try {
       setFoods(await api.get<Food[]>('/foods'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se han podido cargar los alimentos');
+      setError(err instanceof Error ? err.message : t.foods.couldnTLoadThe);
     } finally {
       setLoading(false);
     }

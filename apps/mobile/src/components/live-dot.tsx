@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 const BOX = 22;
 const DOT = 10;
@@ -20,6 +21,7 @@ const DOT = 10;
  * indicador «en directo». Con «reducir movimiento» se queda quieto.
  */
 export function LiveDot() {
+  const t = useT();
   const theme = useTheme();
   const reduced = useReducedMotion();
   const pulse = useSharedValue(0);
@@ -42,7 +44,7 @@ export function LiveDot() {
   }));
 
   return (
-    <View style={styles.box} accessible accessibilityLabel="En curso">
+    <View style={styles.box} accessible accessibilityLabel={t.liveDot.inProgress}>
       {reduced ? null : <Animated.View style={[styles.dot, styles.ring, { backgroundColor: theme.primaryText }, ring]} />}
       <View style={[styles.dot, { backgroundColor: theme.primaryText }]} />
     </View>

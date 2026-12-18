@@ -17,11 +17,13 @@ import { useExercises } from '@/lib/exercises';
 import { NEW_TRAINING_ID } from '@/lib/new-training';
 import { routineSummary } from '@/lib/routine-summary';
 import { useTrainings } from '@/lib/trainings';
+import { tr, useT } from '@/i18n';
 
 const DEFAULT_WEEKS = 8;
 
 /** Entrenamiento: sus datos (nombre, inicio, semanas) y las rutinas que lleva dentro. */
 export function TrainingEditorScreen() {
+  const tt = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   // «nuevo»: el formulario está en blanco y el entrenamiento no existe hasta que se escribe un nombre.
   const isNew = id === NEW_TRAINING_ID;
@@ -70,7 +72,7 @@ export function TrainingEditorScreen() {
         setCreatedId(created.id);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se ha podido crear');
+        setError(err instanceof Error ? err.message : tt.trainingEditor.couldnTCreateIt);
       } finally {
         creating.current = false;
       }
@@ -95,7 +97,7 @@ export function TrainingEditorScreen() {
         await update(existing.id, { name: trimmed, startDate, durationWeeks: weeksNumber });
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se ha podido guardar');
+        setError(err instanceof Error ? err.message : tt.trainingEditor.couldnTSave);
       }
     }, 700);
     return () => clearTimeout(timer);
@@ -112,7 +114,7 @@ export function TrainingEditorScreen() {
         router.push({ pathname: '/entrenamiento/[id]/rutina/[rid]', params: { id: existing.id, rid: created.id } });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido añadir la rutina');
+      setError(err instanceof Error ? err.message : tt.trainingEditor.couldnTAddThe);
     }
   }
 
@@ -123,7 +125,7 @@ export function TrainingEditorScreen() {
     try {
       await removeRoutine(existing.id, routineId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido borrar la rutina');
+      setError(err instanceof Error ? err.message : tt.trainingEditor.couldnTDeleteThe);
     }
   }
 
@@ -134,7 +136,7 @@ export function TrainingEditorScreen() {
     try {
       await update(existing.id, { shared });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido cambiar');
+      setError(err instanceof Error ? err.message : tt.trainingEditor.couldnTChangeIt);
     } finally {
       setSharing(false);
     }
@@ -147,17 +149,17 @@ export function TrainingEditorScreen() {
       await remove(existing.id);
       goBack();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido borrar');
+      setError(err instanceof Error ? err.message : tt.trainingEditor.couldnTDeleteIt);
     }
   }
 
   if (!existing && !isNew) {
     return (
-      <Screen title="Entrenamiento" stacked onBack={goBack}>
+      <Screen title={tt.trainingEditor.trainingPlan} stacked onBack={goBack}>
         {loading ? (
           <ActivityIndicator color={theme.primary} />
         ) : (
-          <ThemedText themeColor="textSecondary">No se ha encontrado este entrenamiento.</ThemedText>
+          <ThemedText themeColor="textSecondary">{tt.trainingEditor.thisTrainingPlanWasn}</ThemedText>
         )}
       </Screen>
     );
@@ -165,29 +167,29 @@ export function TrainingEditorScreen() {
 
   return (
     <Screen
-      title={isNew ? 'Nuevo entrenamiento' : 'Editar entrenamiento'}
+      title={isNew ? tt.trainingEditor.newTrainingPlan : tt.trainingEditor.editTrainingPlan}
       subtitle={isNew ? undefined : existing?.name || undefined}
       stacked
       fade
       onBack={goBack}>
-      <Field label="Nombre" value={name} onChangeText={setName} placeholder="Fuerza, Definición…" />
-      <DateField label="Fecha de inicio" value={startDate} onChange={setStartDate} />
+      <Field label={tt.trainingEditor.name} value={name} onChangeText={setName} placeholder={tt.trainingEditor.strengthCutting} />
+      <DateField label={tt.trainingEditor.startDate} value={startDate} onChange={setStartDate} />
       <View style={styles.weeks}>
         <View style={styles.weeksText}>
           <ThemedText type="smallBold" themeColor="textSecondary">
-            Duración en semanas
+            {tt.trainingEditor.durationInWeeks}
           </ThemedText>
           {preview ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Termina el {formatDay(preview.endDate)}
+              {tt.trainingEditor.endsOn(formatDay(preview.endDate))}
             </ThemedText>
           ) : null}
         </View>
         <View style={styles.stepper}>
-          <StepButton label="Menos semanas" glyph="−" disabled={!(weeksNumber > 1)} onPress={() => setWeeks(String(weeksNumber - 1))} />
-          <NumberInput accessibilityLabel="Semanas de duración" compact value={weeks} onChangeText={setWeeks} />
+          <StepButton label={tt.trainingEditor.fewerWeeks} glyph="−" disabled={!(weeksNumber > 1)} onPress={() => setWeeks(String(weeksNumber - 1))} />
+          <NumberInput accessibilityLabel={tt.trainingEditor.weeksLong} compact value={weeks} onChangeText={setWeeks} />
           <StepButton
-            label="Más semanas"
+            label={tt.trainingEditor.moreWeeks}
             glyph="+"
             disabled={weeksNumber >= MAX_TRAINING_WEEKS}
             onPress={() => setWeeks(String((Number.isFinite(weeksNumber) ? weeksNumber : 0) + 1))}
@@ -199,18 +201,18 @@ export function TrainingEditorScreen() {
 
       {!existing && (
         <ThemedText themeColor="textSecondary">
-          Escribe un nombre para crear el entrenamiento y añadirle rutinas.
+          {tt.trainingEditor.typeANameTo}
         </ThemedText>
       )}
 
       {existing && (
         <>
           <View style={styles.sectionHeader}>
-            <ThemedText type="smallBold">Rutinas</ThemedText>
+            <ThemedText type="smallBold">{tt.trainingEditor.routines}</ThemedText>
           </View>
           {existing.routines.length === 0 ? (
             <ThemedText themeColor="textSecondary">
-              Aún no tiene rutinas. Toca + abajo para crear el Día 1, el Día 2… y entrar a ponerles nombre y ejercicios.
+              {tt.trainingEditor.itHasNoRoutines}
             </ThemedText>
           ) : (
             existing.routines.map((routine, index) => {
@@ -230,7 +232,7 @@ export function TrainingEditorScreen() {
                       <ThemedText type="small" themeColor="primaryText">
                         {dayLabel(index)}
                       </ThemedText>
-                      <ThemedText type="smallBold">{routine.name || 'Sin nombre'}</ThemedText>
+                      <ThemedText type="smallBold">{routine.name || tt.trainingEditor.unnamed}</ThemedText>
                       <ThemedText type="small" themeColor="textSecondary">
                         {summary.counts}
                       </ThemedText>
@@ -239,7 +241,7 @@ export function TrainingEditorScreen() {
                     {routine.slots.length === 0 && (
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Borrar ${dayLabel(index)}`}
+                        accessibilityLabel={tt.trainingEditor.delete(dayLabel(index))}
                         hitSlop={10}
                         onPress={() => onRemoveEmptyRoutine(routine.id)}>
                         <ThemedText type="small" style={{ color: theme.textSecondary }}>✕</ThemedText>
@@ -253,7 +255,7 @@ export function TrainingEditorScreen() {
           {/* El «+» va debajo de la última rutina: crea la siguiente y entra en ella. */}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Añadir rutina"
+            accessibilityLabel={tt.trainingEditor.addRoutine}
             onPress={onAddRoutine}
             style={[styles.plus, styles.plusBottom, { backgroundColor: theme.primary }]}>
             <View style={[styles.plusBar, styles.plusH, { backgroundColor: theme.onPrimary }]} />
@@ -263,9 +265,9 @@ export function TrainingEditorScreen() {
             shared={Boolean(existing.shared)}
             sharing={sharing}
             onToggle={(next) => void onShare(next)}
-            seen="el nombre, las rutinas, las series, las repeticiones y las notas (nunca tus pesos)"
+            seen={tr().trainingEditor.sharedSeen}
           />
-          <HoldButton tone="danger" title="Borrar entrenamiento" hint="Mantén pulsado para borrar" onConfirm={() => void onDelete()} />
+          <HoldButton tone="danger" title={tt.trainingEditor.deleteTrainingPlan} hint={tt.trainingEditor.holdToDelete} onConfirm={() => void onDelete()} />
         </>
       )}
     </Screen>

@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { Button, ErrorText, Field } from '@/components/form';
 import { useTheme } from '@/hooks/use-theme';
 import { useFriends } from '@/lib/friends';
+import { useT } from '@/i18n';
 
 /** Ponerse o cambiar el nombre de usuario (en Amigos la primera vez; después, en Mi cuenta). */
 export function UsernameForm({ label, button }: { label?: string; button: string }) {
+  const t = useT();
   const { overview, setUsername } = useFriends();
   const theme = useTheme();
   const [text, setText] = useState(overview?.username ?? '');
@@ -24,7 +26,7 @@ export function UsernameForm({ label, button }: { label?: string; button: string
       await setUsername(parsed.data);
       setText(parsed.data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido guardar');
+      setError(e instanceof Error ? e.message : t.usernameForm.couldnTSave);
     } finally {
       setSaving(false);
     }
@@ -34,8 +36,8 @@ export function UsernameForm({ label, button }: { label?: string; button: string
     <>
       <Field
         label={label}
-        accessibilityLabel="Nombre de usuario"
-        placeholder="nombre_de_usuario"
+        accessibilityLabel={t.usernameForm.username}
+        placeholder={t.usernameForm.username2}
         value={text}
         onChangeText={setText}
         autoCapitalize="none"

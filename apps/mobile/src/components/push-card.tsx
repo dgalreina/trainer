@@ -5,12 +5,14 @@ import { Button, ErrorText } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { useAuth } from '@/lib/auth';
 import { disablePush, enablePush, usePush } from '@/lib/push';
+import { useT } from '@/i18n';
 
 /**
  * Activar los avisos de mensajes y solicitudes. En Amigos solo sale mientras falte algo; en Mi cuenta (`always`),
  * también cuando están puestos, para poder apagarlos.
  */
 export function PushCard({ always }: { always?: boolean }) {
+  const t = useT();
   const state = usePush();
   const { accessToken } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -24,7 +26,7 @@ export function PushCard({ always }: { always?: boolean }) {
     try {
       await action();
     } catch {
-      setError('No se ha podido. Inténtalo de nuevo.');
+      setError(t.pushCard.couldnTDoIt);
     } finally {
       setBusy(false);
     }
@@ -32,19 +34,19 @@ export function PushCard({ always }: { always?: boolean }) {
 
   return (
     <Card>
-      <ThemedText type="smallBold">Avisos</ThemedText>
+      <ThemedText type="smallBold">{t.pushCard.notifications}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {state === 'on'
-          ? 'Activados: te avisamos cuando te escriban, te pidan amistad o te la acepten.'
+          ? t.pushCard.onWeLlNotify
           : state === 'needs-install'
-            ? 'Para recibirlos, añade la app a tu pantalla de inicio (Compartir > Añadir a pantalla de inicio) y ábrela desde su icono.'
+            ? t.pushCard.toReceiveThemAdd
             : state === 'denied'
-              ? 'Están bloqueados. Actívalos en los ajustes de notificaciones del móvil.'
-              : 'Actívalos para enterarte cuando te escriban, te pidan amistad o te la acepten.'}
+              ? t.pushCard.theyReBlockedTurn
+              : t.pushCard.turnThemOnTo}
       </ThemedText>
       <ErrorText message={error} />
-      {state === 'off' ? <Button title="Activar avisos" loading={busy} onPress={() => void run(enablePush)} /> : null}
-      {state === 'on' ? <Button title="Desactivar" variant="secondary" loading={busy} onPress={() => void run(async () => disablePush(await accessToken()))} /> : null}
+      {state === 'off' ? <Button title={t.pushCard.turnOnNotifications} loading={busy} onPress={() => void run(enablePush)} /> : null}
+      {state === 'on' ? <Button title={t.pushCard.turnOff} variant="secondary" loading={busy} onPress={() => void run(async () => disablePush(await accessToken()))} /> : null}
     </Card>
   );
 }

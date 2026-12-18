@@ -6,9 +6,11 @@ import { ExerciseBrowser } from '@/components/exercise-picker';
 import { Button, ErrorText } from '@/components/form';
 import { Screen } from '@/components/screen';
 import { useExercises } from '@/lib/exercises';
+import { useT } from '@/i18n';
 
 /** `stacked`: abierto encima de las pestañas (con botón Atrás), no como una de ellas. */
 export function ExercisesScreen({ stacked }: { stacked?: boolean }) {
+  const t = useT();
   const router = useRouter();
   const { exercises, error: loadError, create, archive } = useExercises();
   const [creating, setCreating] = useState(false);
@@ -20,7 +22,7 @@ export function ExercisesScreen({ stacked }: { stacked?: boolean }) {
     try {
       await create(name, 'otros');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido crear el ejercicio');
+      setError(err instanceof Error ? err.message : t.screensExercises.couldnTCreateThe);
     } finally {
       setCreating(false);
     }
@@ -31,18 +33,18 @@ export function ExercisesScreen({ stacked }: { stacked?: boolean }) {
     try {
       await archive(exercise);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido borrar');
+      setError(err instanceof Error ? err.message : t.screensExercises.couldnTDeleteIt);
     }
   }
 
   return (
     <Screen
-      title="Ejercicios"
+      title={t.screensExercises.exercises}
       scroll={false}
       stacked={stacked}
       onBack={stacked ? () => (router.canGoBack() ? router.back() : router.replace('/yo')) : undefined}>
       <ExerciseBrowser
-        placeholder="Buscar o crear un ejercicio…"
+        placeholder={t.screensExercises.searchForOrCreate}
         onRemove={onRemove}
         extra={(query) => {
           const key = exerciseNameKey(query);
@@ -50,7 +52,7 @@ export function ExercisesScreen({ stacked }: { stacked?: boolean }) {
           const canCreate = key.length > 0 && !exercises.some((e) => exerciseNameKey(e.name) === key);
           return (
             <>
-              {canCreate && <Button title={`Crear «${query.trim()}» en Otros`} onPress={() => onCreate(query.trim())} loading={creating} />}
+              {canCreate && <Button title={t.screensExercises.createInOther(query.trim())} onPress={() => onCreate(query.trim())} loading={creating} />}
               <ErrorText message={error ?? loadError} />
             </>
           );

@@ -36,6 +36,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { buzz } from '@/lib/haptics';
 import { addDays, formatLongDay, formatShortDay, formatTime, isoOf, parseISO, startOfDay } from '@/lib/dates';
 import type { DayEvent } from '@/lib/week-events';
+import { tr, useT } from '@/i18n';
 
 const HOUR_HEIGHT = 56;
 const LABEL_WIDTH = 48;
@@ -214,6 +215,7 @@ function SlotsLayer({
   onPressSlot?: (at: Date) => void;
   onScrub?: (y: number | null) => void;
 }) {
+  const t = useT();
   const node = useRef<unknown>(null);
   const armed = useRef(false);
   const startY = useRef(0);
@@ -299,7 +301,7 @@ function SlotsLayer({
       ref={node as never}
       {...responder.panHandlers}
       accessibilityRole="button"
-      accessibilityLabel="Añadir a esta hora"
+      accessibilityLabel={t.dayTimeline.addAtThisTime}
       style={[styles.slots, NO_SELECT]}
     />
   );
@@ -563,6 +565,7 @@ const DayColumn = memo(function DayColumn({
   preview: DragPreview | null;
   onDragEvent: (day: string, preview: DragPreview | null) => void;
 } & Handlers) {
+  const t = useT();
   const theme = useTheme();
   const { events, energy, scale, marks, loaded } = useMemo(() => modelOf(day, preview ?? undefined), [modelOf, day, preview]);
   const isToday = day === today;
@@ -638,7 +641,7 @@ const DayColumn = memo(function DayColumn({
             numberOfLines={1}
             style={[styles.dayCard, { backgroundColor: theme.backgroundElement, borderColor: theme.backgroundSelected }]}>
             {formatLongDay(day)}
-            {isToday ? ' · Hoy' : ''}
+            {isToday ? tr().dayTimeline.todayTag : ''}
           </ThemedText>
         </View>
         {marks.map((mark, i) => (
@@ -663,7 +666,7 @@ const DayColumn = memo(function DayColumn({
               </Pressable>
             </View>
             {mark.photos && mark.photos.length > 0 ? (
-              <Pressable accessibilityLabel="Ver las fotos del control" onPress={mark.onPress} disabled={!mark.onPress} style={styles.markPhotos}>
+              <Pressable accessibilityLabel={t.dayTimeline.seeTheCheckIn} onPress={mark.onPress} disabled={!mark.onPress} style={styles.markPhotos}>
                 {mark.photos.slice(0, MAX_MARK_PHOTOS).map((photo) => (
                   <View key={photo.id} style={{ borderRadius: 3, overflow: 'hidden' }}>
                     <FramedPhoto photo={photo} crop={photo.crop} width={MARK_PHOTO_WIDTH} />
@@ -682,7 +685,7 @@ const DayColumn = memo(function DayColumn({
         {/* Sin nada registrado, un aviso al principio del día (no capta toques). */}
         {events.length === 0 && loaded && (
           <ThemedText type="small" themeColor="textSecondary" style={[styles.empty, { top: labelsBottom + Spacing.two }]}>
-            Nada registrado este día. Toca una hora para añadir algo.
+            {t.dayTimeline.nothingLoggedThisDay}
           </ThemedText>
         )}
 

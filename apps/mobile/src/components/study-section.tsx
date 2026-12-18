@@ -29,27 +29,48 @@ import { formatDay, isValidISODate, todayISO } from '@/lib/dates';
 import { useMe } from '@/lib/me';
 import { chatPhoto, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 const POSES: Record<StudyPose, { label: string; hint: string; example: number; exampleWoman: number }> = {
   espalda_manos: {
-    label: 'Espalda · manos delante',
-    hint: 'De espaldas, con las manos en la cintura por delante, abriendo bien los dorsales.',
+    get label() {
+    return tr().studySection.backHandsInFront;
+  },
+    get hint() {
+    return tr().studySection.fromBehindHandsAt;
+  },
     example: require('@/assets/study/espalda_manos.webp'), exampleWoman: require('@/assets/study/espalda_manos_mujer.webp'),
   },
   espalda_jarra: {
-    label: 'Espalda · puños en la cintura',
-    hint: 'De espaldas, con los puños en la cintura y los codos abiertos, abriendo bien los dorsales.',
+    get label() {
+    return tr().studySection.backFistsOnWaist;
+  },
+    get hint() {
+    return tr().studySection.fromBehindFistsOn;
+  },
     example: require('@/assets/study/espalda_jarra.webp'), exampleWoman: require('@/assets/study/espalda_jarra_mujer.webp'),
   },
-  frente: { label: 'Frente', hint: 'De frente, sacando los dos bíceps.', example: require('@/assets/study/frente.webp'), exampleWoman: require('@/assets/study/frente_mujer.webp') },
+  frente: { get label() {
+    return tr().studySection.front;
+  }, get hint() {
+    return tr().studySection.facingTheCameraFlexing;
+  }, example: require('@/assets/study/frente.webp'), exampleWoman: require('@/assets/study/frente_mujer.webp') },
   izquierdo: {
-    label: 'Lado izquierdo',
-    hint: 'Con tu lado izquierdo hacia la cámara y el brazo abajo.',
+    get label() {
+    return tr().studySection.leftSide;
+  },
+    get hint() {
+    return tr().studySection.withYourLeftSide;
+  },
     example: require('@/assets/study/izquierdo.webp'), exampleWoman: require('@/assets/study/izquierdo_mujer.webp'),
   },
   derecho: {
-    label: 'Lado derecho',
-    hint: 'Con tu lado derecho hacia la cámara y el brazo abajo.',
+    get label() {
+    return tr().studySection.rightSide;
+  },
+    get hint() {
+    return tr().studySection.withYourRightSide;
+  },
     example: require('@/assets/study/derecho.webp'), exampleWoman: require('@/assets/study/derecho_mujer.webp'),
   },
 };
@@ -60,7 +81,7 @@ const THUMB_HEIGHT = THUMB_WIDTH / STUDY_FRAME_RATIO;
 /** Ancho de la vista previa al guardar (px). */
 const PREVIEW_WIDTH = 144;
 
-const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : 'No se ha podido. Inténtalo otra vez.');
+const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : tr().studySection.couldnTDoIt);
 
 const caption = (photo: StudyPhoto) =>
   photo.weightKg === null ? formatDay(photo.day) : `${formatDay(photo.day)} · ${photo.weightKg.toLocaleString(getLocale())} kg`;
@@ -70,12 +91,13 @@ const caption = (photo: StudyPhoto) =>
  * antes de la primera hay que aceptar que se guarden.
  */
 export function StudySection() {
+  const t = useT();
   const theme = useTheme();
   // Los dibujos de ejemplo son de mujer si así lo dice su ficha; si no, de hombre.
   const woman = useMe().profile.sex === 'mujer';
   const noNudes = woman
-    ? 'Nada de desnudos: como mínimo, top y braguita o bikini.'
-    : 'Nada de desnudos: como mínimo, calzoncillo o bañador corto.';
+    ? t.studySection.noNudityAtThe
+    : t.studySection.noNudityAtThe2;
   const shapeOf = (pose: StudyPose) => (woman ? `${pose}_mujer` : pose);
   const [data, setData] = useState<StudyOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -130,7 +152,7 @@ export function StudySection() {
       // Algo más grande que en un chat: al encuadrar se amplía una parte.
       setDraft({ pose, photo: await chatPhoto(file, { maxSide: STUDY_MAX_SIDE }), day: todayISO(), crop: null, framing: true });
     } catch {
-      setError('No se ha podido abrir la foto.');
+      setError(t.studySection.couldnTOpenThe);
     }
   }
 
@@ -144,7 +166,7 @@ export function StudySection() {
     return error ? (
       <Card>
         <ThemedText>{error}</ThemedText>
-        <Button title="Reintentar" onPress={load} />
+        <Button title={t.studySection.retry} onPress={load} />
       </Card>
     ) : (
       <ActivityIndicator color={theme.primary} />
@@ -153,28 +175,24 @@ export function StudySection() {
 
   const blocked =
     data.eligibility === 'no_birthdate'
-      ? 'Para usar el estudio, pon antes tu fecha de nacimiento en Yo > Ficha técnica.'
+      ? t.studySection.toUseTheStudy
       : data.eligibility === 'underage'
-        ? `El estudio es solo para mayores de ${STUDY_MIN_AGE} años.`
+        ? t.studySection.theStudyIsOnly(STUDY_MIN_AGE)
         : null;
 
   // Sin consentimiento se ofrece aceptarlo siempre, aunque hayan quedado fotos de un borrado a medias.
   const consentCard = !data.consented ? (
       <Card>
-        <ThemedText type="smallBold">Tus fotos, solo para ti</ThemedText>
+        <ThemedText type="smallBold">{t.studySection.yourPhotosOnlyFor}</ThemedText>
         <ThemedText type="small">
-          Aquí puedes guardar fotos de tu cuerpo para ver cómo cambia con el tiempo.
+          {t.studySection.hereYouCanKeep}
         </ThemedText>
         <ThemedText type="small">
-          • Se guardan cifradas en un almacenamiento privado, en la Unión Europea.{'\n'}• Solo las ves tú: ni tus amigos ni
-          el administrador.{'\n'}• Puedes borrarlas cuando quieras, una a una o todas.{'\n'}• Si tu plan incluye el
-          entrenador de IA, podrás pedirle que compare dos de tus fotos. Solo entonces, y solo cuando tú se lo pidas,
-          esas dos fotos se envían a Anthropic, el proveedor de la IA, para generar el análisis. El texto que sale se
-          guarda solo para ti y se borra con tus fotos. Si no tienes IA o no lo pides, nadie las mira.
+          {t.studySection.theyReStoredEncrypted}{'\n'}{t.studySection.onlyYouCanSee}{'\n'}{t.studySection.youCanDeleteThem}{'\n'}{t.studySection.ifYourPlanIncludes}
         </ThemedText>
         {data.photos.length > 0 ? (
           <ThemedText type="small" themeColor="textSecondary">
-            Hemos actualizado este texto. Tus fotos siguen aquí; para seguir subiendo, acéptalo de nuevo.
+            {t.studySection.weVeUpdatedThis}
           </ThemedText>
         ) : null}
         <ThemedText type="smallBold">{noNudes}</ThemedText>
@@ -184,9 +202,9 @@ export function StudySection() {
           </ThemedText>
         ) : (
           <HoldButton
-            title="Acepto que se guarden mis fotos"
-            caption="Mantén pulsado"
-            hint="Mantén pulsado para aceptar"
+            title={t.studySection.iAgreeToMy}
+            caption={t.studySection.hold}
+            hint={t.studySection.holdToAccept}
             duration={HOLD_LIGHT_MS}
             loading={busy}
             onConfirm={() => void run(api.post('/me/study/consent', {}))}
@@ -235,7 +253,7 @@ export function StudySection() {
                     <Pressable
                       key={photo.id}
                       accessibilityRole="imagebutton"
-                      accessibilityLabel={`Ver la foto del ${caption(photo)}`}
+                      accessibilityLabel={t.studySection.viewThePhotoFrom(caption(photo))}
                       onPress={() => setViewing({ pose, id: photo.id })}
                       style={styles.item}>
                       <View style={[styles.thumbClip, { backgroundColor: theme.background }]}>
@@ -244,7 +262,7 @@ export function StudySection() {
                       <ThemedText type="small">{formatDay(photo.day)}</ThemedText>
                       {photo.weightKg !== null ? (
                         <ThemedText type="small" themeColor="textSecondary">
-                          {photo.weightKg.toLocaleString(getLocale())} kg
+                          {t.studySection.kg(photo.weightKg.toLocaleString(getLocale()))}
                         </ThemedText>
                       ) : null}
                     </Pressable>
@@ -252,7 +270,7 @@ export function StudySection() {
                   {canAdd ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Añadir una foto de ${POSES[pose].label.toLowerCase()}`}
+                      accessibilityLabel={t.studySection.addAPhotoOf(POSES[pose].label.toLowerCase())}
                       onPress={() => void choose(pose)}
                       style={[styles.thumb, styles.add, { borderColor: theme.primary }]}>
                       <ThemedText type="subtitle" style={{ color: theme.primaryText }}>
@@ -267,7 +285,7 @@ export function StudySection() {
                     onPress={() => setComparing(pose)}
                     style={({ pressed }) => [styles.compare, { backgroundColor: theme.amber }, pressed && styles.pressed]}>
                     <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
-                      Comparación
+                      {t.studySection.comparison}
                     </ThemedText>
                   </Pressable>
                 ) : null}
@@ -290,11 +308,11 @@ export function StudySection() {
 
       <HoldButton
         tone="danger"
-        title="Borrar todas mis fotos"
-        caption="Mantén pulsado"
-        hint="Mantén pulsado para borrarlas"
+        title={t.studySection.deleteAllMyPhotos}
+        caption={t.studySection.hold}
+        hint={t.studySection.holdToDeleteThem}
         // Se borran de verdad y no hay vuelta atrás: la barra va muy lenta y avisa mientras tanto.
-        warning="Se borrarán todas tus fotos y no se puede deshacer."
+        warning={tr().studySection.deleteAllWarning}
         duration={HOLD_CRITICAL_MS}
         loading={busy && !draft && !viewing}
         onConfirm={() => void run(api.delete<StudyOverview>('/me/study'))}
@@ -316,15 +334,15 @@ export function StudySection() {
       <Sheet visible={draft !== null && !draft.framing} onClose={() => (busy ? undefined : setDraft(null))}>
         {draft ? (
           <>
-            <ThemedText type="smallBold">Foto de {POSES[draft.pose].label.toLowerCase()}</ThemedText>
+            <ThemedText type="smallBold">{t.studySection.photoOf(POSES[draft.pose].label.toLowerCase())}</ThemedText>
             <View style={styles.preview}>
               <FramedPhoto photo={draft.photo} crop={draft.crop} width={PREVIEW_WIDTH} />
             </View>
-            <Button title="Cambiar encuadre" variant="secondary" disabled={busy} onPress={() => setDraft({ ...draft, framing: true })} />
-            <DateField label="Fecha de la foto" value={draft.day} onChange={(day) => setDraft({ ...draft, day })} />
+            <Button title={t.studySection.changeFraming} variant="secondary" disabled={busy} onPress={() => setDraft({ ...draft, framing: true })} />
+            <DateField label={t.studySection.photoDate} value={draft.day} onChange={(day) => setDraft({ ...draft, day })} />
             {error ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
-            <Button title="Guardar" loading={busy} disabled={!isValidISODate(draft.day) || draft.day > todayISO()} onPress={() => void save()} />
-            <Button title="Cancelar" variant="secondary" disabled={busy} onPress={() => setDraft(null)} />
+            <Button title={t.studySection.save} loading={busy} disabled={!isValidISODate(draft.day) || draft.day > todayISO()} onPress={() => void save()} />
+            <Button title={t.studySection.cancel} variant="secondary" disabled={busy} onPress={() => setDraft(null)} />
           </>
         ) : null}
       </Sheet>
@@ -368,6 +386,7 @@ export function StudySection() {
 
 /** Los consejos para hacer las fotos, plegados en una línea: se leen al tocarla. */
 function Tips() {
+  const t = useT();
   const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
   return (
@@ -384,13 +403,12 @@ function Tips() {
           </ThemedText>
         </View>
         <ThemedText type="smallBold" themeColor="textSecondary">
-          Consejos para las fotos {expanded ? '▴' : '▾'}
+          {t.studySection.tipsForThePhotos(expanded ? '▴' : '▾')}
         </ThemedText>
       </Pressable>
       {expanded ? (
         <ThemedText type="small" themeColor="textSecondary">
-          Procura que tus fotos se parezcan entre sí: una iluminación igual o parecida y más o menos el mismo encuadre.
-          Ayuda hacerlas en el mismo sitio y con el mismo tipo de ropa.
+          {t.studySection.tryToMakeYour}
         </ThemedText>
       ) : null}
     </View>
@@ -441,6 +459,7 @@ function Viewer({
   onDelete: (id: string) => void;
   onFrame: (id: string) => void;
 }) {
+  const t = useT();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -474,9 +493,9 @@ function Viewer({
         </ScrollView>
         <View style={[styles.topBar, { top: insets.top + Spacing.two }]}>
           <ThemedText type="smallBold" style={styles.onDark}>
-            {caption(current)} · {Math.min(index, photos.length - 1) + 1} de {photos.length}
+            {t.studySection.of(caption(current), Math.min(index, photos.length - 1) + 1, photos.length)}
           </ThemedText>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} style={styles.close} hitSlop={8}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.studySection.close} onPress={onClose} style={styles.close} hitSlop={8}>
             <ThemedText style={[styles.onDark, styles.closeIcon]}>✕</ThemedText>
           </Pressable>
         </View>
@@ -486,9 +505,9 @@ function Viewer({
               {error}
             </ThemedText>
           ) : null}
-          <Button title="Encuadrar" variant="secondary" disabled={busy} onPress={() => onFrame(current.id)} />
+          <Button title={t.studySection.frame} variant="secondary" disabled={busy} onPress={() => onFrame(current.id)} />
           {/* Con `key`: al pasar de foto, una pulsación a medias no borra la siguiente. */}
-          <HoldButton key={current.id} tone="danger" title="Borrar foto" caption="Mantén pulsado" hint="Mantén pulsado para borrarla" loading={busy} onConfirm={() => onDelete(current.id)} />
+          <HoldButton key={current.id} tone="danger" title={t.studySection.deletePhoto} caption={t.studySection.hold} hint={t.studySection.holdToDeleteIt} loading={busy} onConfirm={() => onDelete(current.id)} />
         </View>
       </View>
     </Modal>

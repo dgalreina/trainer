@@ -6,6 +6,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { startOfDay, todayISO } from '@/lib/dates';
 import { getLocale } from '@/lib/language';
+import { tr } from '@/i18n';
 
 /** «12 mar» (con el año si no es este). */
 export function shortDay(day: string): string {
@@ -56,10 +57,10 @@ export function PlanView({ plan }: { plan: CoachPlan }) {
 /** Dónde va el plan hoy, en una o dos líneas. */
 export function planStatusText(plan: CoachPlan, photos: boolean): string {
   const p = planProgress(plan, todayISO(), { photos });
-  if (p.status === 'upcoming') return `Empieza el ${shortDay(plan.phases[0].startDate)}`;
-  if (p.status === 'finished') return 'El plan ha terminado';
-  const next = p.next ? ` · Próximo: ${p.next.label.charAt(0).toLowerCase()}${p.next.label.slice(1)} (${shortDay(p.next.day)})` : '';
-  return `${p.phase.name}, semana ${p.phase.week} de ${p.phase.totalWeeks} · quedan ${p.daysLeft} días${next}`;
+  if (p.status === 'upcoming') return tr().planView.startsOn(shortDay(plan.phases[0].startDate));
+  if (p.status === 'finished') return tr().planView.thePlanHasEnded;
+  const next = p.next ? tr().planView.next(p.next.label.charAt(0).toLowerCase(), p.next.label.slice(1), shortDay(p.next.day)) : '';
+  return tr().planView.weekOfDaysLeft(p.phase.name, p.phase.week, p.phase.totalWeeks, p.daysLeft, next);
 }
 
 const styles = StyleSheet.create({

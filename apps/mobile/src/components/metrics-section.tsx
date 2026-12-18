@@ -10,6 +10,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useMe } from '@/lib/me';
 import { getItem, setItem } from '@/lib/storage';
 import { getLocale } from '@/lib/language';
+import { useT } from '@/i18n';
 
 const OPEN_KEY = 'trainer.metrics.open';
 
@@ -18,6 +19,7 @@ const OPEN_KEY = 'trainer.metrics.open';
  * alrededor para aprovechar el ancho. El peso, que es lo que más se mira, sale abierto; se recuerda cómo se dejó.
  */
 export function MetricsSection() {
+  const t = useT();
   const { latestWeight } = useMe();
   const [open, setOpen] = useState({ weight: true, exercises: false });
 
@@ -40,13 +42,13 @@ export function MetricsSection() {
   return (
     <View>
       <Section
-        title="Peso"
+        title={t.metricsSection.weight}
         aside={latestWeight ? `${latestWeight.weightKg.toLocaleString(getLocale(), { maximumFractionDigits: 1 })} kg` : null}
         open={open.weight}
         onToggle={() => toggle('weight')}>
         <WeightTrendSection />
       </Section>
-      <Section title="Ejercicios" open={open.exercises} onToggle={() => toggle('exercises')}>
+      <Section title={t.metricsSection.exercises} open={open.exercises} onToggle={() => toggle('exercises')}>
         <ExerciseList />
       </Section>
     </View>

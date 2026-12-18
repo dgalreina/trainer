@@ -8,12 +8,16 @@ import { ThinkingDots } from '@/components/coach/thinking-dots';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { tr } from '@/i18n';
 
 const TAIL = 12;
 const GAP = 14;
 
 /** Frases nuestras, no de la IA: salen al momento y no cuestan nada. */
-const PHRASES = ['Estoy analizando tus fotos', 'Déjame mirarlas con calma', 'Comparando tus fotos con detalle'];
+const phrases = () => {
+  const t = tr().coachPresence;
+  return [t.iMAnalysingYour, t.letMeLookAt, t.comparingYourPhotosIn];
+};
 
 /**
  * El icono del entrenador (ya «pensando») y un bocadillo con una frase fija, en la esquina de abajo a la derecha, para las
@@ -24,11 +28,11 @@ export function CoachPresence({ active }: { active: boolean }) {
   const insets = useSafeAreaInsets();
   const appear = useRef(new Animated.Value(0)).current;
   const [visible, setVisible] = useState(active);
-  const [phrase, setPhrase] = useState(PHRASES[0]);
+  const [phrase, setPhrase] = useState(() => phrases()[0]);
 
   useEffect(() => {
     if (active) {
-      setPhrase(PHRASES[Math.floor(Math.random() * PHRASES.length)]);
+      setPhrase(phrases()[Math.floor(Math.random() * phrases().length)]);
       setVisible(true);
       Animated.timing(appear, { toValue: 1, duration: 220, useNativeDriver: false }).start();
       return;

@@ -11,6 +11,7 @@ import {
 
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/i18n';
 
 interface DietsValue {
   diets: Diet[];
@@ -29,6 +30,7 @@ interface DietsValue {
 const DietsContext = createContext<DietsValue | null>(null);
 
 export function DietsProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const { status } = useAuth();
   const [diets, setDiets] = useState<Diet[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +42,7 @@ export function DietsProvider({ children }: { children: ReactNode }) {
     try {
       setDiets(await api.get<Diet[]>('/diets'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se han podido cargar las dietas');
+      setError(err instanceof Error ? err.message : t.diets.couldnTLoadThe);
     } finally {
       setLoading(false);
     }

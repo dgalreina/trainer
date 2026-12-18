@@ -3,15 +3,22 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { tr, useT } from '@/i18n';
 
 const TRACK_HEIGHT = 3;
 /** Transparencia del carril vacío (hex, ≈ 35 %): solo el fondo, para que el relleno conserve su color pleno. */
 const TRACK_ALPHA = '59';
 
 const LABELS: Record<BalanceZone, string> = {
-  deficit: 'Déficit',
-  maintenance: 'Mantenimiento',
-  surplus: 'Superávit',
+  get deficit() {
+    return tr().balanceBar.deficit;
+  },
+  get maintenance() {
+    return tr().balanceBar.maintenance;
+  },
+  get surplus() {
+    return tr().balanceBar.surplus;
+  },
 };
 
 /** «Déficit · -300 kcal»: la zona y la cifra en texto (el color de la barra solo no basta para quien no distingue colores). */
@@ -28,7 +35,7 @@ export function BalanceLabel({
   const zone = balanceZone(balance, burn);
   return (
     <ThemedText type="small">
-      <ThemedText type="smallBold">{`${LABELS[zone]}${projected ? ' previsto' : ''}`}</ThemedText>
+      <ThemedText type="smallBold">{`${LABELS[zone]}${projected ? tr().balanceBar.projected : ''}`}</ThemedText>
       {` · ${balance > 0 ? '+' : ''}${balance} kcal`}
     </ThemedText>
   );
@@ -48,8 +55,12 @@ const PACE_COLORS = {
 } as const;
 
 const PACE_WARNING: Partial<Record<PaceLevel, string>> = {
-  surplus_high: ' · ritmo alto: sobre todo grasa',
-  deficit_high: ' · ritmo alto: puedes perder músculo',
+  get surplus_high() {
+    return tr().balanceBar.highPaceMostlyFat;
+  },
+  get deficit_high() {
+    return tr().balanceBar.highPaceYouMay;
+  },
 };
 
 const kgText = (kg: number) => `${kg > 0 ? '+' : kg < 0 ? '−' : ''}${Math.abs(kg).toFixed(1).replace('.', ',')}`;
@@ -68,6 +79,7 @@ export function BalanceBar({
   projected?: boolean;
   goal: Goal;
 }) {
+  const t = useT();
   const theme = useTheme();
   const pace = weeklyPaceKg(balance);
   const level = paceLevel(pace, goal);
@@ -82,7 +94,7 @@ export function BalanceBar({
   return (
     <View
       accessible
-      accessibilityLabel={`Ritmo${projected ? ' previsto' : ''}: ${kgText(pace)} kilos por semana`}
+      accessibilityLabel={t.balanceBar.paceKilosPerWeek(projected ? tr().balanceBar.projected : '', kgText(pace))}
       style={styles.wrap}>
       <View style={[styles.track, { backgroundColor: theme.text + TRACK_ALPHA }]}>
         <View style={[styles.fill, { left: `${left}%`, width: `${width}%`, backgroundColor: color }]} />
@@ -94,7 +106,7 @@ export function BalanceBar({
       <View style={[styles.mark, { left: `${at(0)}%`, backgroundColor: theme.text + '66' }]} />
       {target !== 0 ? <View style={[styles.dot, { left: `${at(target)}%`, backgroundColor: theme.primaryText }]} /> : null}
       <ThemedText type="small" themeColor="textSecondary" style={styles.pace}>
-        {level === 'maintenance' ? 'Sin cambio de peso a este ritmo' : `≈ ${kgText(pace)} kg por semana a este ritmo`}
+        {level === 'maintenance' ? t.balanceBar.noChangeInWeight : t.balanceBar.kgPerWeekAt(kgText(pace))}
         {PACE_WARNING[level] ?? ''}
       </ThemedText>
     </View>

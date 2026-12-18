@@ -14,6 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { buzz } from '@/lib/haptics';
+import { useT } from '@/i18n';
 
 /**
  * Cuánto hay que mantener pulsado (ms), según lo que se juegue:
@@ -72,6 +73,7 @@ export function HoldButton({
   /** Apagado: no reacciona (por ejemplo, «Nueva semana» sin nada que quitar). */
   disabled?: boolean;
 }) {
+  const t = useT();
   const theme = useTheme();
   const danger = tone === 'danger';
   const quiet = tone === 'quiet';
@@ -154,7 +156,7 @@ export function HoldButton({
   const button = (
     <Pressable
       accessibilityRole="button"
-      accessibilityHint="Mantén pulsado"
+      accessibilityHint={t.holdButton.hold}
       disabled={loading || disabled}
       onPressIn={begin}
       onPressOut={release}
@@ -195,7 +197,7 @@ export function HoldButton({
         ) : (
           // Cifras de ancho fijo: el tiempo de «Finalizar · 12:34» no hace bailar el texto cada segundo.
           <ThemedText type="smallBold" numberOfLines={1} style={{ color: labelColor, fontVariant: ['tabular-nums'] }}>
-            {showHint ? hint : pressing && warning ? 'Suelta para cancelar' : title}
+            {showHint ? hint : pressing && warning ? t.holdButton.releaseToCancel : title}
           </ThemedText>
         )}
         {caption && !loading && !showHint && !(pressing && warning) ? (

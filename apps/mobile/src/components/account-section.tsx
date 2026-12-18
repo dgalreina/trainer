@@ -5,12 +5,14 @@ import { Button } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
 import { IdentityCard } from '@/components/identity-card';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/i18n';
 
 /**
  * «Mi cuenta»: quién eres (foto, nombre de usuario y email, que se cambian aquí mismo) y lo que gastas de IA, con dos
  * botones: Ajustes y Cerrar sesión. Todo lo demás (avisos, privacidad, ayuda, catálogo…) está en Ajustes.
  */
 export function AccountSection() {
+  const t = useT();
   const router = useRouter();
   const { email, signOut } = useAuth();
   return (
@@ -19,10 +21,10 @@ export function AccountSection() {
 
       <CoachUsageCard />
 
-      <Button title="Cambiar de plan" variant="secondary" onPress={() => router.push('/plan')} />
-      <Button title="Ajustes" onPress={() => router.push('/ajustes')} />
+      <Button title={t.accountSection.changePlan} variant="secondary" onPress={() => router.push('/plan')} />
+      <Button title={t.accountSection.settings} onPress={() => router.push('/ajustes')} />
       {/* Sin ventana: se mantiene pulsado y una barra se llena. */}
-      <HoldButton tone="quiet" title="Cerrar sesión" hint="Mantén pulsado para cerrar sesión" onConfirm={() => void signOut()} />
+      <HoldButton tone="quiet" title={t.accountSection.signOut} hint={t.accountSection.holdToSignOut} onConfirm={() => void signOut()} />
     </>
   );
 }

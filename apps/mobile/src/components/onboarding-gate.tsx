@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { ThemedView } from '@/components/themed-view';
 import { Waves, WAVES_HEIGHT } from '@/components/waves';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { NOT_NEW_KEY, useAuth } from '@/lib/auth';
 import { useCoach } from '@/lib/coach';
 import { useDiets } from '@/lib/diets';
@@ -29,6 +30,7 @@ export function OnboardingGate() {
   const router = useRouter();
   const pathname = usePathname();
   const theme = useTheme();
+  const t = useT();
   const { email } = useAuth();
   const { settings, loaded, showTips } = useSettings();
   const { profile, loading: meLoading, error: meError, latestWeight } = useMe();
@@ -109,7 +111,7 @@ export function OnboardingGate() {
   return (
     <ThemedView
       style={[styles.cover, { opacity: cover ? 1 : 0, pointerEvents: cover ? 'auto' : 'none' }, fade]}
-      accessibilityLabel={cover ? 'Abriendo la app' : undefined}
+      accessibilityLabel={cover ? t.onboarding.openingApp : undefined}
       aria-hidden={!cover}>
       <Waves height={WAVES_HEIGHT} />
       <View style={styles.center}>

@@ -11,19 +11,31 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { FOOD_CATEGORY_LABELS, FOOD_CATEGORY_LIST } from '@/lib/food-labels';
 import { useFoods } from '@/lib/foods';
+import { tr, useT } from '@/i18n';
 
 const FORM_FIELDS = [
-  { key: 'name', label: 'Nombre', numeric: false },
-  { key: 'kcal', label: 'Calorías (kcal)', numeric: true },
-  { key: 'protein', label: 'Proteína (g)', numeric: true },
-  { key: 'carbs', label: 'Hidratos (g)', numeric: true },
-  { key: 'fat', label: 'Grasa (g)', numeric: true },
+  { key: 'name', get label() {
+    return tr().screensFoods.name;
+  }, numeric: false },
+  { key: 'kcal', get label() {
+    return tr().screensFoods.caloriesKcal;
+  }, numeric: true },
+  { key: 'protein', get label() {
+    return tr().screensFoods.proteinG;
+  }, numeric: true },
+  { key: 'carbs', get label() {
+    return tr().screensFoods.carbsG;
+  }, numeric: true },
+  { key: 'fat', get label() {
+    return tr().screensFoods.fatG;
+  }, numeric: true },
 ] as const;
 
 const toNumber = (text: string) => Number(text.replace(',', '.').trim() || 'NaN');
 
 /** Catálogo de alimentos con sus macros por 100 g. Se pueden añadir alimentos propios. */
 export function FoodsScreen() {
+  const t = useT();
   const router = useRouter();
   const theme = useTheme();
   const { foods, loading, error: loadError, reload, create, archive } = useFoods();
@@ -59,7 +71,7 @@ export function FoodsScreen() {
       fat: toNumber(form.fat),
     });
     if (!parsed.success) {
-      setError('Revisa el nombre y los números: kcal y macros por 100 g, sin pasarse de 100 g.');
+      setError(t.screensFoods.checkTheNameAnd);
       return;
     }
     setSaving(true);
@@ -69,7 +81,7 @@ export function FoodsScreen() {
       setAdding(false);
       setQuery('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido crear el alimento');
+      setError(err instanceof Error ? err.message : t.screensFoods.couldnTCreateThe);
     } finally {
       setSaving(false);
     }
@@ -80,22 +92,22 @@ export function FoodsScreen() {
 
   return (
     <Screen
-      title="Alimentos"
+      title={t.screensFoods.foods}
       scroll={false}
       stacked
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/dieta'))}>
       <Field
-        label="Buscar"
-        accessibilityLabel="Buscar"
+        label={t.screensFoods.search}
+        accessibilityLabel={t.screensFoods.search}
         value={query}
         onChangeText={setQuery}
-        placeholder="Pollo, arroz, plátano…"
+        placeholder={t.screensFoods.chickenRiceBanana}
         autoCapitalize="none"
       />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
         <View style={styles.chips}>
-          <Chip label="Todos" active={!category} onPress={() => setCategory(null)} />
+          <Chip label={t.screensFoods.all} active={!category} onPress={() => setCategory(null)} />
           {FOOD_CATEGORY_LIST.map((c) => (
             <Chip
               key={c}
@@ -120,7 +132,7 @@ export function FoodsScreen() {
         ListHeaderComponent={
           adding ? (
             <Card style={styles.form}>
-              <ThemedText type="smallBold">Alimento propio (valores por 100 g)</ThemedText>
+              <ThemedText type="smallBold">{t.screensFoods.yourOwnFoodValues}</ThemedText>
               {FORM_FIELDS.map(({ key: field, label, numeric }) => (
                 <Field
                   key={field}
@@ -134,19 +146,19 @@ export function FoodsScreen() {
                 />
               ))}
               <ThemedText type="small" themeColor="textSecondary">
-                Categoría: {FOOD_CATEGORY_LABELS[category ?? 'otros']} (la que tengas marcada arriba).
+                {t.screensFoods.categoryTheOneYou(FOOD_CATEGORY_LABELS[category ?? 'otros'])}
               </ThemedText>
               <ErrorText message={error} />
-              <Button title="Guardar alimento" onPress={onSave} loading={saving} />
-              <LinkButton title="Cancelar" onPress={() => setAdding(false)} centered />
+              <Button title={t.screensFoods.saveFood} onPress={onSave} loading={saving} />
+              <LinkButton title={t.screensFoods.cancel} onPress={() => setAdding(false)} centered />
             </Card>
           ) : (
-            <Button title="+ Crear alimento propio" variant="secondary" onPress={openForm} />
+            <Button title={t.screensFoods.createYourOwnFood} variant="secondary" onPress={openForm} />
           )
         }
         ListEmptyComponent={
           loading ? undefined : (
-            <ThemedText themeColor="textSecondary">No hay alimentos que coincidan.</ThemedText>
+            <ThemedText themeColor="textSecondary">{t.screensFoods.noFoodsMatch}</ThemedText>
           )
         }
         renderItem={({ item }) => (
@@ -154,16 +166,15 @@ export function FoodsScreen() {
             <View style={styles.rowText}>
               <ThemedText>{item.name}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {item.kcal} kcal · P {item.protein} · H {item.carbs} · G {item.fat} (100 g)
-                {item.ownerId ? ' · tuyo' : ''}
+                {t.screensFoods.kcalPCF(item.kcal, item.protein, item.carbs, item.fat, item.ownerId ? tr().screensFoods.yours : '')}
               </ThemedText>
             </View>
             {item.ownerId && (
               <Pressable
-                accessibilityLabel={`Archivar ${item.name}`}
+                accessibilityLabel={t.screensFoods.archive(item.name)}
                 onPress={() =>
                   archive(item).catch((err) =>
-                    setError(err instanceof Error ? err.message : 'No se ha podido archivar'),
+                    setError(err instanceof Error ? err.message : t.screensFoods.couldnTArchiveIt),
                   )
                 }
                 hitSlop={10}>

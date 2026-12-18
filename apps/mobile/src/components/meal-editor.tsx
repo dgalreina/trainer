@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDay, startOfDay } from '@/lib/dates';
 import { useFoods } from '@/lib/foods';
+import { tr, useT } from '@/i18n';
 
 export interface MealForm {
   name: string;
@@ -50,6 +51,7 @@ export function MealEditor({
   onDelete: () => Promise<void>;
   onClose: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const { foods } = useFoods();
   const byId = useMemo(() => new Map(foods.map((f) => [f.id, f])), [foods]);
@@ -84,10 +86,10 @@ export function MealEditor({
   );
 
   async function save() {
-    if (!name.trim()) return setError('Ponle un nombre a la comida');
-    if (items.length === 0) return setError('Añade al menos un alimento');
+    if (!name.trim()) return setError(t.mealEditor.giveTheMealA);
+    if (items.length === 0) return setError(t.mealEditor.addAtLeastOne);
     const match = /^(\d{2}):(\d{2})$/.exec(time);
-    if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return setError('Elige una hora válida');
+    if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return setError(t.mealEditor.chooseAValidTime);
 
     const date = startOfDay(day);
     date.setHours(Number(match[1]), Number(match[2]));
@@ -97,7 +99,7 @@ export function MealEditor({
     try {
       await onSave({ name: name.trim(), date, items });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido guardar la comida');
+      setError(err instanceof Error ? err.message : t.mealEditor.couldnTSaveThe);
     } finally {
       setSaving(false);
     }
@@ -109,7 +111,7 @@ export function MealEditor({
     try {
       await onDelete();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido borrar la comida');
+      setError(err instanceof Error ? err.message : t.mealEditor.couldnTDeleteThe);
     } finally {
       setSaving(false);
     }
@@ -117,12 +119,12 @@ export function MealEditor({
 
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <ThemedText type="smallBold">Comida del {formatDay(day)}</ThemedText>
+      <ThemedText type="smallBold">{t.mealEditor.mealOn(formatDay(day))}</ThemedText>
 
       {!canDelete && diet && diet.meals.length > 0 && (
         <>
           <ThemedText type="small" themeColor="textSecondary">
-            Empezar desde tu dieta «{diet.name}»:
+            {t.mealEditor.startFromYourDiet(diet.name)}
           </ThemedText>
           <View style={styles.chips}>
             {diet.meals.map((meal) => (
@@ -142,14 +144,14 @@ export function MealEditor({
       )}
 
       <Field
-        label="Nombre"
-        accessibilityLabel="Nombre de la comida"
+        label={t.mealEditor.name}
+        accessibilityLabel={t.mealEditor.mealName}
         value={name}
         onChangeText={setName}
-        placeholder="Desayuno, Comida, Cena…"
+        placeholder={t.mealEditor.breakfastLunchDinner}
         style={{ backgroundColor: theme.backgroundSelected }}
       />
-      <TimeField label="Hora" value={time} onChange={setTime} background={theme.backgroundSelected} />
+      <TimeField label={t.mealEditor.time} value={time} onChange={setTime} background={theme.backgroundSelected} />
 
       {items.map((item, index) => {
         const food = byId.get(item.foodId);
@@ -173,7 +175,7 @@ export function MealEditor({
             {/* Un toque abre el cambio de cantidad, como en la dieta. */}
             <Pressable
               accessibilityRole="button"
-              accessibilityHint="Toca para cambiar la cantidad"
+              accessibilityHint={t.mealEditor.tapToChangeThe}
               onPress={() => {
                 if (!food) return;
                 setPicking(false);
@@ -181,16 +183,16 @@ export function MealEditor({
               }}
               style={styles.itemText}>
               <ThemedText>
-                {item.grams} g · {food?.name ?? 'Alimento'}
+                {t.mealEditor.g(item.grams, food?.name ?? tr().mealEditor.food)}
               </ThemedText>
               {macros && (
                 <ThemedText type="small" themeColor="textSecondary">
-                  {macros.kcal} kcal · P {macros.protein} · H {macros.carbs} · G {macros.fat}
+                  {t.mealEditor.kcalPCF(macros.kcal, macros.protein, macros.carbs, macros.fat)}
                 </ThemedText>
               )}
             </Pressable>
             <Pressable
-              accessibilityLabel={`Quitar ${food?.name ?? 'alimento'}`}
+              accessibilityLabel={t.mealEditor.remove(food?.name ?? 'alimento')}
               hitSlop={10}
               onPress={() => {
                 setEditing(null);
@@ -213,7 +215,7 @@ export function MealEditor({
         />
       ) : (
         <LinkButton
-          title="+ Añadir alimento"
+          title={t.mealEditor.addFood}
           onPress={() => {
             setEditing(null);
             setPicking(true);
@@ -223,13 +225,13 @@ export function MealEditor({
 
       {items.length > 0 && (
         <ThemedText type="small" themeColor="textSecondary">
-          Total: {total.kcal} kcal · P {total.protein} · H {total.carbs} · G {total.fat}
+          {t.mealEditor.totalKcalPC(total.kcal, total.protein, total.carbs, total.fat)}
         </ThemedText>
       )}
       <ErrorText message={error} />
-      <Button title="Guardar comida" onPress={save} loading={saving} />
-      {canDelete && <Button variant="danger" title="Borrar comida" onPress={remove} disabled={saving} />}
-      <Button variant="secondary" title="Cancelar" onPress={onClose} />
+      <Button title={t.mealEditor.saveMeal} onPress={save} loading={saving} />
+      {canDelete && <Button variant="danger" title={t.mealEditor.deleteMeal} onPress={remove} disabled={saving} />}
+      <Button variant="secondary" title={t.mealEditor.cancel} onPress={onClose} />
     </Sheet>
   );
 }

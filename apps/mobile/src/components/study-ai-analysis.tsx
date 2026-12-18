@@ -10,15 +10,28 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, api } from '@/lib/api';
 import { useCoach } from '@/lib/coach';
+import { tr, useT } from '@/i18n';
 
 const CHANGE_MARK: Record<StudyChange, string> = { more: '▲', slightly_more: '△', same: '=', slightly_less: '▽', less: '▼', unclear: '?' };
 const CHANGE_LABEL: Record<StudyChange, string> = {
-  more: 'Más marcado',
-  slightly_more: 'Algo más marcado',
-  same: 'Igual',
-  slightly_less: 'Algo menos marcado',
-  less: 'Menos marcado',
-  unclear: 'No se aprecia',
+  get more() {
+    return tr().studyAiAnalysis.moreDefined;
+  },
+  get slightly_more() {
+    return tr().studyAiAnalysis.somewhatMoreDefined;
+  },
+  get same() {
+    return tr().studyAiAnalysis.same;
+  },
+  get slightly_less() {
+    return tr().studyAiAnalysis.somewhatLessDefined;
+  },
+  get less() {
+    return tr().studyAiAnalysis.lessDefined;
+  },
+  get unclear() {
+    return tr().studyAiAnalysis.notVisible;
+  },
 };
 
 /** Cada cuánto se pregunta por el resultado mientras el entrenador mira las fotos. */
@@ -40,6 +53,7 @@ export interface StudyAnalysis {
  * (`StudyAiResult`) van en sitios distintos de la pantalla y comparten este estado.
  */
 export function useStudyAnalysis(before: StudyPhoto, after: StudyPhoto, facts: StudyFacts, consented: boolean): StudyAnalysis {
+  const t = useT();
   const { usage } = useCoach();
   const [stored, setComparison] = useState<StudyComparison | null>(null);
   // Una respuesta que llega tarde de otra pareja de fotos no se pinta bajo las actuales.
@@ -86,7 +100,7 @@ export function useStudyAnalysis(before: StudyPhoto, after: StudyPhoto, facts: S
       try {
         setComparison(await api.post<StudyComparison>('/me/study/comparisons', { beforeId: before.id, afterId: after.id, facts, again }));
       } catch (e) {
-        setError(e instanceof ApiError ? e.message : 'No se pudo pedir el análisis. Prueba de nuevo.');
+        setError(e instanceof ApiError ? e.message : t.studyAiAnalysis.couldnTRequestThe);
       } finally {
         setAsking(false);
       }
@@ -108,6 +122,7 @@ export function useStudyAnalysis(before: StudyPhoto, after: StudyPhoto, facts: S
  * se corta con un difuminado si no cabe, y «Leer más», que abre el análisis entero (`StudyAnalysisDetail`).
  */
 export function StudyAiPanel({ analysis, onReadMore }: { analysis: StudyAnalysis; onReadMore: () => void }) {
+  const t = useT();
   const theme = useTheme();
   const { comparison, running, error, ask } = analysis;
   if (!analysis.available) return null;
@@ -125,10 +140,10 @@ export function StudyAiPanel({ analysis, onReadMore }: { analysis: StudyAnalysis
       <View style={styles.panel}>
         {retry && !running ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-            {comparison?.unavailable ? 'El entrenador no está disponible ahora mismo. Prueba más tarde.' : 'No he podido analizar las fotos esta vez.'}
+            {comparison?.unavailable ? t.studyAiAnalysis.theCoachIsnT : t.studyAiAnalysis.iCouldnTAnalyse}
           </ThemedText>
         ) : null}
-        <AskButton analysis={analysis} title={retry ? 'Intentarlo de nuevo' : 'Pedir análisis al entrenador'} />
+        <AskButton analysis={analysis} title={retry ? t.studyAiAnalysis.tryAgain : t.studyAiAnalysis.askTheCoachFor} />
         {errorText}
       </View>
     );
@@ -142,12 +157,12 @@ export function StudyAiPanel({ analysis, onReadMore }: { analysis: StudyAnalysis
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Leer el análisis entero"
+          accessibilityLabel={t.studyAiAnalysis.readTheWholeAnalysis}
           onPress={onReadMore}
           hitSlop={8}
           style={styles.more}>
           <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-            Leer más
+            {t.studyAiAnalysis.readMore}
           </ThemedText>
         </Pressable>
       </View>
@@ -157,12 +172,13 @@ export function StudyAiPanel({ analysis, onReadMore }: { analysis: StudyAnalysis
 }
 
 function AskButton({ analysis, title }: { analysis: StudyAnalysis; title: string }) {
+  const t = useT();
   return (
     <HoldButton
       tone="ai"
       title={title}
-      caption="Mantén pulsado"
-      hint="Mantén pulsado para pedirlo"
+      caption={t.studyAiAnalysis.hold}
+      hint={t.studyAiAnalysis.holdToRequestIt}
       duration={HOLD_LIGHT_MS}
       loading={analysis.running}
       onConfirm={() => void analysis.ask(Boolean(analysis.comparison))}
@@ -172,20 +188,21 @@ function AskButton({ analysis, title }: { analysis: StudyAnalysis; title: string
 
 /** El análisis entero, en una tarjeta por encima de todo, con una ✕ grande para cerrarla. */
 export function StudyAnalysisDetail({ analysis, onClose }: { analysis: StudyAnalysis; onClose: () => void }) {
+  const t = useT();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { comparison } = analysis;
   if (comparison?.status !== 'done') return null;
   return (
     <View style={[StyleSheet.absoluteFill, styles.backdrop, { paddingTop: insets.top + Spacing.three, paddingBottom: insets.bottom + Spacing.three }]}>
-      <Pressable accessibilityLabel="Cerrar" style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Pressable accessibilityLabel={t.studyAiAnalysis.close} style={StyleSheet.absoluteFill} onPress={onClose} />
       <View style={[styles.sheet, { backgroundColor: theme.skySoft, borderColor: theme.sky }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el análisis" onPress={onClose} hitSlop={8} style={[styles.close, { backgroundColor: theme.background }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.studyAiAnalysis.closeTheAnalysis} onPress={onClose} hitSlop={8} style={[styles.close, { backgroundColor: theme.background }]}>
           <ThemedText style={styles.closeMark}>✕</ThemedText>
         </Pressable>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetBody}>
           <ThemedText type="smallBold" style={styles.sheetTitle}>
-            Lo que aprecia el entrenador
+            {t.studyAiAnalysis.whatTheCoachNotices}
           </ThemedText>
           <ThemedText type="default">{comparison.summary}</ThemedText>
           {comparison.zones?.map((z) => (
@@ -207,7 +224,7 @@ export function StudyAnalysisDetail({ analysis, onClose }: { analysis: StudyAnal
             </ThemedText>
           ) : null}
           <ThemedText type="small" themeColor="textSecondary">
-            Son indicios, no medidas: la luz, la postura y el día influyen.
+            {t.studyAiAnalysis.theseAreHintsNot}
           </ThemedText>
           {/* Rehacerlo va al final de la ficha, pequeño (con un tope diario). */}
           {comparison.runsLeft > 0 ? (
@@ -215,8 +232,8 @@ export function StudyAnalysisDetail({ analysis, onClose }: { analysis: StudyAnal
               <HoldButton
                 compact
                 tone="ai"
-                title="Volver a analizar"
-                hint="Mantén pulsado para analizar de nuevo"
+                title={t.studyAiAnalysis.analyseAgain}
+                hint={t.studyAiAnalysis.holdToAnalyseAgain}
                 duration={HOLD_LIGHT_MS}
                 loading={analysis.running}
                 onConfirm={() => void analysis.ask(true)}

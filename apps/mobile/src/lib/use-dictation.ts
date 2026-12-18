@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import { tr, useT } from '@/i18n';
 
 /** Lo mínimo que usamos de la API de reconocimiento de voz del navegador (no está en los tipos de TypeScript). */
 interface Recognition {
@@ -21,11 +22,21 @@ function recognitionClass(): (new () => Recognition) | null {
 }
 
 const ERRORS: Record<string, string> = {
-  'not-allowed': 'Permite el micrófono para poder dictar.',
-  'service-not-allowed': 'Permite el micrófono y el dictado en los ajustes del móvil.',
-  'no-speech': 'No te he oído. Prueba otra vez.',
-  'audio-capture': 'No encuentro el micrófono.',
-  network: 'Sin conexión para el dictado.',
+  get 'not-allowed'() {
+    return tr().useDictation.allowTheMicrophoneTo;
+  },
+  get 'service-not-allowed'() {
+    return tr().useDictation.allowTheMicrophoneAnd;
+  },
+  get 'no-speech'() {
+    return tr().useDictation.iDidnTHear;
+  },
+  get 'audio-capture'() {
+    return tr().useDictation.iCanTFind;
+  },
+  get network() {
+    return tr().useDictation.noConnectionForDictation;
+  },
 };
 
 /**
@@ -34,6 +45,7 @@ const ERRORS: Record<string, string> = {
  * En nativo `supported` es false: ahí irá el reconocimiento de Apple al hacer la app de iPhone.
  */
 export function useDictation(onText: (text: string) => void) {
+  const t = useT();
   const supported = recognitionClass() !== null;
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +68,7 @@ export function useDictation(onText: (text: string) => void) {
       callback.current(text.trim());
     };
     r.onerror = (e) => {
-      if (e.error !== 'aborted') setError(ERRORS[e.error] ?? 'El dictado ha fallado.');
+      if (e.error !== 'aborted') setError(ERRORS[e.error] ?? t.useDictation.dictationFailed);
     };
     r.onend = () => {
       rec.current = null;
@@ -69,7 +81,7 @@ export function useDictation(onText: (text: string) => void) {
       setListening(true);
     } catch {
       rec.current = null;
-      setError('No se ha podido empezar el dictado.');
+      setError(t.useDictation.couldnTStartDictation);
     }
   }, []);
 

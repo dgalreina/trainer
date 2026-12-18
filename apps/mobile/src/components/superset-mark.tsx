@@ -3,18 +3,20 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 /** La marca entre dos ejercicios encadenados: un eslabón y «SUPERSERIE» (como en zitytraining). */
 export function SupersetMark() {
+  const t = useT();
   const theme = useTheme();
   return (
-    <View style={styles.mark} accessibilityLabel="Superserie con el siguiente ejercicio">
+    <View style={styles.mark} accessibilityLabel={t.supersetMark.supersetWithTheNext}>
       <View style={styles.link}>
         <View style={[styles.ring, styles.ringLeft, { borderColor: theme.primaryText }]} />
         <View style={[styles.ring, styles.ringRight, { borderColor: theme.primaryText }]} />
       </View>
       <ThemedText type="small" themeColor="primaryText" style={styles.text}>
-        SUPERSERIE
+        {t.supersetMark.superset}
       </ThemedText>
     </View>
   );

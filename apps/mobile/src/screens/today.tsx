@@ -26,6 +26,7 @@ import { useSettings } from '@/lib/settings';
 import { getItem } from '@/lib/storage';
 import { useTrainings } from '@/lib/trainings';
 import { draftKey, parseDraft } from '@/lib/workout-draft';
+import { useT } from '@/i18n';
 
 /** Un entreno empezado hace más que esto se da por olvidado: no se entra solo en él. */
 const RESUME_WITHIN_MS = 6 * 3_600_000;
@@ -33,6 +34,7 @@ const RESUME_WITHIN_MS = 6 * 3_600_000;
 const MAX_WAIT_MS = 6000;
 
 export function TodayScreen() {
+  const t = useT();
   const router = useRouter();
   const theme = useTheme();
   const { trainings, loading, error, refresh } = useTrainings();
@@ -184,13 +186,13 @@ export function TodayScreen() {
     <View style={styles.newWeek}>
       {allDone ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.newWeekText}>
-          Ya has hecho todas las rutinas. ¿Quieres empezar una nueva semana?
+          {t.today.youVeDoneAll}
         </ThemedText>
       ) : null}
       {/* Sin ventana: se mantiene pulsado y una barra se llena. Quita los tics de las rutinas; no se borra ningún entreno. */}
       <HoldButton
-        title="Nueva semana"
-        hint="Mantén pulsado para empezar"
+        title={t.today.newWeek}
+        hint={t.today.holdToStart}
         tone={allDone ? 'primary' : 'quiet'}
         disabled={done.size === 0}
         onConfirm={() => void resetRoutines().then(() => setDone(new Set()), () => {})}
@@ -200,7 +202,7 @@ export function TodayScreen() {
 
   return (
     <Screen
-      title="¿Qué vas a entrenar hoy?"
+      title={t.today.whatAreYouTraining}
       compactTitle
       action={
         ready && activeTraining ? (
@@ -221,30 +223,30 @@ export function TodayScreen() {
       {!activeTraining ? (
         <Card tone="primarySoft" style={styles.empty}>
           <ThemedText type="smallBold">
-            {trainings.length === 0 ? 'Aún no tienes entrenamiento' : 'No hay un entrenamiento actual'}
+            {trainings.length === 0 ? t.today.youDonTHave : t.today.thereSNoCurrent}
           </ThemedText>
           <ThemedText themeColor="textSecondary">
             {trainings.length > 0
-              ? 'Elige cuál estás haciendo ahora para verlo aquí.'
+              ? t.today.chooseWhichOneYou
               : welcomePending
-                ? 'Contesta unas preguntas rápidas para ajustar la app a ti.'
+                ? t.today.answerAFewQuick
                 : hasAi
-                  ? 'Pídeselo a tu entrenador: te prepara uno a tu medida. También puedes empezar con una plantilla o crearlo a mano.'
-                  : 'Empieza con una plantilla en «Entrenos» o crea el tuyo a mano.'}
+                  ? t.today.askYourCoachIt
+                  : t.today.startWithATemplate}
           </ThemedText>
           {trainings.length === 0 && welcomePending ? (
-            <Button title="Hacer la bienvenida" onPress={() => router.push('/bienvenida')} />
+            <Button title={t.today.doTheWelcome} onPress={() => router.push('/bienvenida')} />
           ) : trainings.length === 0 && hasAi ? (
-            <Button title="Hablar con mi entrenador" onPress={() => setOpen(true)} />
+            <Button title={t.today.talkToMyCoach} onPress={() => setOpen(true)} />
           ) : null}
           <Button
             variant={trainings.length === 0 && (welcomePending || hasAi) ? 'secondary' : 'primary'}
-            title={trainings.length === 0 ? 'Crear un entrenamiento' : 'Elegir entrenamiento'}
+            title={trainings.length === 0 ? t.today.createATrainingPlan : t.today.chooseTrainingPlan}
             onPress={() =>
               trainings.length === 0
                 ? newTraining().then(
                     () => setCreateError(null),
-                    (err) => setCreateError(err instanceof Error ? err.message : 'No se ha podido crear'),
+                    (err) => setCreateError(err instanceof Error ? err.message : t.today.couldnTCreateIt),
                   )
                 : router.navigate('/entrenamientos')
             }
@@ -255,10 +257,10 @@ export function TodayScreen() {
           {activeTraining.routines.length === 0 ? (
             <Card style={styles.empty}>
               <ThemedText themeColor="textSecondary">
-                Este entrenamiento aún no tiene rutinas. Añade una por cada día de entreno.
+                {t.today.thisTrainingPlanHas}
               </ThemedText>
               <Button
-                title="Añadir rutina"
+                title={t.today.addRoutine}
                 onPress={() => newRoutine(activeTraining.id)}
               />
             </Card>
@@ -280,7 +282,7 @@ export function TodayScreen() {
                   const summary = routineSummary(routine, byId);
                   const started = inProgress.has(routine.id);
                   // Sin nombre, se muestran los primeros ejercicios: no hay «Día N» al que agarrarse.
-                  const title = routine.name || summary.preview || 'Rutina sin ejercicios';
+                  const title = routine.name || summary.preview || t.today.routineWithNoExercises;
                   return (
                     <Card
                       key={routine.id}
@@ -309,13 +311,13 @@ export function TodayScreen() {
                   <>
                     {free.length > 0 && doneList.length > 0 ? (
                       <ThemedText type="smallBold" themeColor="textSecondary">
-                        Disponibles
+                        {t.today.available}
                       </ThemedText>
                     ) : null}
                     {free.map((routine) => card(routine, null))}
                     {doneList.length > 0 ? (
                       <ThemedText type="smallBold" themeColor="textSecondary" style={styles.groupTitle}>
-                        Hechas esta semana
+                        {t.today.doneThisWeek}
                       </ThemedText>
                     ) : null}
                     {doneList.map((routine, i) => card(routine, i))}

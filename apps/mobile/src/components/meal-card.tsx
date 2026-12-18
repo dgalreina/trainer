@@ -16,6 +16,7 @@ import { ThemedText } from '@/components/themed-text';
 import { TimeField } from '@/components/time-field';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 const MAX_RESULTS = 8;
 
@@ -38,6 +39,7 @@ export function MealCard({
   onChange: (changes: UpdateMeal) => Promise<void>;
   onRemove: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -54,7 +56,7 @@ export function MealCard({
     try {
       await onChange(changes);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido guardar');
+      setError(err instanceof Error ? err.message : t.mealCard.couldnTSave);
       throw err;
     }
   }
@@ -79,13 +81,13 @@ export function MealCard({
             {meal.time} · {meal.name}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {total.kcal} kcal · P {total.protein} · H {total.carbs} · G {total.fat}
+            {t.mealCard.kcalPCF(total.kcal, total.protein, total.carbs, total.fat)}
           </ThemedText>
         </View>
         {/* El lápiz abre la edición de nombre y hora; con la edición abierta se cierra con ✓. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={editing ? 'Cerrar edición' : 'Editar comida'}
+          accessibilityLabel={editing ? t.mealCard.closeEditing : t.mealCard.editMeal}
           onPress={() => setEditing((v) => !v)}
           hitSlop={10}
           style={styles.edit}>
@@ -108,18 +110,18 @@ export function MealCard({
           <View style={styles.editRow}>
             <View style={styles.editName}>
               <Field
-                label="Nombre"
-                accessibilityLabel="Nombre de la comida"
+                label={t.mealCard.name}
+                accessibilityLabel={t.mealCard.mealName}
                 value={name}
                 onChangeText={setName}
                 style={{ backgroundColor: theme.backgroundSelected }}
               />
             </View>
             <View style={styles.editTime}>
-              <TimeField label="Hora" value={time} onChange={setTime} background={theme.backgroundSelected} />
+              <TimeField label={t.mealCard.time} value={time} onChange={setTime} background={theme.backgroundSelected} />
             </View>
           </View>
-          <LinkButton title="Borrar comida" onPress={onRemove} />
+          <LinkButton title={t.mealCard.deleteMeal} onPress={onRemove} />
         </View>
       )}
 
@@ -144,7 +146,7 @@ export function MealCard({
           <View key={`${item.foodId}-${index}`} style={styles.item}>
             {/* Un toque abre el cambio de cantidad. */}
             <Pressable
-              accessibilityHint="Toca para cambiar la cantidad"
+              accessibilityHint={t.mealCard.tapToChangeThe}
               onPress={() => {
                 if (!food) return;
                 setAdding(false);
@@ -152,16 +154,16 @@ export function MealCard({
               }}
               style={[styles.headerText, noSelect]}>
               <ThemedText>
-                {item.grams} g · {food?.name ?? 'Alimento no disponible'}
+                {t.mealCard.g(item.grams, food?.name ?? t.mealCard.foodNotAvailable)}
               </ThemedText>
               {macros && (
                 <ThemedText type="small" themeColor="textSecondary">
-                  {macros.kcal} kcal · P {macros.protein} · H {macros.carbs} · G {macros.fat}
+                  {t.mealCard.kcalPCF(macros.kcal, macros.protein, macros.carbs, macros.fat)}
                 </ThemedText>
               )}
             </Pressable>
             <Pressable
-              accessibilityLabel={`Quitar ${food?.name ?? 'alimento'}`}
+              accessibilityLabel={t.mealCard.remove(food?.name ?? 'alimento')}
               hitSlop={10}
               onPress={() => run({ items: meal.items.filter((_, i) => i !== index) }).catch(() => {})}>
               <ThemedText type="small" style={{ color: theme.textSecondary }}>✕</ThemedText>
@@ -172,7 +174,7 @@ export function MealCard({
 
       {meal.items.length === 0 && !adding && (
         <ThemedText type="small" themeColor="textSecondary">
-          Sin alimentos todavía.
+          {t.mealCard.noFoodsYet}
         </ThemedText>
       )}
 
@@ -187,7 +189,7 @@ export function MealCard({
         />
       ) : (
         <LinkButton
-          title="+ Añadir alimento"
+          title={t.mealCard.addFood}
           onPress={() => {
             setEditingItem(null);
             setAdding(true);
@@ -211,6 +213,7 @@ export function ItemEditor({
   onSave: (grams: number) => Promise<void>;
   onCancel: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const [text, setText] = useState(String(grams));
   const [saving, setSaving] = useState(false);
@@ -220,13 +223,13 @@ export function ItemEditor({
   const preview = amount > 0 ? foodMacros(food, amount) : null;
 
   async function save() {
-    if (!(amount > 0 && amount <= 5000)) return setError('Escribe los gramos (entre 1 y 5000)');
+    if (!(amount > 0 && amount <= 5000)) return setError(t.mealCard.enterTheGramsBetween);
     setSaving(true);
     setError(null);
     try {
       await onSave(amount);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido guardar');
+      setError(err instanceof Error ? err.message : t.mealCard.couldnTSave);
       setSaving(false);
     }
   }
@@ -235,8 +238,8 @@ export function ItemEditor({
     <View style={[styles.picker, { backgroundColor: theme.backgroundSelected }]}>
       <ThemedText type="smallBold">{food.name}</ThemedText>
       <Field
-        label="Cantidad (g)"
-        accessibilityLabel="Gramos"
+        label={t.mealCard.amountG}
+        accessibilityLabel={t.mealCard.grams}
         value={text}
         onChangeText={setText}
         keyboardType="decimal-pad"
@@ -258,12 +261,12 @@ export function ItemEditor({
       )}
       {preview && (
         <ThemedText type="small" themeColor="textSecondary">
-          {preview.kcal} kcal · P {preview.protein} · H {preview.carbs} · G {preview.fat}
+          {t.mealCard.kcalPCF(preview.kcal, preview.protein, preview.carbs, preview.fat)}
         </ThemedText>
       )}
       <ErrorText message={error} />
-      <Button title="Guardar cantidad" onPress={save} loading={saving} />
-      <LinkButton title="Cancelar" onPress={onCancel} centered />
+      <Button title={t.mealCard.saveAmount} onPress={save} loading={saving} />
+      <LinkButton title={t.mealCard.cancel} onPress={onCancel} centered />
     </View>
   );
 }
@@ -278,6 +281,7 @@ export function FoodPicker({
   onPick: (foodId: string, grams: number) => Promise<void>;
   onCancel: () => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<Food | null>(null);
@@ -297,13 +301,13 @@ export function FoodPicker({
 
   async function add() {
     if (!chosen) return;
-    if (!(amount > 0 && amount <= 5000)) return setError('Escribe los gramos (entre 1 y 5000)');
+    if (!(amount > 0 && amount <= 5000)) return setError(t.mealCard.enterTheGramsBetween);
     setSaving(true);
     setError(null);
     try {
       await onPick(chosen.id, amount);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido añadir');
+      setError(err instanceof Error ? err.message : t.mealCard.couldnTAddIt);
       setSaving(false);
     }
   }
@@ -314,8 +318,8 @@ export function FoodPicker({
         <>
           <ThemedText type="smallBold">{chosen.name}</ThemedText>
           <Field
-            label="Cantidad (g)"
-            accessibilityLabel="Gramos"
+            label={t.mealCard.amountG}
+            accessibilityLabel={t.mealCard.grams}
             value={grams}
             onChangeText={setGrams}
             keyboardType="decimal-pad"
@@ -337,28 +341,28 @@ export function FoodPicker({
           )}
           {preview && (
             <ThemedText type="small" themeColor="textSecondary">
-              {preview.kcal} kcal · P {preview.protein} · H {preview.carbs} · G {preview.fat}
+              {t.mealCard.kcalPCF(preview.kcal, preview.protein, preview.carbs, preview.fat)}
             </ThemedText>
           )}
           <ErrorText message={error} />
-          <Button title="Añadir a la comida" onPress={add} loading={saving} />
-          <LinkButton title="Elegir otro alimento" onPress={() => setChosen(null)} centered />
+          <Button title={t.mealCard.addToTheMeal} onPress={add} loading={saving} />
+          <LinkButton title={t.mealCard.chooseAnotherFood} onPress={() => setChosen(null)} centered />
         </>
       ) : (
         <>
           <Field
-            label="Buscar alimento"
-            accessibilityLabel="Buscar alimento"
+            label={t.mealCard.searchFood}
+            accessibilityLabel={t.mealCard.searchFood}
             value={query}
             onChangeText={setQuery}
-            placeholder="Pollo, arroz, plátano…"
+            placeholder={t.mealCard.chickenRiceBanana}
             autoCapitalize="none"
             autoFocus
             style={{ backgroundColor: theme.backgroundElement }}
           />
           {key && results.length === 0 && (
             <ThemedText type="small" themeColor="textSecondary">
-              No hay nada con ese nombre. Puedes crearlo en el catálogo de alimentos.
+              {t.mealCard.nothingWithThatName}
             </ThemedText>
           )}
           {results.map((food) => (
@@ -372,11 +376,11 @@ export function FoodPicker({
               style={styles.result}>
               <ThemedText>{food.name}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {food.kcal} kcal / 100 g
+                {t.mealCard.kcal100G(food.kcal)}
               </ThemedText>
             </Pressable>
           ))}
-          <LinkButton title="Cancelar" onPress={onCancel} centered />
+          <LinkButton title={t.mealCard.cancel} onPress={onCancel} centered />
         </>
       )}
     </View>

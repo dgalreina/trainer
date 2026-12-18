@@ -10,12 +10,14 @@ import { Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 /**
  * Lo que ve una cuenta que ha pedido borrarse, en lugar de la app: puede recuperarla, borrarla ya (mantener pulsado 5 s)
  * o cerrar sesión. Hasta que pase la fecha nadie la ve en la app.
  */
 export function AccountPending({ deleteAt, onRecover }: { deleteAt: string; onRecover: () => Promise<void> }) {
+  const t = useT();
   const { signOut } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function AccountPending({ deleteAt, onRecover }: { deleteAt: string; onRe
     try {
       await onRecover();
     } catch {
-      setError('No se ha podido recuperar. Prueba otra vez.');
+      setError(t.accountPending.couldnTRecoverIt);
       setBusy(false);
     }
   }
@@ -39,7 +41,7 @@ export function AccountPending({ deleteAt, onRecover }: { deleteAt: string; onRe
       // La cuenta ya no existe: se cierra la sesión.
       await signOut();
     } catch {
-      setError('No se ha podido borrar. Prueba otra vez.');
+      setError(t.accountPending.couldnTDeleteIt);
     }
   }
 
@@ -47,12 +49,11 @@ export function AccountPending({ deleteAt, onRecover }: { deleteAt: string; onRe
     <ThemedView style={styles.fill}>
       <Waves height={WAVES_HEIGHT} />
       <View style={styles.body}>
-        <ThemedText type="subtitle">Tu cuenta se borrará el {date}</ThemedText>
+        <ThemedText type="subtitle">{t.accountPending.yourAccountWillBe(date)}</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Ese día se borrarán para siempre tu perfil, tus entrenos, tu dieta, tus fotos y tus conversaciones. Hasta entonces nadie te ve
-          en la app y puedes cambiar de idea.
+          {t.accountPending.onThatDayYour}
         </ThemedText>
-        <Button title="Recuperar mi cuenta" onPress={() => void recover()} loading={busy} />
+        <Button title={t.accountPending.recoverMyAccount} onPress={() => void recover()} loading={busy} />
         {error ? (
           <ThemedText type="small" themeColor="danger">
             {error}
@@ -60,13 +61,13 @@ export function AccountPending({ deleteAt, onRecover }: { deleteAt: string; onRe
         ) : null}
         <HoldButton
           tone="danger"
-          title="Borrar ahora"
-          hint="Mantén pulsado para borrar ya"
-          warning="Se borrará todo ahora mismo y no se puede deshacer"
+          title={t.accountPending.deleteNow}
+          hint={t.accountPending.holdToDeleteNow}
+          warning={tr().accountPending.deleteNowWarning}
           duration={HOLD_CRITICAL_MS}
           onConfirm={() => void deleteNow()}
         />
-        <Button title="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+        <Button title={t.accountPending.signOut} variant="secondary" onPress={() => void signOut()} />
       </View>
     </ThemedView>
   );
@@ -74,17 +75,17 @@ export function AccountPending({ deleteAt, onRecover }: { deleteAt: string; onRe
 
 /** Lo que ve una cuenta suspendida por un administrador, en lugar de la app. */
 export function AccountSuspended() {
+  const t = useT();
   const { signOut } = useAuth();
   return (
     <ThemedView style={styles.fill}>
       <Waves height={WAVES_HEIGHT} />
       <View style={styles.body}>
-        <ThemedText type="subtitle">Tu cuenta está suspendida</ThemedText>
+        <ThemedText type="subtitle">{t.accountPending.yourAccountIsSuspended}</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Un administrador ha suspendido tu cuenta, así que de momento no puedes usar la app. Si crees que es un error, contacta con
-          quien te invitó a la app.
+          {t.accountPending.anAdministratorHasSuspended}
         </ThemedText>
-        <Button title="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+        <Button title={t.accountPending.signOut} variant="secondary" onPress={() => void signOut()} />
       </View>
     </ThemedView>
   );

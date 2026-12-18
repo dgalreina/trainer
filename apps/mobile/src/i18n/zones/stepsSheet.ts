@@ -1,0 +1,41 @@
+import { zone } from '../zone';
+
+/** Textos de `components/steps-sheet.tsx`. */
+export const stepsSheet = zone(
+  {
+    enterTheDayS: (a: string | number) => `Escribe los pasos del día (de 1 a ${a})`,
+    chooseAValidTime: 'Elige una hora válida',
+    thatTimeHasnT: 'Esa hora aún no ha llegado: pon los pasos que llevas hasta ahora',
+    couldnTSaveThe: 'No se han podido guardar los pasos',
+    deleteSteps: 'Borrar pasos',
+    thisDaySSteps: 'Se borrarán los pasos de este día.',
+    delete: 'Borrar',
+    couldnTDeleteThe: 'No se han podido borrar los pasos',
+    stepsOn: (a: string | number) => `Pasos del ${a}`,
+    theOnesYouVe: 'Los que llevas andados hoy desde las 00:00 hasta esa hora, como los marca Salud.',
+    steps: 'Pasos',
+    cumulativeSteps: 'Pasos acumulados',
+    steps2: 'pasos',
+    until: 'Hasta las',
+    saveSteps: 'Guardar pasos',
+    cancel: 'Cancelar',
+  },
+  {
+    enterTheDayS: (a: string | number) => `Enter the day's steps (from 1 to ${a})`,
+    chooseAValidTime: 'Choose a valid time',
+    thatTimeHasnT: 'That time hasn\'t arrived yet: enter the steps you have so far',
+    couldnTSaveThe: 'Couldn\'t save the steps',
+    deleteSteps: 'Delete steps',
+    thisDaySSteps: 'This day\'s steps will be deleted.',
+    delete: 'Delete',
+    couldnTDeleteThe: 'Couldn\'t delete the steps',
+    stepsOn: (a: string | number) => `Steps on ${a}`,
+    theOnesYouVe: 'The ones you\'ve walked today from 00:00 to that time, as Health shows them.',
+    steps: 'Steps',
+    cumulativeSteps: 'Cumulative steps',
+    steps2: 'steps',
+    until: 'Until',
+    saveSteps: 'Save steps',
+    cancel: 'Cancel',
+  },
+);

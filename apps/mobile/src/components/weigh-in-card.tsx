@@ -9,6 +9,7 @@ import { Spacing } from '@/constants/theme';
 import { formatDay, startOfDay } from '@/lib/dates';
 import { confirmAction } from '@/lib/confirm';
 import { useMe } from '@/lib/me';
+import { useT } from '@/i18n';
 
 const MIN_KG = 20;
 const MAX_KG = 400;
@@ -35,6 +36,7 @@ export function WeighInSheet({
   kg?: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const { addWeight, updateWeight, removeWeight } = useMe();
   const [kg, setKg] = useState('');
   const [time, setTime] = useState(initialTime);
@@ -53,11 +55,11 @@ export function WeighInSheet({
   async function save() {
     const weight = Number.parseFloat(kg.replace(',', '.'));
     if (!Number.isFinite(weight) || weight < MIN_KG || weight > MAX_KG) {
-      return setError(`Escribe un peso entre ${MIN_KG} y ${MAX_KG} kg`);
+      return setError(t.weighInCard.enterAWeightBetween(MIN_KG, MAX_KG));
     }
     const match = /^(\d{2}):(\d{2})$/.exec(time);
     if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) {
-      return setError('Elige una hora válida');
+      return setError(t.weighInCard.chooseAValidTime);
     }
 
     const moment = startOfDay(day);
@@ -71,7 +73,7 @@ export function WeighInSheet({
       else await addWeight({ date: moment.toISOString(), weightKg });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido guardar la pesada');
+      setError(err instanceof Error ? err.message : t.weighInCard.couldnTSaveThe);
     } finally {
       setSaving(false);
     }
@@ -79,14 +81,14 @@ export function WeighInSheet({
 
   async function remove() {
     if (!weightId) return;
-    const ok = await confirmAction('Borrar pesada', 'Se borrará esta pesada.', 'Borrar');
+    const ok = await confirmAction(t.weighInCard.deleteWeighIn, t.weighInCard.thisWeighInWill, t.weighInCard.delete);
     if (!ok) return;
     setSaving(true);
     try {
       await removeWeight(weightId);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se ha podido borrar la pesada');
+      setError(err instanceof Error ? err.message : t.weighInCard.couldnTDeleteThe);
     } finally {
       setSaving(false);
     }
@@ -94,22 +96,22 @@ export function WeighInSheet({
 
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <ThemedText type="smallBold">Peso del {formatDay(day)}</ThemedText>
+      <ThemedText type="smallBold">{t.weighInCard.weightOn(formatDay(day))}</ThemedText>
       <View style={styles.row}>
         <View style={styles.kg}>
           <ThemedText type="smallBold" themeColor="textSecondary">
-            Peso
+            {t.weighInCard.weight}
           </ThemedText>
-          <NumberInput field accessibilityLabel="Peso en kilos" placeholder="kg" value={kg} onChangeText={setKg} />
+          <NumberInput field accessibilityLabel={t.weighInCard.weightInKilograms} placeholder="kg" value={kg} onChangeText={setKg} />
         </View>
         <View style={styles.time}>
-          <TimeField label="Hora" value={time} onChange={setTime} />
+          <TimeField label={t.weighInCard.time} value={time} onChange={setTime} />
         </View>
       </View>
       <ErrorText message={error} />
-      <Button title="Guardar pesada" onPress={save} loading={saving} />
-      {weightId ? <Button variant="danger" title="Borrar pesada" onPress={remove} disabled={saving} /> : null}
-      <Button variant="secondary" title="Cancelar" onPress={onClose} />
+      <Button title={t.weighInCard.saveWeighIn} onPress={save} loading={saving} />
+      {weightId ? <Button variant="danger" title={t.weighInCard.deleteWeighIn} onPress={remove} disabled={saving} /> : null}
+      <Button variant="secondary" title={t.weighInCard.cancel} onPress={onClose} />
     </Sheet>
   );
 }

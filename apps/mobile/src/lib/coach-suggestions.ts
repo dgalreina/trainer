@@ -5,6 +5,7 @@ import type { CoachMessage } from '@/lib/coach';
 import { useMe } from '@/lib/me';
 import { useSettings } from '@/lib/settings';
 import { getItem, setItem } from '@/lib/storage';
+import { tr } from '@/i18n';
 
 /**
  * Sugerencias de conversación sobre el cuadro de texto del entrenador: enseñan lo que se le puede pedir. Las elige el
@@ -29,12 +30,24 @@ interface Facts {
 
 /** En orden de importancia: se enseñan las primeras que tocan. */
 const RULES: { text: string; when: (f: Facts) => boolean }[] = [
-  { text: 'Hazme un entrenamiento', when: (f) => !f.hasTraining },
-  { text: 'Hazme una dieta', when: (f) => !f.hasDiet },
-  { text: '¿Cómo voy progresando?', when: (f) => f.recentSessions >= 2 },
-  { text: '¿Qué tal estoy comiendo?', when: (f) => f.hasDiet },
-  { text: 'Hoy peso…', when: (f) => f.daysSinceWeight === null || f.daysSinceWeight >= 7 },
-  { text: '¿En qué puedo mejorar?', when: (f) => f.recentSessions >= 1 },
+  { get text() {
+    return tr().coachSuggestions.makeMeAWorkout;
+  }, when: (f) => !f.hasTraining },
+  { get text() {
+    return tr().coachSuggestions.makeMeADiet;
+  }, when: (f) => !f.hasDiet },
+  { get text() {
+    return tr().coachSuggestions.howAmIProgressing;
+  }, when: (f) => f.recentSessions >= 2 },
+  { get text() {
+    return tr().coachSuggestions.howAmIEating;
+  }, when: (f) => f.hasDiet },
+  { get text() {
+    return tr().coachSuggestions.todayIWeigh;
+  }, when: (f) => f.daysSinceWeight === null || f.daysSinceWeight >= 7 },
+  { get text() {
+    return tr().coachSuggestions.whatCanIImprove;
+  }, when: (f) => f.recentSessions >= 1 },
 ];
 
 /**

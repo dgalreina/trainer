@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
+import { useT } from '@/i18n';
 
 /** Ventana centrada sobre un fondo atenuado; tocar fuera la cierra. El contenido hace scroll si no cabe. */
 export function Sheet({
@@ -15,10 +16,11 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.root}>
-        <Pressable accessibilityLabel="Cerrar" style={styles.backdrop} onPress={onClose} />
+        <Pressable accessibilityLabel={t.sheet.close} style={styles.backdrop} onPress={onClose} />
         <ThemedView type="background" style={styles.card}>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={styles.content}>{children}</View>
@@ -31,13 +33,14 @@ export function Sheet({
 
 /** Título centrado con una ✕ a la derecha, para las ventanas que no necesitan botón de cancelar. */
 export function SheetTitle({ title, onClose }: { title: string; onClose: () => void }) {
+  const t = useT();
   return (
     <View style={styles.titleRow}>
       <View style={styles.side} />
       <ThemedText type="smallBold" style={styles.title}>
         {title}
       </ThemedText>
-      <Pressable accessibilityRole="button" accessibilityLabel="Cerrar la ventana" hitSlop={12} onPress={onClose} style={styles.side}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.sheet.closeTheWindow} hitSlop={12} onPress={onClose} style={styles.side}>
         <ThemedText themeColor="textSecondary">✕</ThemedText>
       </Pressable>
     </View>

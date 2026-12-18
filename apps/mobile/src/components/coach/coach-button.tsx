@@ -8,6 +8,7 @@ import { COACH_MARK } from '@/components/coach/coach-chat';
 import { CoachOrb } from '@/components/coach/coach-orb';
 import { useAppAwake } from '@/hooks/use-app-awake';
 import { useCoach } from '@/lib/coach';
+import { useT } from '@/i18n';
 
 /** Medio latido (ms) y cuánto crece, en reposo y pensando. */
 const BREATH = { ms: 2800, scale: 1.05 };
@@ -20,6 +21,7 @@ const PULSE = { ms: 380, scale: 1.16 };
  * Pulsarlo con el bocadillo abierto lo cierra. Siempre está en el mismo sitio, en todas las pantallas.
  */
 export function CoachButton() {
+  const t = useT();
   const { open, setOpen, expanded, excited, thinking } = useCoach();
   const bottom = useCoachIconBottom();
   const reduced = useReducedMotion();
@@ -54,7 +56,7 @@ export function CoachButton() {
     <Animated.View pointerEvents="box-none" {...COACH_MARK} style={[styles.wrap, { bottom, right: COACH_EDGE, transform: [{ scale }] }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={open ? 'Cerrar el chat con tu entrenador' : 'Hablar con tu entrenador'}
+        accessibilityLabel={open ? t.coachButton.closeTheChatWith : t.coachButton.talkToYourCoach}
         onPress={() => setOpen(!open)}
         style={styles.button}>
         <CoachOrb size={COACH_ICON} excited={excited} thinking={thinking} />

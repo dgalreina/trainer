@@ -25,6 +25,7 @@ import { copyText } from '@/lib/clipboard';
 import { chatPhoto, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
 import { useFriends } from '@/lib/friends';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 /** Con el chat abierto, cada cuánto se mira si hay mensajes nuevos (ms). */
 const POLL_MS = 3000;
@@ -89,12 +90,13 @@ function useHiddenWhileMoving(): Animated.Value {
 
 /** La cabecera del chat: tres piezas de cristal que flotan sobre la conversación (atrás, quién es y, si toca, silenciar). */
 function FloatingHeader({ top, name, photoUrl, official, onBack, right }: { top: number; name?: string; photoUrl?: string | null; official?: boolean; onBack: () => void; right?: ReactNode }) {
+  const t = useT();
   const theme = useTheme();
   const opacity = useHiddenWhileMoving();
   const glass = [styles.floatingChip, GLASS, { backgroundColor: theme.chatGlass, borderColor: theme.chatGlassEdge }];
   return (
     <Animated.View pointerEvents="box-none" style={[styles.floating, { top, opacity }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Atrás" onPress={onBack} hitSlop={6} style={[glass, styles.floatingBack]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.friendChat.back} onPress={onBack} hitSlop={6} style={[glass, styles.floatingBack]}>
         <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
           <Path d="M14.5 5.5L8 12l6.5 6.5" stroke={theme.primaryText} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
@@ -118,12 +120,13 @@ function FloatingHeader({ top, name, photoUrl, official, onBack, right }: { top:
 
 /** La foto de un solo vistazo en el chat: tapada hasta abrirla; después, «abierta». */
 function OnceCard({ mine, opened, onOpen }: { mine: boolean; opened: boolean; onOpen: () => void }) {
+  const t = useT();
   const theme = useTheme();
   const tappable = !mine && !opened;
   return (
     <Pressable
       accessibilityRole={tappable ? 'button' : undefined}
-      accessibilityLabel={tappable ? 'Abrir la foto de un solo vistazo' : 'Foto de un solo vistazo'}
+      accessibilityLabel={tappable ? t.friendChat.openTheViewOnce : t.friendChat.viewOncePhoto}
       disabled={!tappable}
       onPress={onOpen}
       style={[styles.onceCard, { backgroundColor: 'rgba(255,255,255,0.5)' }]}>
@@ -132,9 +135,9 @@ function OnceCard({ mine, opened, onOpen }: { mine: boolean; opened: boolean; on
         <Path d="M11 9.5l1.5-1v7" stroke={theme.text} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
       <View style={styles.onceCardText}>
-        <ThemedText type="smallBold">{opened ? 'Foto abierta' : 'Foto de un solo vistazo'}</ThemedText>
+        <ThemedText type="smallBold">{opened ? t.friendChat.photoOpened : t.friendChat.viewOncePhoto}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {opened ? 'Ya se ha visto y ha desaparecido.' : mine ? 'Sin abrir.' : 'Toca para verla una vez.'}
+          {opened ? t.friendChat.itHasAlreadyBeen : mine ? t.friendChat.notOpened : t.friendChat.tapToViewIt}
         </ThemedText>
       </View>
     </Pressable>
@@ -142,13 +145,14 @@ function OnceCard({ mine, opened, onOpen }: { mine: boolean; opened: boolean; on
 }
 
 function Ticks({ status }: { status: TickStatus }) {
+  const t = useT();
   const theme = useTheme();
   // Leído: blanco, sin meter otro color sobre el salmón; enviado y recibido: el tono oscuro de la hora, suave.
   const read = status === 'read';
   const color = read ? theme.light : theme.onPrimary;
   const opacity = read ? 1 : 0.45;
   return (
-    <Svg width={status === 'sent' ? 13 : 18} height={12} viewBox={status === 'sent' ? '0 0 13 12' : '0 0 18 12'} fill="none" accessibilityLabel={read ? 'Leído' : status === 'delivered' ? 'Recibido' : 'Enviado'}>
+    <Svg width={status === 'sent' ? 13 : 18} height={12} viewBox={status === 'sent' ? '0 0 13 12' : '0 0 18 12'} fill="none" accessibilityLabel={read ? t.friendChat.read : status === 'delivered' ? tr().friendChat.delivered : tr().friendChat.sent}>
       {status === 'sent' ? (
         <Path d="M2 6.5l3 3L11 2.5" stroke={color} strokeOpacity={opacity} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
       ) : (
@@ -166,9 +170,9 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(getLocale(), { 
 function dayOf(iso: string): string {
   const date = new Date(iso);
   const today = new Date();
-  if (date.toDateString() === today.toDateString()) return 'Hoy';
+  if (date.toDateString() === today.toDateString()) return tr().friendChat.today;
   today.setDate(today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return 'Ayer';
+  if (date.toDateString() === today.toDateString()) return tr().friendChat.yesterday;
   return date.toLocaleDateString(getLocale(), { day: 'numeric', month: 'long' });
 }
 
@@ -181,6 +185,7 @@ const merge = (old: FriendMessage[], next: FriendMessage[]) => {
 
 /** El chat con un amigo: solo texto. En salmón, para no confundirlo con el del entrenador. */
 export function FriendChatScreen() {
+  const t = useT();
   // Con `inbox`, es el administrador contestando como la cuenta oficial.
   const { id, inbox } = useLocalSearchParams<{ id: string; inbox?: string }>();
   const base = inbox ? `/admin/inbox/${id}` : `/friends/${id}`;
@@ -318,7 +323,7 @@ export function FriendChatScreen() {
       if (!file) return;
       setPicked(await chatPhoto(file));
     } catch (e) {
-      flash(e instanceof Error ? e.message : 'No se ha podido abrir la foto');
+      flash(e instanceof Error ? e.message : t.friendChat.couldnTOpenThe);
     }
   }
 
@@ -340,7 +345,7 @@ export function FriendChatScreen() {
       setReplyingTo(null);
     } catch (e) {
       setPicked(null);
-      flash(e instanceof Error ? e.message : 'No se ha podido enviar la foto');
+      flash(e instanceof Error ? e.message : t.friendChat.couldnTSendThe);
     } finally {
       setSendingPhoto(false);
     }
@@ -355,7 +360,7 @@ export function FriendChatScreen() {
       // Ya figura como abierta.
       setMessages((old) => (old ?? []).map((m) => (m.id === message.id && m.image ? { ...m, image: { ...m.image, opened: true } } : m)));
     } catch (e) {
-      flash(e instanceof ApiError && e.status === 404 ? 'Esa foto ya se ha abierto' : 'No se ha podido abrir la foto');
+      flash(e instanceof ApiError && e.status === 404 ? t.friendChat.thatPhotoHasAlready : t.friendChat.couldnTOpenThe);
       setMessages((old) => (old ?? []).map((m) => (m.id === message.id && m.image ? { ...m, image: { ...m.image, opened: true } } : m)));
     }
   }
@@ -367,15 +372,15 @@ export function FriendChatScreen() {
     try {
       await api.delete(`${base}/messages/${message.id}`);
       setMessages((old) => (old ?? []).filter((m) => m.id !== message.id));
-      flash('Mensaje eliminado', () => {
+      flash(t.friendChat.messageDeleted, () => {
         setNotice(null);
         api
           .post(`${base}/messages/${message.id}/restore`, {})
           .then(() => setMessages((old) => merge(old ?? [], [message])))
-          .catch(() => flash('No se ha podido deshacer'));
+          .catch(() => flash(t.friendChat.couldnTUndoIt));
       });
     } catch (e) {
-      flash(e instanceof Error ? e.message : 'No se ha podido eliminar');
+      flash(e instanceof Error ? e.message : t.friendChat.couldnTDeleteIt);
     }
   }
 
@@ -386,7 +391,7 @@ export function FriendChatScreen() {
       return true;
     } catch (e) {
       setMenuFor(null);
-      flash(e instanceof Error ? e.message : 'No se ha podido enviar el reporte');
+      flash(e instanceof Error ? e.message : t.friendChat.couldnTSendThe2);
       return false;
     }
   }
@@ -398,7 +403,7 @@ export function FriendChatScreen() {
       await block(id);
       router.replace('/amigos');
     } catch (e) {
-      flash(e instanceof Error ? e.message : 'No se ha podido bloquear');
+      flash(e instanceof Error ? e.message : t.friendChat.couldnTBlock);
     }
   }
 
@@ -410,9 +415,9 @@ export function FriendChatScreen() {
         text: message.text,
         clientId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
       });
-      flash(`Enviado a ${to.official ? to.username : `@${to.username}`}`);
+      flash(t.friendChat.sentTo(to.official ? to.username : `@${to.username}`));
     } catch (e) {
-      flash(e instanceof Error ? e.message : 'No se ha podido reenviar');
+      flash(e instanceof Error ? e.message : t.friendChat.couldnTForwardIt);
     }
   }
 
@@ -434,7 +439,7 @@ export function FriendChatScreen() {
       setMessages((old) => merge(old ?? [], [message]));
     } catch (e) {
       // Lo escrito se queda en el cuadro para volver a intentarlo.
-      setError(e instanceof Error ? e.message : 'No se ha podido enviar');
+      setError(e instanceof Error ? e.message : t.friendChat.couldnTSendIt);
     } finally {
       setSending(false);
     }
@@ -455,8 +460,8 @@ export function FriendChatScreen() {
           friend?.official ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={friend.muted ? 'Activar los avisos' : 'Silenciar'}
-            onPress={() => void setMuted(id, !friend.muted).then(() => flash(friend.muted ? 'Avisos activados' : 'Silenciado: no te llegarán avisos'))}
+            accessibilityLabel={friend.muted ? t.friendChat.turnOnNotifications : tr().friendChat.mute}
+            onPress={() => void setMuted(id, !friend.muted).then(() => flash(friend.muted ? t.friendChat.notificationsOn : t.friendChat.mutedYouWonT))}
             hitSlop={6}
             style={styles.bell}>
             <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
@@ -492,7 +497,7 @@ export function FriendChatScreen() {
           }}>
           {messages?.length === 0 && !closed ? (
             <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-              Aún no os habéis escrito. Rompe el hielo.
+              {t.friendChat.youHavenTWritten}
             </ThemedText>
           ) : null}
           {(closed ? [] : (messages ?? [])).map((message, i, all) => (
@@ -503,7 +508,7 @@ export function FriendChatScreen() {
                 </ThemedText>
               ) : null}
               <LongPressView
-                accessibilityLabel="Mantén pulsado para ver las opciones del mensaje"
+                accessibilityLabel={t.friendChat.holdToSeeThe}
                 onLongPress={() => {
                   menuOpenedAt.current = Date.now();
                   setMenuFor(message);
@@ -519,10 +524,10 @@ export function FriendChatScreen() {
                   {message.replyTo ? (
                     <View style={[styles.quote, { borderLeftColor: message.replyTo.mine ? theme.primary : theme.butterEdge, backgroundColor: message.mine ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.6)' }]}>
                       <ThemedText type="smallBold" numberOfLines={1} style={message.mine ? { color: theme.onPrimary } : undefined}>
-                        {message.replyTo.mine ? 'Tú' : (friendName ?? 'Mensaje')}
+                        {message.replyTo.mine ? t.friendChat.you : (friendName ?? tr().friendChat.messageLabel)}
                       </ThemedText>
                       <ThemedText type="small" numberOfLines={2} style={message.mine ? { color: theme.onPrimary } : undefined} themeColor={message.replyTo.text ? undefined : 'textSecondary'}>
-                        {message.replyTo.text ?? 'Mensaje no disponible'}
+                        {message.replyTo.text ?? t.friendChat.messageNotAvailable}
                       </ThemedText>
                     </View>
                   ) : null}
@@ -539,13 +544,13 @@ export function FriendChatScreen() {
                     message.image.expired || !message.image.url ? (
                       <View style={[styles.expired, { backgroundColor: 'rgba(255,255,255,0.5)' }]}>
                         <ThemedText type="small" themeColor="textSecondary">
-                          Foto caducada
+                          {t.friendChat.photoExpired}
                         </ThemedText>
                       </View>
                     ) : (
                       <Pressable
                         accessibilityRole="imagebutton"
-                        accessibilityLabel="Ver la foto"
+                        accessibilityLabel={t.friendChat.viewThePhoto}
                         onPress={() => {
                           if (Date.now() - menuOpenedAt.current < 900) return;
                           setViewing(message.image?.url ?? null);
@@ -574,7 +579,7 @@ export function FriendChatScreen() {
           ))}
           {closed ? (
             <ThemedText themeColor="textSecondary" style={styles.centered}>
-              Ya no podéis escribiros.
+              {t.friendChat.youCanNoLonger}
             </ThemedText>
           ) : null}
         </FadingScroll>
@@ -593,7 +598,7 @@ export function FriendChatScreen() {
             </ThemedText>
             {notice.undo ? (
               <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
-                Deshacer
+                {t.friendChat.undo}
               </ThemedText>
             ) : null}
           </Pressable>
@@ -602,13 +607,13 @@ export function FriendChatScreen() {
           <View style={[styles.replyBar, GLASS, { borderColor: theme.chatGlassEdge, backgroundColor: theme.chatGlass, borderLeftColor: replyingTo.mine ? theme.primary : theme.butterEdge }]}>
             <View style={styles.replyText}>
               <ThemedText type="smallBold" numberOfLines={1}>
-                Respondiendo a {replyingTo.mine ? 'ti' : (friendName ?? 'su mensaje')}
+                {t.friendChat.replyingTo(replyingTo.mine ? t.friendChat.youLower : (friendName ?? t.friendChat.theirMessage))}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {replyingTo.text || (replyingTo.image ? (replyingTo.image.viewOnce ? '📷 Foto de un solo vistazo' : '📷 Foto') : '')}
+                {replyingTo.text || (replyingTo.image ? (replyingTo.image.viewOnce ? t.friendChat.viewOncePhoto2 : tr().messageMenu.photoLabel) : '')}
               </ThemedText>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Cancelar la respuesta" ref={keepKeyboard} onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyClose}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t.friendChat.cancelTheReply} ref={keepKeyboard} onPress={() => setReplyingTo(null)} hitSlop={8} style={styles.replyClose}>
               <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
                 <Path d="M6 6l12 12M18 6L6 18" stroke={theme.textSecondary} strokeWidth={2.4} strokeLinecap="round" />
               </Svg>
@@ -619,7 +624,7 @@ export function FriendChatScreen() {
           <View style={[styles.inputBox, GLASS, { backgroundColor: theme.chatGlass, borderColor: theme.chatGlassEdge }]}>
             {/* Mandar una foto (de la galería o hecha en el momento). */}
             {photoSupported ? (
-              <Pressable ref={keepKeyboard} accessibilityRole="button" accessibilityLabel="Enviar una foto" onPress={() => void choosePhoto()} hitSlop={6} style={styles.attach}>
+              <Pressable ref={keepKeyboard} accessibilityRole="button" accessibilityLabel={t.friendChat.sendAPhoto} onPress={() => void choosePhoto()} hitSlop={6} style={styles.attach}>
                 <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
                   <Path d="M4 8.5A2.5 2.5 0 016.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0120 8.5v8a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 014 16.5v-8zM12 9.5a3.4 3.4 0 110 6.8 3.4 3.4 0 010-6.8z" stroke={theme.textSecondary} strokeWidth={1.8} strokeLinejoin="round" />
                 </Svg>
@@ -627,10 +632,10 @@ export function FriendChatScreen() {
             ) : null}
             <TextInput
               ref={inputRef}
-              accessibilityLabel="Escribe un mensaje"
+              accessibilityLabel={t.friendChat.writeAMessage}
               value={draft}
               onChangeText={setDraft}
-              placeholder="Mensaje…"
+              placeholder={t.friendChat.message}
               placeholderTextColor={theme.textSecondary}
               maxLength={MAX_FRIEND_MESSAGE}
               autoComplete="off"
@@ -645,7 +650,7 @@ export function FriendChatScreen() {
             <Pressable
               accessibilityRole="button"
               ref={keepKeyboard}
-              accessibilityLabel="Enviar"
+              accessibilityLabel={t.friendChat.send}
               disabled={!draft.trim() || sending}
               onPress={() => void send()}
               style={[styles.send, { backgroundColor: theme.primary, opacity: !draft.trim() || sending ? 0.4 : 1 }]}>
@@ -663,13 +668,13 @@ export function FriendChatScreen() {
           <Image source={{ uri: picked.url }} resizeMode="contain" style={styles.preview} />
           <View style={styles.onceRow}>
             <View style={styles.onceText}>
-              <ThemedText type="smallBold">Foto de un solo vistazo</ThemedText>
+              <ThemedText type="smallBold">{t.friendChat.viewOncePhoto}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                Se abre una sola vez y luego desaparece del chat. Por seguridad se conserva 30 días por si se reporta.
+                {t.friendChat.itOpensOnlyOnce}
               </ThemedText>
             </View>
             <Switch
-              accessibilityLabel="Foto de un solo vistazo"
+              accessibilityLabel={t.friendChat.viewOncePhoto}
               value={viewOnce}
               onValueChange={setViewOnce}
               trackColor={{ false: theme.backgroundSelected, true: theme.primary }}
@@ -677,8 +682,8 @@ export function FriendChatScreen() {
               {...({ activeThumbColor: '#FFFFFF' } as object)}
             />
           </View>
-          <Button title="Enviar foto" onPress={() => void sendPhoto()} loading={sendingPhoto} />
-          <Button title="Cancelar" variant="secondary" disabled={sendingPhoto} onPress={() => setPicked(null)} />
+          <Button title={t.friendChat.sendPhoto} onPress={() => void sendPhoto()} loading={sendingPhoto} />
+          <Button title={t.friendChat.cancel} variant="secondary" disabled={sendingPhoto} onPress={() => setPicked(null)} />
         </Sheet>
       ) : null}
       {/* La foto de un solo vistazo: se ve una vez; al cerrar desaparece. Se puede reportar mientras se ve. */}
@@ -688,23 +693,23 @@ export function FriendChatScreen() {
             <Image source={{ uri: once.photo.url }} resizeMode="contain" style={styles.viewerImage} />
             <View style={styles.onceBar}>
               <ThemedText type="small" style={{ color: '#FFFFFF' }}>
-                Solo se puede ver una vez. Al cerrar, desaparece del chat.
+                {t.friendChat.itCanOnlyBe}
               </ThemedText>
               <View style={styles.onceButtons}>
                 {friend?.official ? null : reported ? (
                   <ThemedText type="small" style={{ color: '#FFFFFF' }}>
-                    Reporte enviado. Gracias.
+                    {t.friendChat.reportSentThankYou}
                   </ThemedText>
                 ) : (
                   <Button
-                    title="Reportar"
+                    title={t.friendChat.report}
                     variant="secondary"
                     onPress={() => {
                       void reportMessage(once.message, 'inapropiado').then((ok) => ok && setReported(true));
                     }}
                   />
                 )}
-                <Button title="Cerrar" onPress={() => setOnce(null)} />
+                <Button title={t.friendChat.close} onPress={() => setOnce(null)} />
               </View>
             </View>
           </View>
@@ -713,7 +718,7 @@ export function FriendChatScreen() {
       {/* La foto a pantalla completa: tocar para cerrar. */}
       {viewing ? (
         <Modal visible transparent animationType="fade" onRequestClose={() => setViewing(null)}>
-          <Pressable accessibilityLabel="Cerrar la foto" style={styles.viewer} onPress={() => setViewing(null)}>
+          <Pressable accessibilityLabel={t.friendChat.closeThePhoto} style={styles.viewer} onPress={() => setViewing(null)}>
             <Image source={{ uri: viewing }} resizeMode="contain" style={styles.viewerImage} />
           </Pressable>
         </Modal>
@@ -734,10 +739,10 @@ export function FriendChatScreen() {
           onCopy={() => {
             const text = menuFor.text;
             setMenuFor(null);
-            void copyText(text).then((ok) => flash(ok ? 'Copiado' : 'No se ha podido copiar'));
+            void copyText(text).then((ok) => flash(ok ? t.friendChat.copied : t.friendChat.couldnTCopy));
           }}
           onForward={(to) => void forward(menuFor, to)}
-          friendName={friend?.username ?? 'esta persona'}
+          friendName={friend?.username ?? t.friendChat.thisPerson}
           onReport={(reason) => reportMessage(menuFor, reason)}
           onBlock={() => void blockFriend()}
           onDelete={() => void removeMessage(menuFor)}

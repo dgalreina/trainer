@@ -21,9 +21,9 @@ import { SelectField } from '@/components/select-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 import { formatDay, formatTime, isoOf, isValidISODate, todayISO } from '@/lib/dates';
 import { useMe } from '@/lib/me';
-import { ACTIVITY_LABELS, EXPERIENCE_LABELS, GOAL_LABELS, PLACE_LABELS, SEX_LABELS } from '@/lib/profile-labels';
 import { getLocale } from '@/lib/language';
 
 const MIN_HEIGHT_CM = 100;
@@ -67,6 +67,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /** Formulario con los datos personales y cómo entrena. */
 export function ProfileForm() {
   const theme = useTheme();
+  const t = useT();
   const { profile, loading, saveProfile, latestWeight } = useMe();
 
   const [form, setForm] = useState<FormValues>(() => toForm(EMPTY_PROFILE));
@@ -98,9 +99,9 @@ export function ProfileForm() {
   async function save() {
     const heightNumber = height.trim() === '' ? null : Number.parseFloat(height.replace(',', '.'));
     if (heightNumber !== null && !(heightNumber >= MIN_HEIGHT_CM && heightNumber <= MAX_HEIGHT_CM)) {
-      return setError(`La altura va de ${MIN_HEIGHT_CM} a ${MAX_HEIGHT_CM} cm`);
+      return setError(t.profileForm.heightMustBeBetween(MIN_HEIGHT_CM, MAX_HEIGHT_CM));
     }
-    if (birthDate !== '' && !isValidISODate(birthDate)) return setError('Elige una fecha de nacimiento válida');
+    if (birthDate !== '' && !isValidISODate(birthDate)) return setError(t.profileForm.chooseAValidDate);
 
     const values: Required<UpdateProfile> = {
       name: name.trim() || null,
@@ -133,7 +134,7 @@ export function ProfileForm() {
       setSaved(true);
       setTimeout(() => setSaved(false), SAVED_VISIBLE_MS);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se han podido guardar tus datos');
+      setError(err instanceof Error ? err.message : t.profileForm.couldnTSaveYour);
     } finally {
       setSaving(false);
     }
@@ -145,23 +146,23 @@ export function ProfileForm() {
 
   return (
     <View style={styles.form}>
-      <Field label="Nombre" value={name} onChangeText={(value) => change('name', value)} placeholder="Cómo quieres que te llame" />
+      <Field label={t.profileForm.name} value={name} onChangeText={(value) => change('name', value)} placeholder={t.profileForm.whatShouldICall} />
 
-      <DateField label="Fecha de nacimiento" value={birthDate} onChange={(value) => change('birthDate', value)} />
+      <DateField label={t.profileForm.dateOfBirth} value={birthDate} onChange={(value) => change('birthDate', value)} />
       {age !== null && (
         <ThemedText type="small" themeColor="textSecondary">
-          {age} años
+          {t.profileForm.yearsOld(age)}
         </ThemedText>
       )}
 
       <ThemedText type="smallBold" themeColor="textSecondary">
-        Sexo (para calcular las calorías)
+        {t.profileForm.sexUsedToCalculate}
       </ThemedText>
       <View style={styles.chips}>
         {SEXES.map((value) => (
           <Chip
             key={value}
-            label={SEX_LABELS[value]}
+            label={t.profile.sex[value]}
             active={sex === value}
             onPress={() => change('sex', sex === value ? null : value)}
           />
@@ -170,52 +171,52 @@ export function ProfileForm() {
 
       {sex === 'no_indicado' && (
         <ThemedText type="small" themeColor="textSecondary">
-          Se calculará con un valor intermedio entre hombre y mujer.
+          {t.profileForm.aValueHalfwayBetween}
         </ThemedText>
       )}
 
       <View style={styles.heightRow}>
         <ThemedText type="smallBold" themeColor="textSecondary" style={styles.heightLabel}>
-          Altura (cm)
+          {t.profileForm.heightCm}
         </ThemedText>
-        <NumberInput accessibilityLabel="Altura en centímetros" placeholder="cm" value={height} onChangeText={(value) => change('height', value)} />
+        <NumberInput accessibilityLabel={t.profileForm.heightInCentimetres} placeholder="cm" value={height} onChangeText={(value) => change('height', value)} />
       </View>
 
       <Card tone="primarySoft" style={styles.weightCard}>
         <ThemedText type="small" themeColor="textSecondary">
-          Peso actual
+          {t.profileForm.currentWeight}
         </ThemedText>
         {latestWeight && weightDate ? (
           <>
-            <ThemedText type="subtitle">{latestWeight.weightKg.toLocaleString(getLocale())} kg</ThemedText>
+            <ThemedText type="subtitle">{t.profileForm.kg(latestWeight.weightKg.toLocaleString(getLocale()))}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {formatDay(isoOf(weightDate))}, {formatTime(weightDate)}
             </ThemedText>
           </>
         ) : (
-          <ThemedText themeColor="textSecondary">Aún no te has pesado. Regístralo en la pestaña Calendario.</ThemedText>
+          <ThemedText themeColor="textSecondary">{t.profileForm.youHavenTWeighed}</ThemedText>
         )}
       </Card>
 
       <ThemedText type="smallBold" themeColor="textSecondary">
-        Nivel de actividad
+        {t.profileForm.activityLevel}
       </ThemedText>
       <SelectField
-        accessibilityLabel="Nivel de actividad"
-        placeholder="Elige tu nivel de actividad"
-        options={ACTIVITY_LEVELS.map((value) => ({ value, ...ACTIVITY_LABELS[value] }))}
+        accessibilityLabel={t.profileForm.activityLevel}
+        placeholder={t.profileForm.chooseYourActivityLevel}
+        options={ACTIVITY_LEVELS.map((value) => ({ value, ...t.profile.activity[value] }))}
         selected={activity}
         onSelect={(value) => change('activity', value)}
       />
 
       <ThemedText type="smallBold" themeColor="textSecondary">
-        Objetivo
+        {t.profileForm.goal}
       </ThemedText>
       <View style={styles.chips}>
         {GOALS.map((value) => (
           <Chip
             key={value}
-            label={GOAL_LABELS[value]}
+            label={t.profile.goal[value]}
             active={goal === value}
             onPress={() => change('goal', goal === value ? null : value)}
           />
@@ -223,13 +224,13 @@ export function ProfileForm() {
       </View>
 
       <ThemedText type="smallBold" themeColor="textSecondary">
-        Experiencia
+        {t.profileForm.experience}
       </ThemedText>
       <View style={styles.chips}>
         {EXPERIENCE_LEVELS.map((value) => (
           <Chip
             key={value}
-            label={EXPERIENCE_LABELS[value].title}
+            label={t.profile.experience[value].title}
             active={experience === value}
             onPress={() => change('experience', experience === value ? null : value)}
           />
@@ -237,13 +238,13 @@ export function ProfileForm() {
       </View>
 
       <ThemedText type="smallBold" themeColor="textSecondary">
-        Dónde entrenas
+        {t.profileForm.whereYouTrain}
       </ThemedText>
       <View style={styles.chips}>
         {TRAINING_PLACES.map((value) => (
           <Chip
             key={value}
-            label={PLACE_LABELS[value].title}
+            label={t.profile.place[value].title}
             active={place === value}
             onPress={() => change('place', place === value ? null : value)}
           />
@@ -253,7 +254,7 @@ export function ProfileForm() {
       {place === 'casa_material' ? (
         <>
           <ThemedText type="smallBold" themeColor="textSecondary">
-            Tu material
+            {t.profileForm.yourEquipment}
           </ThemedText>
           <View style={styles.chips}>
             {HOME_EQUIPMENT.map((value) => {
@@ -269,16 +270,16 @@ export function ProfileForm() {
             })}
           </View>
           <Field
-            label="Detalles del material"
+            label={t.profileForm.equipmentDetails}
             value={equipmentNotes}
             onChangeText={(value) => change('equipmentNotes', value)}
-            placeholder="Por ejemplo: mancuernas de hasta 20 kg"
+            placeholder={t.profileForm.forExampleDumbbellsUp}
           />
         </>
       ) : null}
 
       <ThemedText type="smallBold" themeColor="textSecondary">
-        Días de entreno por semana
+        {t.profileForm.trainingDaysPerWeek}
       </ThemedText>
       <View style={styles.chips}>
         {[1, 2, 3, 4, 5, 6, 7].map((value) => (
@@ -287,17 +288,17 @@ export function ProfileForm() {
       </View>
 
       <Field
-        label="Lesiones y notas"
+        label={t.profileForm.injuriesAndNotes}
         value={notes}
         onChangeText={(value) => change('notes', value)}
-        placeholder="Lo que tu entrenador debe tener en cuenta"
+        placeholder={t.profileForm.whatYourCoachShould}
         multiline
         numberOfLines={4}
         style={styles.notes}
       />
 
       <ErrorText message={error} />
-      <Button title={saved ? 'Guardado ✓' : 'Guardar mis datos'} onPress={save} loading={saving} />
+      <Button title={saved ? t.profileForm.savedTick : t.profileForm.saveMyDetails} onPress={save} loading={saving} />
     </View>
   );
 }

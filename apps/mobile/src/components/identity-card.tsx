@@ -13,6 +13,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { cropPhoto, openPhoto, photoSupported, pickFile, type PickedPhoto } from '@/lib/photo';
+import { useT } from '@/i18n';
 
 /**
  * Quién eres, en «Mi cuenta»: la foto (se cambia aquí mismo, tocándola o con el botón), el nombre de usuario (editable
@@ -20,6 +21,7 @@ import { cropPhoto, openPhoto, photoSupported, pickFile, type PickedPhoto } from
  * con la etiqueta «Pendiente de validación» y ellos siguen viendo la anterior (o tu inicial).
  */
 export function IdentityCard({ email }: { email: string | null }) {
+  const t = useT();
   const { overview } = useFriends();
   const name = overview?.username ?? null;
   const theme = useTheme();
@@ -54,7 +56,7 @@ export function IdentityCard({ email }: { email: string | null }) {
       setBusy(true);
       setFraming(await openPhoto(file));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido abrir la foto');
+      setError(e instanceof Error ? e.message : t.identityCard.couldnTOpenThe);
     } finally {
       setBusy(false);
     }
@@ -71,7 +73,7 @@ export function IdentityCard({ email }: { email: string | null }) {
       // Otro encuadre desde cero: el componente se vuelve a crear con la foto nueva.
       setFramingId((n) => n + 1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido abrir la foto');
+      setError(e instanceof Error ? e.message : t.identityCard.couldnTOpenThe);
       setFraming(null);
     } finally {
       setBusy(false);
@@ -89,7 +91,7 @@ export function IdentityCard({ email }: { email: string | null }) {
       setDone(true);
       setFraming(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido subir la foto');
+      setError(e instanceof Error ? e.message : t.identityCard.couldnTUploadThe);
       setFraming(null);
     } finally {
       setBusy(false);
@@ -102,7 +104,7 @@ export function IdentityCard({ email }: { email: string | null }) {
     try {
       setPhoto(await api.delete<MyPhoto>('/me/photo'));
     } catch {
-      setError('No se ha podido borrar. Inténtalo de nuevo.');
+      setError(t.identityCard.couldnTDeleteIt);
     } finally {
       setBusy(false);
     }
@@ -114,31 +116,31 @@ export function IdentityCard({ email }: { email: string | null }) {
   return (
     <Card>
       <View style={styles.row}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cambiar la foto" disabled={!canPhoto || busy} onPress={() => void choose()} style={styles.photo}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.identityCard.changePhoto} disabled={!canPhoto || busy} onPress={() => void choose()} style={styles.photo}>
           <Avatar name={name ?? email ?? '?'} photoUrl={shown} size={PHOTO_SIZE} mine />
           {/* Mientras se revisa: la foto se ve «blanquecina» y con un rótulo delante. */}
           {photo?.pendingUrl ? (
             <View pointerEvents="none" style={[styles.veil, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
               <ThemedText type="smallBold" style={styles.pending}>
-                Pendiente de validación
+                {t.identityCard.pendingApproval}
               </ThemedText>
             </View>
           ) : null}
         </Pressable>
         <View style={styles.text}>
-          {name ? <ThemedText type="smallBold">@{name}</ThemedText> : <ThemedText type="small" themeColor="textSecondary">Aún sin nombre de usuario</ThemedText>}
+          {name ? <ThemedText type="smallBold">@{name}</ThemedText> : <ThemedText type="small" themeColor="textSecondary">{t.identityCard.noUsernameYet}</ThemedText>}
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
             {email}
           </ThemedText>
           {canPhoto ? (
             <ThemedText type="small" themeColor="textSecondary">
               {photo?.pendingUrl
-                ? 'En revisión: la comprobamos antes de que la vean tus amigos.'
+                ? t.identityCard.underReviewWeCheck
                 : photo?.rejected
-                  ? 'No hemos podido aprobar tu última foto. Prueba con otra.'
+                  ? t.identityCard.weCouldnTApprove
                   : photo?.approvedUrl
-                    ? 'Tus amigos ven esta foto.'
-                    : 'Toca el círculo para poner una foto.'}
+                    ? t.identityCard.yourFriendsSeeThis
+                    : t.identityCard.tapTheCircleTo}
             </ThemedText>
           ) : null}
         </View>
@@ -146,23 +148,23 @@ export function IdentityCard({ email }: { email: string | null }) {
       <ErrorText message={error} />
       {done && photo?.pendingUrl ? (
         <ThemedText type="small" style={{ color: theme.aiText }}>
-          Foto subida. En cuanto la revisemos, la verán tus amigos.
+          {t.identityCard.photoUploadedOnceWe}
         </ThemedText>
       ) : null}
       {canPhoto ? (
         <View style={styles.actions}>
           <View style={styles.action}>
-            <Button title={has ? 'Cambiar foto' : 'Subir foto'} variant="secondary" loading={busy} onPress={() => void choose()} />
+            <Button title={has ? t.identityCard.changePhotoShort : t.identityCard.uploadPhoto} variant="secondary" loading={busy} onPress={() => void choose()} />
           </View>
           {has ? (
             <View style={styles.action}>
-              <Button title="Borrar foto" variant="secondary" disabled={busy} onPress={() => void remove()} />
+              <Button title={t.identityCard.deletePhoto} variant="secondary" disabled={busy} onPress={() => void remove()} />
             </View>
           ) : null}
         </View>
       ) : null}
       {/* El nombre de usuario: se cambia aquí (la primera vez, se elige). */}
-      <UsernameForm label={name ? 'Nombre de usuario' : 'Elige tu nombre de usuario'} button={name ? 'Cambiar nombre' : 'Guardar mi nombre'} />
+      <UsernameForm label={name ? t.identityCard.username : t.identityCard.chooseYourUsername} button={name ? t.identityCard.changeName : t.identityCard.saveMyName} />
       {framing ? <PhotoCropper key={framingId} photo={framing} busy={busy} onCancel={() => setFraming(null)} onAnother={() => void another()} onConfirm={(crop) => void upload(crop)} /> : null}
     </Card>
   );

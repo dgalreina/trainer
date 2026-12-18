@@ -10,24 +10,56 @@ import { useTheme } from '@/hooks/use-theme';
 import { useCoach } from '@/lib/coach';
 import { useSettings } from '@/lib/settings';
 import { useTrainings } from '@/lib/trainings';
+import { tr, useT } from '@/i18n';
 
 /** «Hoy» sin entrenamiento, para quien tiene entrenador. */
-const EMPTY_TODAY_WITH_COACH =
-  'Esta es la sección Hoy. Aquí eliges qué rutina vas a hacer hoy, pero aún no tienes entrenamiento. Crea uno en **Entrenos** o pídeselo a tu entrenador con el icono de abajo.';
+const emptyTodayWithCoach = () => tr().screenTip.thisIsTheToday;
 
 /** Muy cortas a propósito: si pesan, no se leen. */
 const TIPS: Record<ScreenTipId, { title: string; text: string }> = {
   hoy_vacio: {
-    title: 'Hoy',
-    text: 'Esta es la sección Hoy. Aquí eliges qué rutina vas a hacer hoy, pero aún no tienes entrenamiento. Crea uno en **Entrenos** o usa una plantilla.',
+    get title() {
+    return tr().screenTip.today;
   },
-  hoy: { title: 'Hoy', text: 'Esta es la sección Hoy. Aquí eliges qué rutina de tu entrenamiento vas a hacer hoy.' },
-  entreno: { title: 'Tu entreno', text: 'Pulsa Comenzar y ajusta pesos y repeticiones. Al acabar, mantén pulsado Finalizar.' },
-  calendario: { title: 'Calendario', text: 'En el calendario ves tus entrenos, comidas, pasos y peso. Toca un hueco para añadir uno (las comidas de tu dieta y los entrenos ya aparecen solos). Puedes moverlos y editarlos. Con todo esto, el calendario calcula las calorías del día y te dice si vas en déficit, mantenimiento o superávit.' },
-  entrenos: { title: 'Entrenos', text: 'Aquí están tus entrenamientos y las plantillas. Marca el que quieras como activo.' },
-  dietas: { title: 'Dietas', text: 'Crea tu dieta o usa la que te prepare el entrenador. La actual aparece en tu calendario.' },
-  amigos: { title: 'Amigos', text: 'Busca a alguien por su nombre de usuario y escríbele. Si activas tu ubicación, verás quién entrena cerca.' },
-  yo: { title: 'Yo', text: 'Tu ficha, tus métricas y tu cuenta. Cuanto más completes, mejor se ajusta todo.' },
+    get text() {
+    return tr().screenTip.thisIsTheToday2;
+  },
+  },
+  hoy: { get title() {
+    return tr().screenTip.today;
+  }, get text() {
+    return tr().screenTip.thisIsTheToday3;
+  } },
+  entreno: { get title() {
+    return tr().screenTip.yourWorkout;
+  }, get text() {
+    return tr().screenTip.tapStartAndAdjust;
+  } },
+  calendario: { get title() {
+    return tr().screenTip.calendar;
+  }, get text() {
+    return tr().screenTip.inTheCalendarYou;
+  } },
+  entrenos: { get title() {
+    return tr().screenTip.training;
+  }, get text() {
+    return tr().screenTip.hereAreYourTraining;
+  } },
+  dietas: { get title() {
+    return tr().screenTip.diets;
+  }, get text() {
+    return tr().screenTip.createYourDietOr;
+  } },
+  amigos: { get title() {
+    return tr().screenTip.friends;
+  }, get text() {
+    return tr().screenTip.searchForSomeoneBy;
+  } },
+  yo: { get title() {
+    return tr().screenTip.me;
+  }, get text() {
+    return tr().screenTip.yourProfileSheetYour;
+  } },
 };
 
 const PATHS: Record<string, ScreenTipId> = {
@@ -44,6 +76,7 @@ const PATHS: Record<string, ScreenTipId> = {
  * tarjeta con los colores del entrenador. Son textos fijos (sin IA). Cuáles quedan por ver está en sus ajustes.
  */
 export function ScreenTip() {
+  const t = useT();
   const theme = useTheme();
   const pathname = usePathname();
   const { settings, activeTraining, dismissTip } = useSettings();
@@ -60,7 +93,7 @@ export function ScreenTip() {
   }
   // Mientras se habla con el entrenador no se interrumpe.
   if (!id || chatOpen || !settings.pendingTips.includes(id)) return null;
-  const tip = id === 'hoy_vacio' && hasAi ? { ...TIPS[id], text: EMPTY_TODAY_WITH_COACH } : TIPS[id];
+  const tip = id === 'hoy_vacio' && hasAi ? { ...TIPS[id], text: emptyTodayWithCoach() } : TIPS[id];
 
   return (
     <View style={styles.overlay} accessibilityViewIsModal>
@@ -85,11 +118,11 @@ export function ScreenTip() {
             )}
           </ThemedText>
           <View style={styles.row}>
-            <ActionButton label="Entendido" onPress={() => dismissTip(id)} />
+            <ActionButton label={t.screenTip.gotIt} onPress={() => dismissTip(id)} />
           </View>
           <Pressable accessibilityRole="button" onPress={() => dismissTip(null)} hitSlop={8} style={styles.skip}>
             <ThemedText type="small" themeColor="textSecondary">
-              No mostrar más ayudas
+              {t.screenTip.donTShowMore}
             </ThemedText>
           </Pressable>
         </View>

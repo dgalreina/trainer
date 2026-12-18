@@ -30,6 +30,7 @@ import { usePlanStudyPhotos } from '@/lib/study-photos';
 import { useSettings } from '@/lib/settings';
 import { useTrainings } from '@/lib/trainings';
 import { useWeekEvents, type DayEvent } from '@/lib/week-events';
+import { tr, useT } from '@/i18n';
 
 /** Qué se está haciendo con una comida: la que se edita (o ninguna, si es nueva) y su formulario. */
 interface MealEditing {
@@ -75,6 +76,7 @@ const CARRY_DAYS = 7;
 const MIN_CHART_SCALE = 800;
 
 export function CalendarScreen() {
+  const t = useT();
   useMinuteTick();
   const router = useRouter();
   const theme = useTheme();
@@ -151,10 +153,10 @@ export function CalendarScreen() {
       const marks: DayMark[] = [];
       if (settings.dietSchedule.some((e) => e.from === day && e.dietId)) {
         const diet = dietOn(day);
-        if (diet) marks.push({ label: `Comienza la dieta «${diet.name}»` });
+        if (diet) marks.push({ label: t.calendar.theDietStarts(diet.name) });
       }
       for (const training of trainings) {
-        if (training.startDate === day) marks.push({ label: `Comienza el entrenamiento «${training.name}»` });
+        if (training.startDate === day) marks.push({ label: t.calendar.theTrainingPlanStarts(training.name) });
       }
       // Los días señalados del plan hasta una fecha (inicio, cambio de fase, control de fotos y fin).
       if (plan) {
@@ -167,7 +169,7 @@ export function CalendarScreen() {
           // El control: si ya hay fotos de esos días (±3), «Control» con las fotos muy pequeñas; si no, la invitación a subirlas.
           // Tocarlo lleva al Estudio.
           const near = studyPhotos.filter((p) => Math.abs(planDaysBetween(p.day, day)) <= 3);
-          const done = m.kind === 'control' ? 'Control' : `Empieza la fase: ${m.phase} · control`;
+          const done = m.kind === 'control' ? tr().calendar.checkIn : t.calendar.phaseStartsCheckIn(m.phase);
           marks.push({ label: near.length > 0 ? done : m.label, photos: near, onPress: openStudy });
         }
       }
@@ -270,11 +272,11 @@ export function CalendarScreen() {
     if (!target) return;
     const fromDiet = Boolean(target.plan ?? target.log?.dietMealId);
     const ok = await confirmAction(
-      'Borrar comida',
+      t.calendar.deleteMeal,
       fromDiet
-        ? `Se quitará «${target.title}» solo de este día. Tu dieta no cambia.`
-        : `Se borrará «${target.title}» de las ${formatTime(target.start)}.`,
-      'Borrar',
+        ? t.calendar.willBeRemovedFrom(target.title)
+        : t.calendar.atWillBeDeleted(target.title, formatTime(target.start)),
+      t.calendar.delete,
     );
     if (!ok) return;
     await removeMeal(target);
@@ -339,11 +341,11 @@ export function CalendarScreen() {
             <View pointerEvents="box-none" style={[styles.todayWrap, { bottom: summaryHeight + Spacing.two }]}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Ir a hoy"
+                accessibilityLabel={t.calendar.goToToday}
                 onPress={() => list.current?.scrollToDay(today)}
                 style={[styles.today, { backgroundColor: theme.backgroundElement, borderColor: theme.backgroundSelected }]}>
                 <ThemedText type="smallBold" themeColor="primaryText">
-                  Hoy
+                  {t.calendar.today}
                 </ThemedText>
                 {/* La flecha, hacia donde está hoy. */}
                 <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
@@ -374,7 +376,7 @@ export function CalendarScreen() {
           <Sheet visible={slot !== null} onClose={closeSlot}>
             {slot && !choosingWorkout && (
               <>
-                <SheetTitle title={`Añadir a las ${formatTime(slot)}`} onClose={closeSlot} />
+                <SheetTitle title={t.calendar.addAt(formatTime(slot))} onClose={closeSlot} />
                 <AddChoices
                   // Un registro de pasos por día: si ese día ya tiene, se edita desde su círculo.
                   disabled={eventsOf(isoOf(slot)).some((e) => e.kind === 'steps') ? ['steps'] : []}
@@ -393,7 +395,7 @@ export function CalendarScreen() {
             )}
             {slot && choosingWorkout && (
               <>
-                <SheetTitle title={`¿Qué entrenas a las ${formatTime(slot)}?`} onClose={closeSlot} />
+                <SheetTitle title={t.calendar.whatAreYouTraining(formatTime(slot))} onClose={closeSlot} />
                 {activeTraining && activeTraining.routines.length > 0 ? (
                   activeTraining.routines.map((routine) => (
                     <Button
@@ -405,10 +407,10 @@ export function CalendarScreen() {
                   ))
                 ) : (
                   <ThemedText type="small" themeColor="textSecondary">
-                    No tienes un entrenamiento actual con rutinas. Elígelo en Entrenos.
+                    {t.calendar.youDonTHave}
                   </ThemedText>
                 )}
-                <LinkButton centered title="Atrás" onPress={() => setChoosingWorkout(false)} />
+                <LinkButton centered title={t.calendar.back} onPress={() => setChoosingWorkout(false)} />
               </>
             )}
           </Sheet>

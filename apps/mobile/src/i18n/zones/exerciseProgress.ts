@@ -1,0 +1,43 @@
+import { zone } from '../zone';
+
+/** Textos de `components/exercise-progress.tsx`. */
+export const exerciseProgress = zone(
+  {
+    all: 'Todo',
+    searchExercise: 'Buscar ejercicio…',
+    searchExercise2: 'Buscar ejercicio',
+    loadingYourWorkouts: 'Cargando tus entrenos',
+    noDataYetFinish: 'Aún no hay datos: termina un entreno y sus ejercicios aparecerán aquí.',
+    noExerciseYouVe: (a: string | number) => `Ningún ejercicio hecho coincide con «${a}».`,
+    thisExerciseHasNo: 'Este ejercicio aún no tiene series con datos.',
+    estimated1rm: '1RM estimada',
+    bestMark: (a: string | number) => `Mejor marca · ${a}`,
+    firstLast: (a: string | number, b: string | number) => `Primera → última (${a} ${b})`,
+    lastMonth: 'Último mes',
+    oneMonth: '1 mes',
+    threeMonths: '3 meses',
+    workout: 'entreno',
+    workouts: 'entrenos',
+    bestWeight: 'Mejor peso',
+    bestSet: 'Mejor serie (repeticiones)',
+  },
+  {
+    all: 'All',
+    searchExercise: 'Search exercise…',
+    searchExercise2: 'Search exercise',
+    loadingYourWorkouts: 'Loading your workouts',
+    noDataYetFinish: 'No data yet: finish a workout and its exercises will appear here.',
+    noExerciseYouVe: (a: string | number) => `No exercise you've done matches "${a}".`,
+    thisExerciseHasNo: 'This exercise has no sets with data yet.',
+    estimated1rm: 'Estimated 1RM',
+    bestMark: (a: string | number) => `Best mark · ${a}`,
+    firstLast: (a: string | number, b: string | number) => `First → last (${a} ${b})`,
+    lastMonth: 'Last month',
+    oneMonth: '1 month',
+    threeMonths: '3 months',
+    workout: 'workout',
+    workouts: 'workouts',
+    bestWeight: 'Best weight',
+    bestSet: 'Best set (reps)',
+  },
+);

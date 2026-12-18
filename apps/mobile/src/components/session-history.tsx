@@ -15,6 +15,7 @@ import { formatShortDay, formatMonthYear } from '@/lib/dates';
 import { useSessionsVersion } from '@/lib/session-events';
 import { useTrainings } from '@/lib/trainings';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 const PAGE = 100;
 const ALL = 'all';
@@ -27,6 +28,7 @@ const kg = (n: number) => `${n.toLocaleString(getLocale())} kg`;
  * rutina; tocar uno abre su ficha (la misma del calendario), donde se corrige o se borra.
  */
 export function SessionHistory() {
+  const tt = useT();
   const theme = useTheme();
   const { trainings } = useTrainings();
   const version = useSessionsVersion();
@@ -51,7 +53,7 @@ export function SessionHistory() {
       setMore(page.length === PAGE);
     } catch (err) {
       if (mine !== request.current) return;
-      setError(err instanceof Error ? err.message : 'No se ha podido cargar el historial');
+      setError(err instanceof Error ? err.message : tt.sessionHistory.couldnTLoadThe);
     } finally {
       if (mine === request.current) setLoading(false);
     }
@@ -66,7 +68,7 @@ export function SessionHistory() {
     (session: WorkoutSession) => {
       const training = trainings.find((t) => t.id === session.trainingId);
       const routine = training?.routines.find((r) => r.id === session.routineId);
-      return training && routine ? routineTitle(training.routines, routine.id) : 'Entreno';
+      return training && routine ? routineTitle(training.routines, routine.id) : tr().sessionHistory.workout;
     },
     [trainings],
   );
@@ -82,7 +84,7 @@ export function SessionHistory() {
       seen.set(key, training ? `${training.name} · ${titleOf(session)}` : titleOf(session));
     }
     return [
-      { value: ALL, title: 'Todas las rutinas' },
+      { value: ALL, title: tt.sessionHistory.allRoutines },
       ...[...seen].map(([value, title]) => ({ value, title })),
     ];
   }, [sessions, trainings, titleOf]);
@@ -112,15 +114,15 @@ export function SessionHistory() {
   return (
     <>
       {options.length > 2 && (
-        <SelectField options={options} selected={filter} onSelect={setFilter} accessibilityLabel="Filtrar por rutina" />
+        <SelectField options={options} selected={filter} onSelect={setFilter} accessibilityLabel={tt.sessionHistory.filterByRoutine} />
       )}
       <ErrorText message={error} />
 
       {!loading && !error && sessions.length === 0 && (
-        <ThemedText themeColor="textSecondary">Todavía no has terminado ningún entreno. Cuando finalices uno, aparecerá aquí.</ThemedText>
+        <ThemedText themeColor="textSecondary">{tt.sessionHistory.youHavenTFinished}</ThemedText>
       )}
       {!loading && sessions.length > 0 && shown.length === 0 && (
-        <ThemedText themeColor="textSecondary">Esa rutina no tiene entrenos en lo cargado. Prueba con «Cargar más».</ThemedText>
+        <ThemedText themeColor="textSecondary">{tt.sessionHistory.thatRoutineHasNo}</ThemedText>
       )}
 
       {months.map((month) => (
@@ -143,9 +145,7 @@ export function SessionHistory() {
                   </ThemedText>
                 </View>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {session.entries.length} {session.entries.length === 1 ? 'ejercicio' : 'ejercicios'} · {sessionSetCount(session)} series
-                  {minutes > 0 ? ` · ${minutes} min` : ''}
-                  {volume > 0 ? ` · ${kg(volume)}` : ''}
+                  {tt.sessionHistory.sets(session.entries.length, session.entries.length === 1 ? tr().sessionHistory.exercise : tr().sessionHistory.exercises, sessionSetCount(session), minutes > 0 ? ` · ${minutes} min` : '', volume > 0 ? ` · ${kg(volume)}` : '')}
                 </ThemedText>
               </Card>
             );
@@ -153,11 +153,11 @@ export function SessionHistory() {
         </View>
       ))}
 
-      {loading && <ActivityIndicator color={theme.primary} accessibilityLabel="Cargando el historial" />}
+      {loading && <ActivityIndicator color={theme.primary} accessibilityLabel={tt.sessionHistory.loadingTheHistory} />}
       {!loading && more && sessions.length > 0 && (
         <Button
           variant="secondary"
-          title="Cargar más"
+          title={tt.sessionHistory.loadMore}
           onPress={() => load(sessions[sessions.length - 1].date)}
         />
       )}

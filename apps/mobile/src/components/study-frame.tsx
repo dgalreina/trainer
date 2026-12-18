@@ -10,6 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { STUDY_SILHOUETTES } from '@/lib/study-silhouettes';
+import { useT } from '@/i18n';
 
 /**
  * El encuadre de las fotos del «Estudio»: un marco alto y estrecho para que se vea la persona y no la habitación. No se
@@ -95,6 +96,7 @@ export function FrameEditor({
   onCancel: () => void;
   onConfirm: (crop: StudyCrop) => void;
 }) {
+  const t = useT();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -206,7 +208,7 @@ export function FrameEditor({
     <Modal visible animationType="fade" onRequestClose={busy ? () => undefined : onCancel}>
       <ThemedView style={[styles.root, { paddingTop: insets.top + Spacing.three, paddingBottom: insets.bottom + Spacing.three }]}>
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          Mueve la foto con un dedo y amplíala o redúcela con dos, hasta que encajes más o menos en la silueta. Si no sales de cuerpo entero, no pasa nada.
+          {t.studyFrame.moveThePhotoWith}
         </ThemedText>
         <View
           ref={setBox}
@@ -222,8 +224,8 @@ export function FrameEditor({
         </View>
         <View style={styles.buttons}>
           {error ? <ThemedText type="small" style={[styles.center, { color: theme.danger }]}>{error}</ThemedText> : null}
-          <Button title="Usar este encuadre" loading={busy} onPress={confirm} />
-          <Button title="Cancelar" variant="secondary" disabled={busy} onPress={onCancel} />
+          <Button title={t.studyFrame.useThisFraming} loading={busy} onPress={confirm} />
+          <Button title={t.studyFrame.cancel} variant="secondary" disabled={busy} onPress={onCancel} />
         </View>
       </ThemedView>
     </Modal>

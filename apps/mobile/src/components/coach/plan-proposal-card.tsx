@@ -13,12 +13,14 @@ import { useCoach } from '@/lib/coach';
 import { useCoachPlan } from '@/lib/coach-plan';
 import { todayISO } from '@/lib/dates';
 import { usePlanPhotosAllowed } from '@/lib/plan-photos-allowed';
+import { useT } from '@/i18n';
 
 /**
  * El plan hasta una fecha que propone el entrenador. Nada se guarda hasta pulsar «Guardar mi plan»; las fechas las ha
  * comprobado el código. Una vez guardado, vive en Yo > Ficha técnica y sus días señalados salen en el calendario.
  */
 export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { messageId: string; proposal: PlanProposal; onRequestChanges: () => void }) {
+  const t = useT();
   const theme = useTheme();
   const { updateProposal } = useCoach();
   const { reload } = useCoachPlan();
@@ -36,7 +38,7 @@ export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { me
       updateProposal(messageId, { ...proposal, status: action === 'accept' ? 'accepted' : 'rejected' });
       if (action === 'accept') await reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido completar.');
+      setError(e instanceof Error ? e.message : t.planProposalCard.couldnTCompleteIt);
     } finally {
       setBusy(false);
     }
@@ -45,7 +47,7 @@ export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { me
   if (status === 'rejected') {
     return (
       <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-        Plan descartado.
+        {t.planProposalCard.planDiscarded}
       </ThemedText>
     );
   }
@@ -53,12 +55,12 @@ export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { me
   return (
     <View style={[styles.card, { borderColor: theme.skySoft, backgroundColor: theme.background }]}>
       <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-        {status === 'accepted' ? 'Plan guardado' : 'Plan propuesto'}
+        {status === 'accepted' ? t.planProposalCard.planSaved : t.planProposalCard.planProposed}
       </ThemedText>
       <ThemedText type="smallBold">{plan.goal}</ThemedText>
       <PlanView plan={plan} />
       <ThemedText type="small" themeColor="textSecondary">
-        Control {photos ? 'con fotos del Estudio' : 'de peso y marcas'} cada {plan.checkEveryWeeks} {plan.checkEveryWeeks === 1 ? 'semana' : 'semanas'}.
+        {t.planProposalCard.checkInEvery(photos ? t.planProposalCard.withPhotosFromThe : t.planProposalCard.ofWeightAndMarks, plan.checkEveryWeeks, plan.checkEveryWeeks === 1 ? t.planProposalCard.week : t.planProposalCard.weeks)}
       </ThemedText>
       {error ? (
         <ThemedText type="small" style={{ color: theme.danger }}>
@@ -68,17 +70,17 @@ export function PlanProposalCard({ messageId, proposal, onRequestChanges }: { me
       {status === 'pending' ? (
         <>
           <View style={styles.row}>
-            <ActionButton label="Guardar mi plan" disabled={busy} onPress={() => void resolve('accept')} />
+            <ActionButton label={t.planProposalCard.saveMyPlan} disabled={busy} onPress={() => void resolve('accept')} />
           </View>
           <View style={styles.row}>
-            <ActionButton label="Pedir cambios" kind="secondary" disabled={busy} onPress={onRequestChanges} />
-            <ActionButton label="Descartar" kind="secondary" disabled={busy} onPress={() => void resolve('reject')} />
+            <ActionButton label={t.planProposalCard.askForChanges} kind="secondary" disabled={busy} onPress={onRequestChanges} />
+            <ActionButton label={t.planProposalCard.discard} kind="secondary" disabled={busy} onPress={() => void resolve('reject')} />
           </View>
         </>
       ) : (
         <>
           <ThemedText type="small" themeColor="textSecondary">
-            Lo tienes en Yo &gt; Ficha técnica y en el calendario.
+            {t.planProposalCard.youLlFindIt}
           </ThemedText>
           <PlanPhotosPrompt proposalId={proposal.id} />
         </>

@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { tr } from '@/i18n';
 
 export type AddChoice = 'meal' | 'weight' | 'steps' | 'workout';
 
@@ -20,7 +21,15 @@ const ICONS: Record<AddChoice, string> = {
   workout: 'M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
 };
 
-const LABELS: Record<AddChoice, string> = { meal: 'Comida', weight: 'Peso', steps: 'Pasos', workout: 'Entreno' };
+const LABELS: Record<AddChoice, string> = { get meal() {
+    return tr().addChoices.meal;
+  }, get weight() {
+    return tr().addChoices.weight;
+  }, get steps() {
+    return tr().addChoices.steps;
+  }, get workout() {
+    return tr().addChoices.workout;
+  } };
 
 const ORDER: AddChoice[] = ['meal', 'weight', 'steps', 'workout'];
 /** Lado de cada cuadro. */

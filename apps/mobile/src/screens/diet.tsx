@@ -14,8 +14,10 @@ import { useTheme } from '@/hooks/use-theme';
 import { useDiets } from '@/lib/diets';
 import { useFoods } from '@/lib/foods';
 import { useSettings } from '@/lib/settings';
+import { tr, useT } from '@/i18n';
 
 export function DietScreen() {
+  const t = useT();
   const router = useRouter();
   const { diets, loading, error } = useDiets();
   const { settings, setActiveDiet } = useSettings();
@@ -31,24 +33,23 @@ export function DietScreen() {
       fixedTop={
         <SectionTabs
           options={[
-            { key: 'mis', label: 'Mis dietas' },
-            { key: 'plantillas', label: 'Plantillas' },
+            { key: 'mis', label: t.diet.myDiets },
+            { key: 'plantillas', label: t.diet.templates },
           ]}
           value={section}
           onChange={setSection}
         />
       }>
       {section === 'plantillas' ? (
-        <TemplatesPlaceholder text="Pronto habrá plantillas de dieta de ejemplo para empezar." />
+        <TemplatesPlaceholder text={t.diet.exampleDietTemplatesTo} />
       ) : (
         <>
-          <Button title="Nueva dieta" onPress={() => router.push('/mi-dieta/nueva')} />
+          <Button title={t.diet.newDiet} onPress={() => router.push('/mi-dieta/nueva')} />
           <ErrorText message={error} />
 
           {!loading && diets.length === 0 && !error && (
             <ThemedText themeColor="textSecondary">
-              Todavía no tienes ninguna dieta. Crea la primera y añádele las comidas del día con sus
-              alimentos; el código te calcula las calorías y los macros.
+              {t.diet.youDonTHave}
             </ThemedText>
           )}
 
@@ -68,7 +69,7 @@ export function DietScreen() {
                   <View style={styles.right}>
                   {/* Dos personitas: la tienen compartida tus amigos. */}
                   {diet.shared ? (
-                    <View accessible accessibilityLabel="Compartida con tus amigos">
+                    <View accessible accessibilityLabel={t.diet.sharedWithYourFriends}>
                       <TabIcon name="amigos" size={21} color={theme.textSecondary} />
                     </View>
                   ) : null}
@@ -76,7 +77,7 @@ export function DietScreen() {
                   <Pressable
                     accessibilityRole="radio"
                     accessibilityState={{ checked: isActive }}
-                    accessibilityLabel={`Usar ${diet.name} como dieta actual`}
+                    accessibilityLabel={t.diet.useAsCurrentDiet(diet.name)}
                     hitSlop={8}
                     onPress={() => {
                       // Pulsar la dieta actual la quita: desde hoy no se sigue ninguna.
@@ -89,7 +90,7 @@ export function DietScreen() {
                 </View>
                 <ThemedText type="small" themeColor="textSecondary">
                   {diet.meals.length}{' '}
-                  {diet.meals.length === 1 ? 'comida' : 'comidas'}
+                  {diet.meals.length === 1 ? tr().diet.meal : tr().diet.meals}
                   {total.kcal > 0 ? ` · ${total.kcal} kcal` : ''}
                 </ThemedText>
                 {diet.meals.length > 0 && (
@@ -102,7 +103,7 @@ export function DietScreen() {
           })}
 
           <Button
-            title="Catálogo de alimentos"
+            title={t.diet.foodCatalogue}
             variant="secondary"
             onPress={() => router.push('/alimentos')}
           />

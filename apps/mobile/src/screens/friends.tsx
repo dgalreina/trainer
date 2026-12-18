@@ -22,6 +22,7 @@ import { useFriends } from '@/lib/friends';
 import { getPosition, locationSupported } from '@/lib/location';
 import { getItem, setItem } from '@/lib/storage';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 type Section = 'chats' | 'amigos' | 'compartido' | 'rankings';
 
@@ -50,11 +51,12 @@ function SmallButton({ label, onPress, primary, danger, disabled }: { label: str
 
 /** Tres puntos en vertical: abre las opciones de esa persona. */
 function MoreButton({ onPress, active }: { onPress: () => void; active: boolean }) {
+  const t = useT();
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Opciones"
+      accessibilityLabel={t.friends.options}
       accessibilityState={{ expanded: active }}
       onPress={onPress}
       hitSlop={6}
@@ -70,6 +72,7 @@ function MoreButton({ onPress, active }: { onPress: () => void; active: boolean 
 
 /** Una persona: su inicial, su nombre de usuario y lo que se puede hacer con ella. */
 function Person({ user, children, onPress, unread = 0, subtitle }: { user: FriendUser; children?: ReactNode; onPress?: () => void; unread?: number; subtitle?: string }) {
+  const t = useT();
   const theme = useTheme();
   const who = (
     <>
@@ -100,7 +103,7 @@ function Person({ user, children, onPress, unread = 0, subtitle }: { user: Frien
   return (
     <Card style={styles.person}>
       {onPress ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Hablar con ${user.username}`} onPress={onPress} style={styles.who}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.friends.chatWith(user.username)} onPress={onPress} style={styles.who}>
           {who}
         </Pressable>
       ) : (
@@ -121,6 +124,7 @@ function Heading({ text }: { text: string }) {
 
 /** Lo que hace falta para lanzar una acción desde un botón: ocupado, error y, si toca, confirmación. */
 function useAction(after?: () => void) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,7 +135,7 @@ function useAction(after?: () => void) {
       await action();
       after?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido completar');
+      setError(e instanceof Error ? e.message : t.friends.couldnTCompleteIt);
     } finally {
       setBusy(false);
     }
@@ -151,12 +155,13 @@ function shortTime(iso: string): string {
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((day(now) - day(date)) / 86_400_000);
   if (days <= 0) return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  if (days === 1) return 'Ayer';
+  if (days === 1) return tr().friends.yesterday;
   return `${date.getDate()}/${date.getMonth() + 1}`;
 }
 
 /** Las conversaciones, la más reciente arriba, con un trozo del último mensaje y los que quedan por leer. */
 function Chats() {
+  const t = useT();
   const { overview } = useFriends();
   const router = useRouter();
   const theme = useTheme();
@@ -168,7 +173,7 @@ function Chats() {
   if (talks.length === 0) {
     return (
       <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-        Aún no tienes conversaciones. Escribe a un amigo desde «Mis amigos»{overview.friends.length === 0 ? ', donde también puedes buscarlo por su nombre de usuario' : ''}.
+        {t.friends.youDonTHave(overview.friends.length === 0 ? t.friends.whereYouCanAlso : '')}
       </ThemedText>
     );
   }
@@ -178,7 +183,7 @@ function Chats() {
         <Pressable
           key={user.id}
           accessibilityRole="button"
-          accessibilityLabel={`Chat con ${user.username}`}
+          accessibilityLabel={t.friends.chatWith2(user.username)}
           onPress={() => router.push({ pathname: '/chat/[id]', params: { id: user.id } })}>
           <Card style={styles.person}>
             <Avatar name={user.username} photoUrl={user.photoUrl} official={user.official} />
@@ -187,7 +192,7 @@ function Chats() {
                 {nameOf(user)}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={user.unread > 0 ? { color: theme.text } : undefined}>
-                {user.last ? `${user.last.mine ? 'Tú: ' : ''}${user.last.text}` : 'Escríbenos si tienes dudas o algo falla.'}
+                {user.last ? `${user.last.mine ? t.friends.you : ''}${user.last.text}` : t.friends.writeToUsIf}
               </ThemedText>
             </View>
             <View style={styles.chatMeta}>
@@ -237,6 +242,7 @@ function Collapsible({ title, count, open, onToggle, children }: { title: string
  * desplegable con la cuenta. Se recuerda cómo se dejó cada uno. Tocar una tarjeta la abre entera y se puede guardar.
  */
 function SharedSection() {
+  const tt = useT();
   const router = useRouter();
   const theme = useTheme();
   const { reload } = useFriends();
@@ -283,7 +289,7 @@ function SharedSection() {
   if (!trainings || !diets) {
     return error ? (
       <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-        No se han podido cargar.
+        {tt.friends.couldnTLoadThem}
       </ThemedText>
     ) : (
       <ActivityIndicator color={theme.primary} />
@@ -293,21 +299,21 @@ function SharedSection() {
   const newBadge = (
     <View style={[styles.unread, { backgroundColor: theme.primary }]}>
       <ThemedText type="small" style={{ color: theme.onPrimary }}>
-        Nuevo
+        {tt.friends.new}
       </ThemedText>
     </View>
   );
 
   return (
     <>
-      <Collapsible title="Entrenamientos" count={trainings.length} open={open.trainings} onToggle={() => toggle('trainings')}>
+      <Collapsible title={tt.friends.trainingPlans} count={trainings.length} open={open.trainings} onToggle={() => toggle('trainings')}>
         {trainings.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-            Aún no hay entrenamientos compartidos. Tú puedes compartir los tuyos desde cada entrenamiento.
+            {tt.friends.thereAreNoShared}
           </ThemedText>
         ) : null}
         {trainings.map((t) => (
-          <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`Entrenamiento ${t.name} de ${t.owner.username}`} onPress={() => router.push({ pathname: '/entrenamiento-amigo/[id]', params: { id: t.id } })}>
+          <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={tt.friends.trainingPlanBy(t.name, t.owner.username)} onPress={() => router.push({ pathname: '/entrenamiento-amigo/[id]', params: { id: t.id } })}>
             <Card style={styles.person}>
               <Avatar name={t.owner.username} photoUrl={t.owner.photoUrl} />
               <View style={styles.chatText}>
@@ -315,7 +321,7 @@ function SharedSection() {
                   {t.name}
                 </ThemedText>
                 <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                  @{t.owner.username} · {t.routines} {t.routines === 1 ? 'rutina' : 'rutinas'} · {t.durationWeeks} sem.
+                  {tt.friends.wk(t.owner.username, t.routines, t.routines === 1 ? tr().friends.routine : tr().friends.routines, t.durationWeeks)}
                 </ThemedText>
               </View>
               {t.isNew ? newBadge : null}
@@ -324,14 +330,14 @@ function SharedSection() {
         ))}
       </Collapsible>
 
-      <Collapsible title="Dietas" count={diets.length} open={open.diets} onToggle={() => toggle('diets')}>
+      <Collapsible title={tt.friends.diets} count={diets.length} open={open.diets} onToggle={() => toggle('diets')}>
         {diets.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-            Aún no hay dietas compartidas. Tú puedes compartir las tuyas desde cada dieta.
+            {tt.friends.thereAreNoShared2}
           </ThemedText>
         ) : null}
         {diets.map((d) => (
-          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`Dieta ${d.name} de ${d.owner.username}`} onPress={() => router.push({ pathname: '/dieta-amiga/[id]', params: { id: d.id } })}>
+          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={tt.friends.dietBy(d.name, d.owner.username)} onPress={() => router.push({ pathname: '/dieta-amiga/[id]', params: { id: d.id } })}>
             <Card style={styles.person}>
               <Avatar name={d.owner.username} photoUrl={d.owner.photoUrl} />
               <View style={styles.chatText}>
@@ -339,7 +345,7 @@ function SharedSection() {
                   {d.name}
                 </ThemedText>
                 <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                  @{d.owner.username} · {kcal(d.kcal)} kcal · {d.meals} {d.meals === 1 ? 'comida' : 'comidas'}
+                  {tt.friends.kcal(d.owner.username, kcal(d.kcal), d.meals, d.meals === 1 ? tt.friends.meal : tt.friends.meals)}
                 </ThemedText>
               </View>
               {d.isNew ? newBadge : null}
@@ -353,6 +359,7 @@ function SharedSection() {
 
 /** Rankings entre amigos (opt-in): fuerza en los básicos y constancia. Solo se enseña una cifra por persona. */
 function Rankings() {
+  const t = useT();
   const theme = useTheme();
   const { overview } = useFriends();
   const [view, setView] = useState<RankingsView | null>(null);
@@ -381,7 +388,7 @@ function Rankings() {
     api
       .get<RankingsView>('/rankings')
       .then((next) => !cancelled && setView(next))
-      .catch(() => !cancelled && setError('No se han podido cargar los rankings.'));
+      .catch(() => !cancelled && setError(t.friends.couldnTLoadThe));
     return () => {
       cancelled = true;
     };
@@ -394,7 +401,7 @@ function Rankings() {
       await api.put<RankingsView>('/rankings/enabled', { enabled });
       setView(await api.get<RankingsView>('/rankings'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se ha podido cambiar');
+      setError(e instanceof Error ? e.message : t.friends.couldnTChangeIt);
     } finally {
       setBusy(false);
     }
@@ -405,11 +412,11 @@ function Rankings() {
   if (!view.enabled) {
     return (
       <Card style={styles.nearby}>
-        <ThemedText type="smallBold">Rankings entre amigos</ThemedText>
+        <ThemedText type="smallBold">{t.friends.rankingsAmongFriends}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Actívalos para ver cómo vas frente a tus amigos y aparecer en los suyos. Solo se enseña UNA cifra por persona: los kilos de tu mejor serie en press de banca, sentadilla, peso muerto y press militar, y cuántos días has entrenado este mes. Nunca tu peso corporal ni tus entrenos. Solo ves a los amigos que también los activan, y puedes quitarlos cuando quieras.
+          {t.friends.turnThemOnTo}
         </ThemedText>
-        {overview?.username ? <Button title="Activar los rankings" onPress={() => void toggle(true)} loading={busy} /> : <ThemedText type="small">Para participar, elige primero tu nombre de usuario en Mis amigos.</ThemedText>}
+        {overview?.username ? <Button title={t.friends.turnOnRankings} onPress={() => void toggle(true)} loading={busy} /> : <ThemedText type="small">{t.friends.toTakePartFirst}</ThemedText>}
         <ErrorText message={error} />
       </Card>
     );
@@ -422,12 +429,12 @@ function Rankings() {
     <>
       {entries.length === 0 ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          Nadie tiene marcas aquí todavía.
+          {t.friends.nobodyHasMarksHere}
         </ThemedText>
       ) : null}
       {entries.map((entry, i) => (
         <Card key={entry.user.id} tone={entry.mine ? 'primarySoft' : 'backgroundElement'} style={styles.person}>
-          <View style={[styles.place, i >= 3 && { backgroundColor: theme.backgroundSelected }]} accessible accessibilityLabel={`Puesto ${i + 1}`}>
+          <View style={[styles.place, i >= 3 && { backgroundColor: theme.backgroundSelected }]} accessible accessibilityLabel={t.friends.position(i + 1)}>
             {i < 3 ? (
               <ThemedText style={styles.medal}>{MEDALS[i]}</ThemedText>
             ) : (
@@ -436,7 +443,7 @@ function Rankings() {
           </View>
           <Avatar name={entry.user.username} photoUrl={entry.user.photoUrl} />
           <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
-            {entry.mine ? 'Tú' : `@${entry.user.username}`}
+            {entry.mine ? t.friends.you2 : `@${entry.user.username}`}
           </ThemedText>
           <ThemedText type="smallBold">{unit(entry.value)}</ThemedText>
         </Card>
@@ -448,7 +455,7 @@ function Rankings() {
     <>
       {view.friends === 0 ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          Ningún amigo participa todavía. Dile a un amigo que active los rankings.
+          {t.friends.noFriendIsTaking}
         </ThemedText>
       ) : null}
       {view.lifts.map((l) => (
@@ -456,17 +463,18 @@ function Rankings() {
           {rows(l.entries, (n) => `${n.toLocaleString(getLocale())} kg`)}
         </Collapsible>
       ))}
-      <Collapsible title="Constancia (30 días)" count={view.consistency.length} open={Boolean(open.constancia)} onToggle={() => toggleOpen('constancia')}>
-        {rows(view.consistency, (n) => `${n} ${n === 1 ? 'día' : 'días'}`)}
+      <Collapsible title={t.friends.consistency30Days} count={view.consistency.length} open={Boolean(open.constancia)} onToggle={() => toggleOpen('constancia')}>
+        {rows(view.consistency, (n) => `${n} ${n === 1 ? t.friends.day : t.friends.days}`)}
       </Collapsible>
       <ErrorText message={error} />
-      <Button title="Dejar de aparecer en los rankings" variant="secondary" onPress={() => void toggle(false)} loading={busy} />
+      <Button title={t.friends.stopAppearingInThe} variant="secondary" onPress={() => void toggle(false)} loading={busy} />
     </>
   );
 }
 
 /** Buscar a alguien por el principio de su nombre de usuario. */
 function Search() {
+  const t = useT();
   const { overview, add, accept } = useFriends();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<FriendSearchResult[] | null>(null);
@@ -491,7 +499,7 @@ function Search() {
           if (!cancelled) setResults(found);
         })
         .catch((e) => {
-          if (!cancelled) setError(e instanceof Error ? e.message : 'No se ha podido buscar');
+          if (!cancelled) setError(e instanceof Error ? e.message : t.friends.couldnTSearch);
         });
     }, SEARCH_WAIT_MS);
     return () => {
@@ -503,8 +511,8 @@ function Search() {
   return (
     <>
       <Field
-        accessibilityLabel="Buscar por nombre de usuario"
-        placeholder="Buscar por nombre de usuario…"
+        accessibilityLabel={t.friends.searchByUsername}
+        placeholder={t.friends.searchByUsername2}
         value={query}
         onChangeText={(value) => {
           setError(null);
@@ -516,23 +524,23 @@ function Search() {
       <ErrorText message={error} />
       {text.length > 0 && !searching ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          Escribe al menos {USERNAME_SEARCH_MIN} letras del nombre de usuario.
+          {t.friends.typeAtLeastLetters(USERNAME_SEARCH_MIN)}
         </ThemedText>
       ) : null}
       {searching && results?.length === 0 ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          No hay nadie cuyo nombre empiece por «{text}».
+          {t.friends.nobodySNameStarts(text)}
         </ThemedText>
       ) : null}
       {searching
         ? results?.map((user) => (
             <Person key={user.id} user={user}>
               {user.relation === 'none' ? (
-                <SmallButton primary label="Añadir" disabled={busy} onPress={() => void run(() => add(user.id))} />
+                <SmallButton primary label={t.friends.add} disabled={busy} onPress={() => void run(() => add(user.id))} />
               ) : user.relation === 'incoming' ? (
-                <SmallButton primary label="Aceptar" disabled={busy} onPress={() => void run(() => accept(user.id))} />
+                <SmallButton primary label={t.friends.accept} disabled={busy} onPress={() => void run(() => accept(user.id))} />
               ) : (
-                <SmallButton label={user.relation === 'friend' ? 'Ya sois amigos' : user.relation === 'blocked' ? 'Bloqueado' : 'Enviada'} />
+                <SmallButton label={user.relation === 'friend' ? t.friends.youReAlreadyFriends : user.relation === 'blocked' ? tr().friends.blockedOne : tr().friends.sentLabel} />
               )}
             </Person>
           ))
@@ -544,12 +552,12 @@ function Search() {
 /** «hace 3 h», «ayer»… */
 function ago(iso: string): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  if (minutes < 10) return 'ahora';
-  if (minutes < 60) return `hace ${minutes} min`;
+  if (minutes < 10) return tr().friends.now;
+  if (minutes < 60) return tr().friends.minutesAgo(minutes);
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `hace ${hours} h`;
+  if (hours < 24) return tr().friends.hoursAgo(hours);
   const days = Math.round(hours / 24);
-  return days === 1 ? 'ayer' : `hace ${days} días`;
+  return days === 1 ? tr().friends.yesterdayLower : tr().friends.daysAgo(days);
 }
 
 /**
@@ -558,6 +566,7 @@ function ago(iso: string): string {
  * app abierta no hay forma de saber dónde estás.
  */
 function Nearby() {
+  const t = useT();
   const { overview, add, accept } = useFriends();
   const [data, setData] = useState<NearbyOverview | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -597,7 +606,7 @@ function Nearby() {
       setData(await api.put<NearbyOverview>('/friends/nearby/location', await getPosition()));
       refreshed.current = true;
     } catch (e) {
-      setNote(e instanceof Error ? e.message : 'No se ha podido activar');
+      setNote(e instanceof Error ? e.message : t.friends.couldnTTurnIt);
     } finally {
       setWorking(false);
     }
@@ -609,7 +618,7 @@ function Nearby() {
       setData(await api.delete<NearbyOverview>('/friends/nearby/location'));
       setNote(null);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : 'No se ha podido desactivar');
+      setNote(e instanceof Error ? e.message : t.friends.couldnTTurnIt2);
     } finally {
       setWorking(false);
     }
@@ -618,35 +627,34 @@ function Nearby() {
   if (!data || !locationSupported) return null;
   return (
     <>
-      <Heading text="Personas cerca" />
+      <Heading text={t.friends.peopleNearby} />
       {!data.enabled ? (
         <Card style={styles.nearby}>
           <ThemedText type="small" themeColor="textSecondary">
-            Activa tu ubicación para ver a quien esté a menos de {NEARBY_RADIUS_KM} km y que te vean. Solo se comparte una zona aproximada,
-            nunca dónde estás exactamente, y solo ves a quien también lo active.
+            {t.friends.turnOnYourLocation(NEARBY_RADIUS_KM)}
           </ThemedText>
-          <Button title="Activar ubicación" onPress={() => void turnOn()} loading={working} />
+          <Button title={t.friends.turnOnLocation} onPress={() => void turnOn()} loading={working} />
         </Card>
       ) : (
         <>
           {data.people.length === 0 ? (
             <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-              Nadie a menos de {NEARBY_RADIUS_KM} km por ahora.
+              {t.friends.nobodyWithinKmFor(NEARBY_RADIUS_KM)}
             </ThemedText>
           ) : null}
           {data.people.map((user) => (
-            <Person key={user.id} user={user} subtitle={`menos de ${user.withinKm} km · ${ago(user.lastActive)}`}>
+            <Person key={user.id} user={user} subtitle={t.friends.lessThanKm(user.withinKm, ago(user.lastActive))}>
               {user.relation === 'none' ? (
-                <SmallButton primary label="Añadir" disabled={busy} onPress={() => void run(() => add(user.id))} />
+                <SmallButton primary label={t.friends.add} disabled={busy} onPress={() => void run(() => add(user.id))} />
               ) : user.relation === 'incoming' ? (
-                <SmallButton primary label="Aceptar" disabled={busy} onPress={() => void run(() => accept(user.id))} />
+                <SmallButton primary label={t.friends.accept} disabled={busy} onPress={() => void run(() => accept(user.id))} />
               ) : (
-                <SmallButton label="Enviada" />
+                <SmallButton label={t.friends.sent} />
               )}
             </Person>
           ))}
           <View style={styles.menu}>
-            <SmallButton label="Desactivar ubicación" disabled={working} onPress={() => void turnOff()} />
+            <SmallButton label={t.friends.turnOffLocation} disabled={working} onPress={() => void turnOff()} />
           </View>
         </>
       )}
@@ -656,6 +664,7 @@ function Nearby() {
 }
 
 function MyFriends() {
+  const t = useT();
   const { overview, accept, remove, block, unblock } = useFriends();
   const [open, setOpen] = useState<string | null>(null);
   const { busy, error, run } = useAction(() => setOpen(null));
@@ -668,24 +677,24 @@ function MyFriends() {
     <>
       <ErrorText message={error} />
 
-      {overview.incoming.length > 0 ? <Heading text="Quieren ser tus amigos" /> : null}
+      {overview.incoming.length > 0 ? <Heading text={t.friends.wantToBeYour} /> : null}
       {overview.incoming.map((user) => (
         <View key={user.id} style={styles.friend}>
           <Person user={user}>
-            <SmallButton primary label="Aceptar" disabled={busy} onPress={() => void run(() => accept(user.id))} />
-            <SmallButton label="Rechazar" disabled={busy} onPress={() => void run(() => remove(user.id))} />
+            <SmallButton primary label={t.friends.accept} disabled={busy} onPress={() => void run(() => accept(user.id))} />
+            <SmallButton label={t.friends.decline} disabled={busy} onPress={() => void run(() => remove(user.id))} />
           </Person>
           {/* Sin tener que aceptarle: si insiste, se le bloquea aquí mismo. */}
           <View style={styles.menu}>
-            <HoldButton compact tone="danger" title="Bloquear" hint="Mantén pulsado" loading={busy} onConfirm={() => void run(() => block(user.id))} />
+            <HoldButton compact tone="danger" title={t.friends.block} hint={t.friends.hold} loading={busy} onConfirm={() => void run(() => block(user.id))} />
           </View>
         </View>
       ))}
 
-      <Heading text="Tus amigos" />
+      <Heading text={t.friends.yourFriends} />
       {overview.friends.every((f) => f.official) ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-          Todavía ninguno. Búscalo arriba por su nombre de usuario, o dile que busque el tuyo: @{overview.username}.
+          {t.friends.noneYetSearchFor(overview.username ?? '')}
         </ThemedText>
       ) : null}
       {overview.friends.map((user) => (
@@ -698,8 +707,8 @@ function MyFriends() {
           {open === user.id ? (
             <View style={styles.menu}>
               {/* Sin ventana de «¿Seguro?»: hay que mantener pulsado y una barra se va llenando. */}
-              <HoldButton compact tone="danger" title="Eliminar amigo" hint="Mantén pulsado" loading={busy} onConfirm={() => void run(() => remove(user.id))} />
-              <HoldButton compact tone="danger" title="Bloquear" hint="Mantén pulsado" loading={busy} onConfirm={() => void run(() => block(user.id))} />
+              <HoldButton compact tone="danger" title={t.friends.removeFriend} hint={t.friends.hold} loading={busy} onConfirm={() => void run(() => remove(user.id))} />
+              <HoldButton compact tone="danger" title={t.friends.block} hint={t.friends.hold} loading={busy} onConfirm={() => void run(() => block(user.id))} />
             </View>
           ) : null}
         </View>
@@ -707,17 +716,17 @@ function MyFriends() {
 
       <Nearby />
 
-      {overview.outgoing.length > 0 ? <Heading text="Esperando respuesta" /> : null}
+      {overview.outgoing.length > 0 ? <Heading text={t.friends.awaitingReply} /> : null}
       {overview.outgoing.map((user) => (
         <Person key={user.id} user={user}>
-          <SmallButton label="Cancelar" disabled={busy} onPress={() => void run(() => remove(user.id))} />
+          <SmallButton label={t.friends.cancel} disabled={busy} onPress={() => void run(() => remove(user.id))} />
         </Person>
       ))}
 
-      {overview.blocked.length > 0 ? <Heading text="Bloqueados" /> : null}
+      {overview.blocked.length > 0 ? <Heading text={t.friends.blocked} /> : null}
       {overview.blocked.map((user) => (
         <Person key={user.id} user={user}>
-          <SmallButton label="Desbloquear" disabled={busy} onPress={() => void run(() => unblock(user.id))} />
+          <SmallButton label={t.friends.unblock} disabled={busy} onPress={() => void run(() => unblock(user.id))} />
         </Person>
       ))}
     </>
@@ -726,6 +735,7 @@ function MyFriends() {
 
 /** Amigos: chats, amigos y búsqueda. Compartir entrenamientos y comparar marcas están por hacer. */
 export function FriendsScreen() {
+  const t = useT();
   const theme = useTheme();
   const { overview, error, reload } = useFriends();
   const [section, setSection] = useState<Section>('chats');
@@ -738,10 +748,10 @@ export function FriendsScreen() {
         named ? (
           <SectionTabs
             options={[
-              { key: 'chats', label: 'Chats' },
-              { key: 'amigos', label: 'Mis amigos' },
-              { key: 'compartido', label: 'Compartido' },
-              { key: 'rankings', label: 'Rankings' },
+              { key: 'chats', label: t.friends.chats },
+              { key: 'amigos', label: t.friends.myFriends },
+              { key: 'compartido', label: t.friends.shared },
+              { key: 'rankings', label: t.friends.rankings },
             ]}
             value={section}
             onChange={setSection}
@@ -752,9 +762,9 @@ export function FriendsScreen() {
         error ? (
           <>
             <ThemedText themeColor="textSecondary" style={styles.centered}>
-              No se han podido cargar tus amigos.
+              {t.friends.couldnTLoadYour}
             </ThemedText>
-            <Button title="Reintentar" variant="secondary" onPress={() => void reload()} />
+            <Button title={t.friends.retry} variant="secondary" onPress={() => void reload()} />
           </>
         ) : (
           <ActivityIndicator color={theme.primary} />
@@ -764,12 +774,12 @@ export function FriendsScreen() {
           <View style={[styles.icon, { backgroundColor: theme.background }]}>
             <TabIcon name="amigos" size={34} color={theme.primaryText} />
           </View>
-          <ThemedText type="smallBold">Elige tu nombre de usuario</ThemedText>
+          <ThemedText type="smallBold">{t.friends.chooseYourUsername}</ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.centered}>
-            Es lo único que verán los demás: ni tu nombre, ni tu email, ni tus datos. Hasta que lo pongas, nadie puede encontrarte.
+            {t.friends.itSTheOnly}
           </ThemedText>
           <View style={styles.form}>
-            <UsernameForm button="Guardar mi nombre" />
+            <UsernameForm button={tr().friends.saveMyNameButton} />
           </View>
         </Card>
       ) : section === 'chats' ? (

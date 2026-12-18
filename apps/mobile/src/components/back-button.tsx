@@ -1,14 +1,16 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/i18n';
 
 /** Flecha de «atrás»: un chevrón dibujado con dos bordes, siempre centrado en su área táctil. */
 export function BackButton({ onPress }: { onPress: () => void }) {
+  const t = useT();
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Atrás"
+      accessibilityLabel={t.backButton.back}
       onPress={onPress}
       hitSlop={8}
       style={styles.hit}>

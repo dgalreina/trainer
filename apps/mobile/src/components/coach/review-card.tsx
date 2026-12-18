@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
+import { useT } from '@/i18n';
 
 /**
  * Las mejoras que el entrenador dejó la última vez que hiciste esta rutina. Son solo texto: las quitas con el tic y no
@@ -45,13 +46,14 @@ export function useRoutineReview(routineId: string) {
 type Resolve = (suggestionId: string, status: 'dismissed') => void;
 
 function SuggestionRow({ suggestion, resolve }: { suggestion: CoachReviewSuggestion; resolve: Resolve }) {
+  const t = useT();
   const theme = useTheme();
   return (
     <View style={styles.row}>
       <ThemedText type="small" style={styles.text}>
         {suggestion.text}
       </ThemedText>
-      <Pressable accessibilityRole="button" accessibilityLabel="Quitar" onPress={() => resolve(suggestion.id, 'dismissed')} hitSlop={8} style={styles.button}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.reviewCard.remove} onPress={() => resolve(suggestion.id, 'dismissed')} hitSlop={8} style={styles.button}>
         <ThemedText type="smallBold" style={{ fontSize: 13, color: theme.skyDeep }}>
           ✓
         </ThemedText>
@@ -62,12 +64,13 @@ function SuggestionRow({ suggestion, resolve }: { suggestion: CoachReviewSuggest
 
 /** Las mejoras generales (las que no son de un ejercicio concreto), arriba del entreno. */
 export function ReviewCard({ suggestions, resolve }: { suggestions: CoachReviewSuggestion[]; resolve: Resolve }) {
+  const t = useT();
   const theme = useTheme();
   if (suggestions.length === 0) return null;
   return (
     <Card tone="skySoft">
       <ThemedText type="smallBold" style={{ color: theme.aiText }}>
-        Mejoras de tu entrenador
+        {t.reviewCard.improvementsFromYourCoach}
       </ThemedText>
       {suggestions.map((s) => (
         <SuggestionRow key={s.id} suggestion={s} resolve={resolve} />

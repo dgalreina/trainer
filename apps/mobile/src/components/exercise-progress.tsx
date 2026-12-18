@@ -18,6 +18,7 @@ import { formatDay, isoOf } from '@/lib/dates';
 import { useExercises } from '@/lib/exercises';
 import { searchExercises } from '@/lib/exercise-search';
 import { getLocale } from '@/lib/language';
+import { tr, useT } from '@/i18n';
 
 const CHART_HEIGHT = 200;
 const PAD = { left: 40, right: 12, top: 14, bottom: 26 };
@@ -25,9 +26,15 @@ const DAY_MS = 86_400_000;
 
 type Range = '1m' | '3m' | 'all';
 const RANGES: { key: Range; label: string; days: number | null }[] = [
-  { key: '1m', label: '1 mes', days: 30 },
-  { key: '3m', label: '3 meses', days: 90 },
-  { key: 'all', label: 'Todo', days: null },
+  { key: '1m', get label() {
+    return tr().exerciseProgress.oneMonth;
+  }, days: 30 },
+  { key: '3m', get label() {
+    return tr().exerciseProgress.threeMonths;
+  }, days: 90 },
+  { key: 'all', get label() {
+    return tr().exerciseProgress.all;
+  }, days: null },
 ];
 
 const num = (n: number) => n.toLocaleString(getLocale(), { maximumFractionDigits: 1 });
@@ -37,6 +44,7 @@ const SPARK_POINTS = 8;
 
 /** Cómo mejoras en cada ejercicio, solo con lo que has hecho de verdad (series guardadas en tus entrenos). */
 export function ExerciseList() {
+  const t = useT();
   const theme = useTheme();
   // Solo uno abierto a la vez: así la lista no se alarga sin fin.
   const [openId, setOpenId] = useState<string | null>(null);
@@ -58,15 +66,15 @@ export function ExerciseList() {
   return (
     <>
       {doneExercises.length > 6 && (
-        <Field placeholder="Buscar ejercicio…" value={query} onChangeText={setQuery} accessibilityLabel="Buscar ejercicio" />
+        <Field placeholder={t.exerciseProgress.searchExercise} value={query} onChangeText={setQuery} accessibilityLabel={t.exerciseProgress.searchExercise2} />
       )}
       <ErrorText message={error} />
-      {loading && <ActivityIndicator color={theme.primary} accessibilityLabel="Cargando tus entrenos" />}
+      {loading && <ActivityIndicator color={theme.primary} accessibilityLabel={t.exerciseProgress.loadingYourWorkouts} />}
       {!loading && !error && doneExercises.length === 0 && (
-        <ThemedText themeColor="textSecondary">Aún no hay datos: termina un entreno y sus ejercicios aparecerán aquí.</ThemedText>
+        <ThemedText themeColor="textSecondary">{t.exerciseProgress.noDataYetFinish}</ThemedText>
       )}
       {!loading && doneExercises.length > 0 && shown.length === 0 && (
-        <ThemedText themeColor="textSecondary">Ningún ejercicio hecho coincide con «{query}».</ThemedText>
+        <ThemedText themeColor="textSecondary">{t.exerciseProgress.noExerciseYouVe(query)}</ThemedText>
       )}
       <View>
         {shown.map(({ exerciseId, exercise }) => {
@@ -120,6 +128,7 @@ function Spark({ values, width, height }: { values: number[]; width: number; hei
 }
 
 function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
+  const t = useT();
   const { sessions } = useAllSessions();
   const [range, setRange] = useState<Range>('3m');
   const [width, setWidth] = useState(0);
@@ -137,7 +146,7 @@ function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
   return (
     <View style={styles.detail}>
       {!summary ? (
-        <ThemedText themeColor="textSecondary">Este ejercicio aún no tiene series con datos.</ThemedText>
+        <ThemedText themeColor="textSecondary">{t.exerciseProgress.thisExerciseHasNo}</ThemedText>
       ) : (
         <>
           <View style={styles.chips}>
@@ -157,20 +166,21 @@ function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
 }
 
 function Legend({ metric }: { metric: 'kg' | 'reps' }) {
+  const t = useT();
   const theme = useTheme();
   return (
     <View style={styles.legend}>
       <View style={styles.legendItem}>
         <View style={[styles.legendDot, { backgroundColor: theme.primary }]} />
         <ThemedText type="small" themeColor="textSecondary">
-          {metric === 'kg' ? 'Mejor peso' : 'Mejor serie (repeticiones)'}
+          {metric === 'kg' ? t.exerciseProgress.bestWeight : t.exerciseProgress.bestSet}
         </ThemedText>
       </View>
       {metric === 'kg' && (
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: theme.teal }]} />
           <ThemedText type="small" themeColor="textSecondary">
-            1RM estimada
+            {t.exerciseProgress.estimated1rm}
           </ThemedText>
         </View>
       )}
@@ -231,15 +241,16 @@ function ProgressChart({ points, metric, width }: { points: ExercisePoint[]; met
 
 /** La mejor marca y cómo se ha llegado hasta aquí, en líneas sueltas. */
 function Facts({ summary, count }: { summary: ProgressSummary; count: number }) {
+  const t = useT();
   const { metric, best, first, last, monthChangePct } = summary;
   const value = (p: ExercisePoint) => (metric === 'kg' ? `${num(p.bestKg)} kg` : `${p.bestReps} reps`);
   const detail = (p: ExercisePoint) => (metric === 'kg' && p.bestReps > 0 ? `${num(p.bestKg)} kg × ${p.bestReps}` : value(p));
   return (
     <View style={styles.facts}>
-      <Fact label={`Mejor marca · ${dayOf(best.date)}`} value={detail(best)} />
-      <Fact label={`Primera → última (${count} ${count === 1 ? 'entreno' : 'entrenos'})`} value={`${value(first)} → ${value(last)}`} />
+      <Fact label={t.exerciseProgress.bestMark(dayOf(best.date))} value={detail(best)} />
+      <Fact label={t.exerciseProgress.firstLast(count, count === 1 ? t.exerciseProgress.workout : t.exerciseProgress.workouts)} value={`${value(first)} → ${value(last)}`} />
       {monthChangePct !== null ? (
-        <Fact label="Último mes" value={`${monthChangePct > 0 ? '+' : monthChangePct < 0 ? '−' : ''}${num(Math.abs(monthChangePct))} %`} />
+        <Fact label={t.exerciseProgress.lastMonth} value={`${monthChangePct > 0 ? '+' : monthChangePct < 0 ? '−' : ''}${num(Math.abs(monthChangePct))} %`} />
       ) : null}
     </View>
   );

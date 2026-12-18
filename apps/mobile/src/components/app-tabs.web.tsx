@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 
 import { TabIcon } from '@/components/tab-icon';
+import { useT } from '@/i18n';
 import { TabsPager } from '@/components/tabs-pager';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -39,6 +40,7 @@ export default function AppTabs() {
 function TabBar() {
   const router = useRouter();
   const theme = useTheme();
+  const t = useT();
   // Un punto en Amigos cuando alguien espera respuesta: una solicitud o un mensaje sin leer.
   const { overview } = useFriends();
   const pending = (overview?.incoming.length ?? 0) > 0 || (overview?.newShared ?? 0) > 0 || Boolean(overview?.friends.some((f) => f.unread > 0));
@@ -101,7 +103,7 @@ function TabBar() {
                   {tab.key === 'amigos' && pending ? <View style={[styles.dot, { backgroundColor: theme.primary }]} /> : null}
                 </View>
                 <ThemedText type="small" numberOfLines={1} themeColor={focused ? 'text' : 'textSecondary'} style={[styles.label, compact && styles.labelCompact]}>
-                  {tab.label}
+                  {t.tabs[tab.key as keyof typeof t.tabs]}
                 </ThemedText>
               </View>
             </Pressable>
