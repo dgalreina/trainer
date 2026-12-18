@@ -37,7 +37,7 @@ export function SheetTitle({ title, onClose }: { title: string; onClose: () => v
       <ThemedText type="smallBold" style={styles.title}>
         {title}
       </ThemedText>
-      <Pressable accessibilityRole="button" accessibilityLabel="Cerrar sin añadir" hitSlop={12} onPress={onClose} style={styles.side}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Cerrar la ventana" hitSlop={12} onPress={onClose} style={styles.side}>
         <ThemedText themeColor="textSecondary">✕</ThemedText>
       </Pressable>
     </View>

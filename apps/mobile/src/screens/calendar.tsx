@@ -2,12 +2,14 @@ import { calculateTargets, dayEnergy, loggedMacros, planDaysBetween, planMarks, 
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { AddChoices } from '@/components/add-choices';
 import { DayList, type DayListHandle, type DayMark, type DayModel, type DragPreview } from '@/components/day-timeline';
 import { Button, ErrorText, LinkButton } from '@/components/form';
 import { MealEditor, type MealDraft, type MealForm } from '@/components/meal-editor';
 import { MealLogSection } from '@/components/meal-log-section';
+import { MonthButton, MonthCalendar } from '@/components/month-calendar';
 import { Screen } from '@/components/screen';
 import { SessionSheet } from '@/components/session-sheet';
 import { Sheet, SheetTitle } from '@/components/sheet';
@@ -77,6 +79,7 @@ export function CalendarScreen() {
   const router = useRouter();
   const theme = useTheme();
   const list = useRef<DayListHandle>(null);
+  const [monthOpen, setMonthOpen] = useState(false);
   const { profile, latestWeight } = useMe();
   const { settings, dietOn, activeTraining } = useSettings();
   const { plan } = useCoachPlan();
@@ -315,6 +318,22 @@ export function CalendarScreen() {
             </View>
           ) : null}
 
+          {/* El mes entero, desde un icono discreto en la esquina. */}
+          <View style={[styles.month, { top: topInset + Spacing.one }]}>
+            <MonthButton onPress={() => setMonthOpen(true)} />
+          </View>
+          {monthOpen ? (
+            <MonthCalendar
+              day={visibleDay}
+              today={today}
+              onClose={() => setMonthOpen(false)}
+              onSelect={(day) => {
+                setMonthOpen(false);
+                list.current?.scrollToDay(day, false);
+              }}
+            />
+          ) : null}
+
           {/* Solo cuando hoy no está a la vista: un botón discreto para volver, con la flecha hacia donde está. */}
           {visibleDay !== today ? (
             <View pointerEvents="box-none" style={[styles.todayWrap, { bottom: summaryHeight + Spacing.two }]}>
@@ -324,8 +343,18 @@ export function CalendarScreen() {
                 onPress={() => list.current?.scrollToDay(today)}
                 style={[styles.today, { backgroundColor: theme.backgroundElement, borderColor: theme.backgroundSelected }]}>
                 <ThemedText type="smallBold" themeColor="primaryText">
-                  {visibleDay > today ? 'Hoy ↑' : 'Hoy ↓'}
+                  Hoy
                 </ThemedText>
+                {/* La flecha, hacia donde está hoy. */}
+                <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d={visibleDay > today ? 'M12 20V5M5.5 11.5L12 5l6.5 6.5' : 'M12 4v15M5.5 12.5L12 19l6.5-6.5'}
+                    stroke={theme.primaryText}
+                    strokeWidth={2.4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
               </Pressable>
             </View>
           ) : null}
@@ -429,8 +458,12 @@ const styles = StyleSheet.create({
   // La tarjeta deja libre, a la derecha, la columna del icono del entrenador.
   floating: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingLeft: Spacing.four, paddingRight: COACH_COLUMN, paddingBottom: Spacing.four },
   error: { position: 'absolute', left: 0, right: 0, paddingHorizontal: Spacing.four },
+  month: { position: 'absolute', right: Spacing.three },
   todayWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'flex-end', paddingHorizontal: Spacing.four },
   today: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.one + 2,
     borderRadius: Radius.pill,
