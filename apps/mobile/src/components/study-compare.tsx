@@ -14,6 +14,7 @@ import { useAllSessions } from '@/lib/all-sessions';
 import { api } from '@/lib/api';
 import { addDays, formatDay, isoOf, parseISO } from '@/lib/dates';
 import { useExercises } from '@/lib/exercises';
+import { getLocale } from '@/lib/language';
 
 /**
  * Los ejercicios que mejor representan cada postura, en dos grupos: de cada grupo sale el que más veces se haya
@@ -39,7 +40,7 @@ const AFTER_DAYS = 3;
 /** Una pesada a más de esto de la foto se marca como aproximada (≈). */
 const NEAR_DAYS = 7;
 
-const num = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+const num = (n: number) => n.toLocaleString(getLocale(), { maximumFractionDigits: 1 });
 const timeOf = (day: string) => parseISO(day).getTime();
 const DAY_MS = 86_400_000;
 const round = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10);

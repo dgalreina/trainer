@@ -22,6 +22,7 @@ import { useMe } from '@/lib/me';
 import { useSessionsVersion } from '@/lib/session-events';
 import { useSettings } from '@/lib/settings';
 import { useTrainings } from '@/lib/trainings';
+import { getLocale } from '@/lib/language';
 
 export type EventKind = 'workout' | 'weight' | 'steps' | 'meal' | 'plan';
 
@@ -193,7 +194,7 @@ export function useWeekEvents(weekStart: string, span: { before: number; after: 
         kind: 'weight',
         start,
         end: new Date(start.getTime() + POINT_EVENT_MINUTES * MINUTE_MS),
-        title: `${entry.weightKg.toLocaleString('es-ES')} kg`,
+        title: `${entry.weightKg.toLocaleString(getLocale())} kg`,
         weightId: entry.id,
         weightKg: entry.weightKg,
       };
@@ -206,7 +207,7 @@ export function useWeekEvents(weekStart: string, span: { before: number; after: 
         start,
         end: new Date(start.getTime() + POINT_EVENT_MINUTES * MINUTE_MS),
         title: 'Pasos',
-        subtitle: entry.steps.toLocaleString('es-ES'),
+        subtitle: entry.steps.toLocaleString(getLocale()),
         stepsId: entry.id,
         steps: entry.steps,
       };

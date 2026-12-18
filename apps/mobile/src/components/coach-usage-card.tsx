@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useCoach } from '@/lib/coach';
+import { getLocale } from '@/lib/language';
 
 const PLAN_LABEL: Record<AiPlan, string> = { gratis: 'Gratis', prueba: 'Prueba', pro: 'Pro', legacy: 'Legacy' };
 
@@ -17,12 +18,12 @@ const TIER_TEXT: Record<AiTier, string> = {
   c: 'Estás acabando los tokens: uso mayoritario de Haiku.',
 };
 
-const number = (n: number) => n.toLocaleString('es-ES');
+const number = (n: number) => n.toLocaleString(getLocale());
 
 /** «noviembre de 2026» a partir de «2026-11». */
 function monthLabel(month: string): string {
   const [year, m] = month.split('-').map(Number);
-  return new Date(year, m - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  return new Date(year, m - 1, 1).toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' });
 }
 
 /**

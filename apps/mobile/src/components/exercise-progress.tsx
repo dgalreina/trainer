@@ -17,6 +17,7 @@ import { useAllSessions } from '@/lib/all-sessions';
 import { formatDay, isoOf } from '@/lib/dates';
 import { useExercises } from '@/lib/exercises';
 import { searchExercises } from '@/lib/exercise-search';
+import { getLocale } from '@/lib/language';
 
 const CHART_HEIGHT = 200;
 const PAD = { left: 40, right: 12, top: 14, bottom: 26 };
@@ -29,7 +30,7 @@ const RANGES: { key: Range; label: string; days: number | null }[] = [
   { key: 'all', label: 'Todo', days: null },
 ];
 
-const num = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+const num = (n: number) => n.toLocaleString(getLocale(), { maximumFractionDigits: 1 });
 const dayOf = (iso: string) => formatDay(isoOf(new Date(iso)));
 /** Cuántos entrenos entran en la minigráfica de cada fila. */
 const SPARK_POINTS = 8;

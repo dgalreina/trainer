@@ -12,15 +12,16 @@ import { formatDay, formatShortDay, formatTime, isoOf, mondayOf } from '@/lib/da
 import { useEnergyInput } from '@/lib/energy-input';
 import { useSettings } from '@/lib/settings';
 import { useWeightTrend, type WeighIn } from '@/lib/weight-trend';
+import { getLocale } from '@/lib/language';
 
 const CHART_HEIGHT = 190;
 /** A más de esto (px) de cualquier pesada, un toque no elige ninguna (y quita la elegida). */
 const TOUCH_REACH = 36;
 const PAD = { left: 40, right: 12, top: 14, bottom: 26 };
 
-const kg = (value: number) => value.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const signedKg = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
-const signedKcal = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(Math.round(value)).toLocaleString('es-ES')}`;
+const kg = (value: number) => value.toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const signedKg = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+const signedKcal = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(Math.round(value)).toLocaleString(getLocale())}`;
 
 /**
  * «Métricas > Peso»: cómo ha cambiado tu peso frente a lo que dicen las calorías, por semanas (un día suelto no se puede comparar:
@@ -187,7 +188,7 @@ function TrendChart({ points, weighIns, width }: { points: WeightPoint[]; weighI
       </View>
       <ThemedText type={selected ? 'smallBold' : 'small'} themeColor={selected ? undefined : 'textSecondary'} style={styles.readout}>
         {selected
-          ? `${formatShortDay(isoOf(selected.at))} ${selected.at.toLocaleDateString('es-ES', { month: 'short' })} · ${formatTime(selected.at)} · ${kg(selected.weightKg)} kg`
+          ? `${formatShortDay(isoOf(selected.at))} ${selected.at.toLocaleDateString(getLocale(), { month: 'short' })} · ${formatTime(selected.at)} · ${kg(selected.weightKg)} kg`
           : 'Toca un punto para ver la pesada'}
       </ThemedText>
     </View>
@@ -218,19 +219,19 @@ function CalibrationCard({ calibration, applied }: { calibration: Calibration; a
   return (
     <View style={[styles.block, { borderTopColor: theme.backgroundElement }]}>
       <ThemedText type="smallBold">Tu gasto real estimado</ThemedText>
-      <ThemedText type="subtitle">{calibration.realBurn.toLocaleString('es-ES')} kcal/día</ThemedText>
+      <ThemedText type="subtitle">{calibration.realBurn.toLocaleString(getLocale())} kcal/día</ThemedText>
       <ThemedText themeColor="textSecondary">
-        La app calcula {calibration.modeledBurn.toLocaleString('es-ES')}.{' '}
+        La app calcula {calibration.modeledBurn.toLocaleString(getLocale())}.{' '}
         {Math.abs(diff) < 100
           ? 'Coincide con tu peso.'
-          : `Tu peso dice que gastas unas ${Math.abs(diff).toLocaleString('es-ES')} kcal ${diff > 0 ? 'más' : 'menos'} al día.`}
+          : `Tu peso dice que gastas unas ${Math.abs(diff).toLocaleString(getLocale())} kcal ${diff > 0 ? 'más' : 'menos'} al día.`}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {calibration.weeks} semanas de datos · fiabilidad {calibration.confidence}
       </ThemedText>
       {applied > 0 ? (
         <ThemedText type="small" themeColor="primaryText">
-          En las gráficas (en verde): +{applied.toLocaleString('es-ES')} kcal/día de actividad.
+          En las gráficas (en verde): +{applied.toLocaleString(getLocale())} kcal/día de actividad.
         </ThemedText>
       ) : null}
       <View style={styles.autoRow}>
@@ -243,7 +244,7 @@ function CalibrationCard({ calibration, applied }: { calibration: Calibration; a
       {error ? <ThemedText type="small" style={{ color: theme.danger }}>{error}</ThemedText> : null}
       {!auto && Math.abs(diff) >= 100 && target !== applied ? (
         <Button
-          title={applied > 0 ? `Ajustar a +${target.toLocaleString('es-ES')} kcal/día` : 'Usar mi gasto real en las gráficas'}
+          title={applied > 0 ? `Ajustar a +${target.toLocaleString(getLocale())} kcal/día` : 'Usar mi gasto real en las gráficas'}
           onPress={() => apply(target)}
           loading={saving}
         />

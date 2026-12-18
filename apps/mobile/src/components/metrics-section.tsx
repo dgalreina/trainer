@@ -9,6 +9,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useMe } from '@/lib/me';
 import { getItem, setItem } from '@/lib/storage';
+import { getLocale } from '@/lib/language';
 
 const OPEN_KEY = 'trainer.metrics.open';
 
@@ -40,7 +41,7 @@ export function MetricsSection() {
     <View>
       <Section
         title="Peso"
-        aside={latestWeight ? `${latestWeight.weightKg.toLocaleString('es-ES', { maximumFractionDigits: 1 })} kg` : null}
+        aside={latestWeight ? `${latestWeight.weightKg.toLocaleString(getLocale(), { maximumFractionDigits: 1 })} kg` : null}
         open={open.weight}
         onToggle={() => toggle('weight')}>
         <WeightTrendSection />

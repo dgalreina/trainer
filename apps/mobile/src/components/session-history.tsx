@@ -14,12 +14,13 @@ import { isoOf } from '@/lib/dates';
 import { formatShortDay, formatMonthYear } from '@/lib/dates';
 import { useSessionsVersion } from '@/lib/session-events';
 import { useTrainings } from '@/lib/trainings';
+import { getLocale } from '@/lib/language';
 
 const PAGE = 100;
 const ALL = 'all';
 
 /** "1.250 kg" (sin decimales). */
-const kg = (n: number) => `${n.toLocaleString('es-ES')} kg`;
+const kg = (n: number) => `${n.toLocaleString(getLocale())} kg`;
 
 /**
  * Historial de entrenos terminados, del más reciente al más antiguo y agrupados por mes. Se puede filtrar por

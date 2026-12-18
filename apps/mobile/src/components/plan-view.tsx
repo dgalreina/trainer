@@ -5,12 +5,13 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { startOfDay, todayISO } from '@/lib/dates';
+import { getLocale } from '@/lib/language';
 
 /** «12 mar» (con el año si no es este). */
 export function shortDay(day: string): string {
   const d = startOfDay(day);
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).replace('.', '');
+  return d.toLocaleDateString(getLocale(), { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).replace('.', '');
 }
 
 /** El plan hasta una fecha: una barra con sus fases (la de hoy resaltada) y debajo cada fase con sus fechas. */

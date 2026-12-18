@@ -21,6 +21,7 @@ import { DietsProvider } from '@/lib/diets';
 import { ExercisesProvider } from '@/lib/exercises';
 import { FoodsProvider } from '@/lib/foods';
 import { FriendsProvider } from '@/lib/friends';
+import { LanguageBoundary, LanguageProvider } from '@/lib/language';
 import { MeProvider } from '@/lib/me';
 import { SettingsProvider } from '@/lib/settings';
 import { appReady } from '@/lib/splash';
@@ -131,6 +132,7 @@ function ThemedApp() {
 
   return (
     <ThemeProvider value={navTheme}>
+      <LanguageProvider>
       <AuthProvider>
         <AccountProvider>
         <AllSessionsProvider>
@@ -144,7 +146,9 @@ function ThemedApp() {
                   <CoachPlanProvider>
                   <CoachProvider>
                     <AnimatedSplashOverlay />
-                    <RootNavigator />
+                    <LanguageBoundary>
+                      <RootNavigator />
+                    </LanguageBoundary>
                   </CoachProvider>
                   </CoachPlanProvider>
                   </FriendsProvider>
@@ -157,6 +161,7 @@ function ThemedApp() {
         </AllSessionsProvider>
         </AccountProvider>
       </AuthProvider>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

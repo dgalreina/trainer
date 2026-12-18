@@ -6,6 +6,7 @@ import { chartMapper } from '@/components/day-energy-chart';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { getLocale } from '@/lib/language';
 
 /** Una comida del día para poner su número: cuándo empieza y cuántas kcal tiene. */
 export interface ReadoutMeal {
@@ -24,7 +25,7 @@ const MIN_EXTREMUM_STEP = 150;
 export function signed(kcal: number): string {
   const rounded = Math.round(kcal);
   if (rounded === 0) return '0';
-  return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded).toLocaleString('es-ES')}`;
+  return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded).toLocaleString(getLocale())}`;
 }
 
 interface Label {
@@ -161,8 +162,8 @@ export function ScrubReadout({
   const level = energy.level[slot];
 
   const rows: { color: string; text: string }[] = [
-    { color: theme.sky, text: burnPerHour === null ? '—' : `−${Math.round(burnPerHour).toLocaleString('es-ES')} kcal/h` },
-    ...(activityPerHour > 0 ? [{ color: theme.teal, text: `−${Math.round(activityPerHour).toLocaleString('es-ES')} kcal/h` }] : []),
+    { color: theme.sky, text: burnPerHour === null ? '—' : `−${Math.round(burnPerHour).toLocaleString(getLocale())} kcal/h` },
+    ...(activityPerHour > 0 ? [{ color: theme.teal, text: `−${Math.round(activityPerHour).toLocaleString(getLocale())} kcal/h` }] : []),
     { color: theme.primary, text: `${meal ? signed(meal.kcal) : '0'} kcal` },
     { color: theme.amber, text: `${signed(level)} kcal` },
   ];

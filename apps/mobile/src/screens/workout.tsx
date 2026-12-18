@@ -39,6 +39,7 @@ import {
   type WorkoutDraft,
   type WorkoutSummary,
 } from '@/lib/workout-draft';
+import { getLocale } from '@/lib/language';
 
 /** Segundos que se muestra «Descanso terminado» antes de limpiar el aviso. */
 const REST_DONE_VISIBLE_MS = 4000;
@@ -412,7 +413,7 @@ export function WorkoutScreen() {
         <Card tone="primarySoft">
           <ThemedText type="smallBold">Resumen</ThemedText>
           <ThemedText>
-            {finished.sets} {finished.sets === 1 ? 'serie' : 'series'} · {finished.volumeKg.toLocaleString('es-ES')} kg
+            {finished.sets} {finished.sets === 1 ? 'serie' : 'series'} · {finished.volumeKg.toLocaleString(getLocale())} kg
             movidos
             {finished.durationSeconds !== null ? ` · ${formatClock(finished.durationSeconds)}` : ''}
           </ThemedText>
@@ -590,7 +591,7 @@ export function WorkoutScreen() {
                   />
                   {repsDiff !== null && (
                     <ThemedText type="small" themeColor="textSecondary" style={styles.delta}>
-                      antes {lastSet?.reps?.toLocaleString('es-ES')}
+                      antes {lastSet?.reps?.toLocaleString(getLocale())}
                       {repsDelta !== null && <ThemedText type="small" themeColor="primaryText" style={styles.deltaNum}> ({formatDelta(repsDelta)})</ThemedText>}
                     </ThemedText>
                   )}
@@ -607,7 +608,7 @@ export function WorkoutScreen() {
                   {/* Lo que se hizo en esa serie la última vez, con la diferencia entre paréntesis (también en las repeticiones): se entiende de dónde sale el +/−. */}
                   {weightDiff !== null && (
                     <ThemedText type="small" themeColor="textSecondary" style={styles.delta}>
-                      antes {lastSet?.weightKg?.toLocaleString('es-ES')} kg
+                      antes {lastSet?.weightKg?.toLocaleString(getLocale())} kg
                       {delta !== null && <ThemedText type="small" themeColor="primaryText" style={styles.deltaNum}> ({formatDelta(delta)})</ThemedText>}
                     </ThemedText>
                   )}
@@ -778,7 +779,7 @@ function numberDelta(current: string, previous: number | undefined): number | nu
   return diff === 0 ? null : diff;
 }
 
-const formatDelta = (diff: number) => `${diff > 0 ? '+' : '−'}${Math.abs(diff).toLocaleString('es-ES')}`;
+const formatDelta = (diff: number) => `${diff > 0 ? '+' : '−'}${Math.abs(diff).toLocaleString(getLocale())}`;
 
 /** Más de 2 h desde «Comenzar» hasta «Finalizar»: se pregunta si es correcto. */
 const LONG_WORKOUT_MS = 120 * 60_000;

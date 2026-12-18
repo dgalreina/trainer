@@ -10,6 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { formatDay, startOfDay } from '@/lib/dates';
+import { getLocale } from '@/lib/language';
 
 /**
  * Ventana para anotar los pasos de un día: los que llevas andados desde las 00:00 hasta la hora que pongas (los de la app Salud
@@ -52,7 +53,7 @@ export function StepsSheet({
   async function save() {
     const count = Number.parseInt(steps.replace(/[.\s]/g, ''), 10);
     if (!Number.isFinite(count) || count < 1 || count > MAX_STEPS) {
-      return setError(`Escribe los pasos del día (de 1 a ${MAX_STEPS.toLocaleString('es-ES')})`);
+      return setError(`Escribe los pasos del día (de 1 a ${MAX_STEPS.toLocaleString(getLocale())})`);
     }
     const match = /^(\d{2}):(\d{2})$/.exec(time);
     if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return setError('Elige una hora válida');

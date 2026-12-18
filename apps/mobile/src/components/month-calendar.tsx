@@ -9,7 +9,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAllSessions } from '@/lib/all-sessions';
 import { api } from '@/lib/api';
-import { addDays, formatLongDay, formatMonthYear, isoOf, mondayOf, parseISO, startOfDay, WEEKDAY_INITIALS } from '@/lib/dates';
+import { addDays, formatLongDay, formatMonthYear, isoOf, mondayOf, parseISO, startOfDay, weekdayInitials } from '@/lib/dates';
 import { useMe } from '@/lib/me';
 
 /** El icono discreto que abre el mes: una hoja de calendario. */
@@ -93,7 +93,7 @@ export function MonthCalendar({
     const next = monthStart(month, 1);
     const rows: (string | null)[][] = [];
     for (let monday = mondayOf(month); monday < next; monday = addDays(monday, 7)) {
-      rows.push(WEEKDAY_INITIALS.map((_, i) => addDays(monday, i)).map((d) => (d >= month && d < next ? d : null)));
+      rows.push(weekdayInitials().map((_, i) => addDays(monday, i)).map((d) => (d >= month && d < next ? d : null)));
     }
     return rows;
   }, [month]);
@@ -129,8 +129,8 @@ export function MonthCalendar({
 
       <View>
         <View style={styles.week}>
-          {WEEKDAY_INITIALS.map((initial) => (
-            <ThemedText key={initial} type="small" themeColor="textSecondary" style={styles.initial}>
+          {weekdayInitials().map((initial, i) => (
+            <ThemedText key={i} type="small" themeColor="textSecondary" style={styles.initial}>
               {initial}
             </ThemedText>
           ))}

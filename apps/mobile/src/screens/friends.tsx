@@ -21,6 +21,7 @@ import { confirmAction } from '@/lib/confirm';
 import { useFriends } from '@/lib/friends';
 import { getPosition, locationSupported } from '@/lib/location';
 import { getItem, setItem } from '@/lib/storage';
+import { getLocale } from '@/lib/language';
 
 type Section = 'chats' | 'amigos' | 'compartido' | 'rankings';
 
@@ -210,7 +211,7 @@ function Chats() {
 
 const OPEN_KEY = 'trainer.shared.open';
 const RANKINGS_OPEN_KEY = 'trainer.rankings.open';
-const kcal = (n: number) => n.toLocaleString('es-ES');
+const kcal = (n: number) => n.toLocaleString(getLocale());
 
 /** Un apartado que se abre y se cierra, con su cuenta y una flecha. */
 function Collapsible({ title, count, open, onToggle, children }: { title: string; count: number | null; open: boolean; onToggle: () => void; children: ReactNode }) {
@@ -452,7 +453,7 @@ function Rankings() {
       ) : null}
       {view.lifts.map((l) => (
         <Collapsible key={l.key} title={l.label} count={l.entries.length} open={Boolean(open[l.key])} onToggle={() => toggleOpen(l.key)}>
-          {rows(l.entries, (n) => `${n.toLocaleString('es-ES')} kg`)}
+          {rows(l.entries, (n) => `${n.toLocaleString(getLocale())} kg`)}
         </Collapsible>
       ))}
       <Collapsible title="Constancia (30 días)" count={view.consistency.length} open={Boolean(open.constancia)} onToggle={() => toggleOpen('constancia')}>

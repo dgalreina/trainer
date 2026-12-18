@@ -23,19 +23,20 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
+import { getLocale } from '@/lib/language';
 
 const PLAN_LABEL: Record<AiPlan, string> = { gratis: 'Sin IA', prueba: 'Prueba', pro: 'Pro', legacy: 'Legacy' };
 /** Los que se ofrecen en el selector: «Prueba» ya no, salvo a quien lo tenga (para que se vea cuál es). */
 const OFFERED_PLANS: AiPlan[] = ['gratis', 'pro', 'legacy'];
 /** Usuarios por página. */
 const PAGE_SIZE = 20;
-const number = (n: number) => n.toLocaleString('es-ES');
-const euros = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} €`;
+const number = (n: number) => n.toLocaleString(getLocale());
+const euros = (n: number) => `${n.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 3 })} €`;
 
 /** «noviembre de 2026» a partir de «2026-11». */
 function monthLabel(month: string): string {
   const [year, m] = month.split('-').map(Number);
-  return new Date(year, m - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  return new Date(year, m - 1, 1).toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' });
 }
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -184,12 +185,12 @@ function UserCard({ user, past, onPlan, onChanged }: { user: AdminUser; past: bo
 
       {user.suspended ? (
         <ThemedText type="smallBold" style={{ color: theme.danger }}>
-          Suspendida desde el {new Date(user.suspended.at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · {user.suspended.reason}
+          Suspendida desde el {new Date(user.suspended.at).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' })} · {user.suspended.reason}
         </ThemedText>
       ) : null}
       {user.pendingDeletionAt ? (
         <ThemedText type="smallBold" style={{ color: theme.danger }}>
-          Borrará su cuenta el {new Date(user.pendingDeletionAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+          Borrará su cuenta el {new Date(user.pendingDeletionAt).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}
         </ThemedText>
       ) : null}
 
@@ -220,7 +221,7 @@ function UserCard({ user, past, onPlan, onChanged }: { user: AdminUser; past: bo
       ) : null}
       <ThemedText type="small" themeColor="textSecondary">
         {user.lastUsedAt
-          ? `Última vez: ${new Date(user.lastUsedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`
+          ? `Última vez: ${new Date(user.lastUsedAt).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' })}`
           : 'Sin uso este mes'}
       </ThemedText>
 
@@ -332,7 +333,7 @@ function CodesPanel() {
                   : full
                     ? 'Agotado'
                     : item.expiresOn
-                      ? `Válido hasta el ${new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                      ? `Válido hasta el ${new Date(`${item.expiresOn}T12:00:00`).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}`
                       : 'Sin caducidad'}
               </ThemedText>
               <View style={styles.plans}>
@@ -419,7 +420,7 @@ function SuggestionsPanel() {
               </ThemedText>
             ) : null}
             <ThemedText type="small" themeColor="textSecondary">
-              Última vez: {new Date(item.lastSeenAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+              Última vez: {new Date(item.lastSeenAt).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' })}
             </ThemedText>
             <View style={styles.plans}>
               {item.status === 'open' ? (
@@ -515,7 +516,7 @@ function UsersPanel() {
             Sin saldo en Anthropic
           </ThemedText>
           <ThemedText type="small">
-            Desde {new Date(data.aiCreditSince).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} rechaza las llamadas y el entrenador no responde a nadie. Añade crédito en console.anthropic.com (Plans & Billing); este aviso se quita solo cuando vuelva a funcionar.
+            Desde {new Date(data.aiCreditSince).toLocaleString(getLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} rechaza las llamadas y el entrenador no responde a nadie. Añade crédito en console.anthropic.com (Plans & Billing); este aviso se quita solo cuando vuelva a funcionar.
           </ThemedText>
         </Card>
       ) : null}
@@ -639,7 +640,7 @@ function PhotosPanel({ photos, reload }: { photos: PendingPhoto[] | null; reload
           <ThemedText type="smallBold">@{photo.username}</ThemedText>
           <Image accessibilityLabel={`Foto de ${photo.username}`} source={{ uri: photo.url }} style={styles.photo} resizeMode="cover" />
           <ThemedText type="small" themeColor="textSecondary">
-            Subida el {new Date(photo.uploadedAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            Subida el {new Date(photo.uploadedAt).toLocaleString(getLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
           </ThemedText>
           <View style={styles.plans}>
             <Chip compact label="Aprobar" active onPress={() => (busy ? undefined : void decide(photo, 'approve'))} />
@@ -685,7 +686,7 @@ function ReportsPanel({ reports, reload }: { reports: AdminReport[] | null; relo
             @{report.reporter} reporta a @{report.reported}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {REPORT_REASON_LABEL[report.reason]} · {new Date(report.createdAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            {REPORT_REASON_LABEL[report.reason]} · {new Date(report.createdAt).toLocaleString(getLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
           </ThemedText>
           {report.context.map((line, i) => (
             <ThemedText key={i} type="small" themeColor="textSecondary">

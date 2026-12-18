@@ -24,6 +24,7 @@ import { ApiError, api } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
 import { chatPhoto, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
 import { useFriends } from '@/lib/friends';
+import { getLocale } from '@/lib/language';
 
 /** Con el chat abierto, cada cuánto se mira si hay mensajes nuevos (ms). */
 const POLL_MS = 3000;
@@ -160,7 +161,7 @@ function Ticks({ status }: { status: TickStatus }) {
   );
 }
 
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' });
 
 function dayOf(iso: string): string {
   const date = new Date(iso);
@@ -168,7 +169,7 @@ function dayOf(iso: string): string {
   if (date.toDateString() === today.toDateString()) return 'Hoy';
   today.setDate(today.getDate() - 1);
   if (date.toDateString() === today.toDateString()) return 'Ayer';
-  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+  return date.toLocaleDateString(getLocale(), { day: 'numeric', month: 'long' });
 }
 
 const merge = (old: FriendMessage[], next: FriendMessage[]) => {

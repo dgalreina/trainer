@@ -1,3 +1,5 @@
+import { getLanguage, getLocale } from '@/lib/language';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Hoy como día de calendario "AAAA-MM-DD", en la hora del dispositivo. */
@@ -16,7 +18,7 @@ export function parseISO(iso: string): Date {
 export function formatDay(iso: string): string {
   const date = parseISO(iso);
   const sameYear = date.getFullYear() === new Date().getFullYear();
-  return date.toLocaleDateString('es-ES', {
+  return date.toLocaleDateString(getLocale(), {
     day: 'numeric',
     month: 'short',
     ...(sameYear ? {} : { year: 'numeric' }),
@@ -65,19 +67,27 @@ export function formatTime(date: Date): string {
 
 /** "Mié 11": día de la semana abreviado y número, para decir de qué día se habla en poco sitio. */
 export function formatShortDay(iso: string): string {
-  const text = parseISO(iso).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '');
+  const text = parseISO(iso).toLocaleDateString(getLocale(), { weekday: 'short', day: 'numeric' }).replace('.', '');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** "noviembre de 2026". */
 export function formatMonthYear(iso: string): string {
-  return parseISO(iso).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  return parseISO(iso).toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' });
 }
 
 /** "miércoles, 4 de noviembre". */
 export function formatLongDay(iso: string): string {
-  const text = parseISO(iso).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const text = parseISO(iso).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export const WEEKDAY_INITIALS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
+const WEEKDAY_INITIALS = {
+  es: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+  en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+} as const;
+
+/** Las iniciales de los días, de lunes a domingo, en el idioma en uso. */
+export function weekdayInitials(): readonly string[] {
+  return WEEKDAY_INITIALS[getLanguage()];
+}

@@ -24,6 +24,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatDay, formatTime, isoOf, isValidISODate, todayISO } from '@/lib/dates';
 import { useMe } from '@/lib/me';
 import { ACTIVITY_LABELS, EXPERIENCE_LABELS, GOAL_LABELS, PLACE_LABELS, SEX_LABELS } from '@/lib/profile-labels';
+import { getLocale } from '@/lib/language';
 
 const MIN_HEIGHT_CM = 100;
 const MAX_HEIGHT_CM = 250;
@@ -186,7 +187,7 @@ export function ProfileForm() {
         </ThemedText>
         {latestWeight && weightDate ? (
           <>
-            <ThemedText type="subtitle">{latestWeight.weightKg.toLocaleString('es-ES')} kg</ThemedText>
+            <ThemedText type="subtitle">{latestWeight.weightKg.toLocaleString(getLocale())} kg</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {formatDay(isoOf(weightDate))}, {formatTime(weightDate)}
             </ThemedText>

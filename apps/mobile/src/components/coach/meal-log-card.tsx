@@ -11,11 +11,12 @@ import { api } from '@/lib/api';
 import { useCoach } from '@/lib/coach';
 import { addDays, startOfDay, todayISO } from '@/lib/dates';
 import { notifySessionsChanged } from '@/lib/session-events';
+import { getLocale } from '@/lib/language';
 
 function dayTitle(day: string): string {
   if (day === todayISO()) return 'Hoy';
   if (day === addDays(todayISO(), -1)) return 'Ayer';
-  const text = startOfDay(day).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const text = startOfDay(day).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

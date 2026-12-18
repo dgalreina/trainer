@@ -28,6 +28,7 @@ import { ApiError, api } from '@/lib/api';
 import { formatDay, isValidISODate, todayISO } from '@/lib/dates';
 import { useMe } from '@/lib/me';
 import { chatPhoto, photoSupported, pickFile, type ChatPhoto } from '@/lib/photo';
+import { getLocale } from '@/lib/language';
 
 const POSES: Record<StudyPose, { label: string; hint: string; example: number; exampleWoman: number }> = {
   espalda_manos: {
@@ -62,7 +63,7 @@ const PREVIEW_WIDTH = 144;
 const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : 'No se ha podido. Inténtalo otra vez.');
 
 const caption = (photo: StudyPhoto) =>
-  photo.weightKg === null ? formatDay(photo.day) : `${formatDay(photo.day)} · ${photo.weightKg.toLocaleString('es-ES')} kg`;
+  photo.weightKg === null ? formatDay(photo.day) : `${formatDay(photo.day)} · ${photo.weightKg.toLocaleString(getLocale())} kg`;
 
 /**
  * «Estudio»: las fotos del cuerpo, una tira por postura, de la más antigua a la más reciente. Solo las ve su dueño y
@@ -243,7 +244,7 @@ export function StudySection() {
                       <ThemedText type="small">{formatDay(photo.day)}</ThemedText>
                       {photo.weightKg !== null ? (
                         <ThemedText type="small" themeColor="textSecondary">
-                          {photo.weightKg.toLocaleString('es-ES')} kg
+                          {photo.weightKg.toLocaleString(getLocale())} kg
                         </ThemedText>
                       ) : null}
                     </Pressable>

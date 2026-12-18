@@ -14,8 +14,9 @@ import { ApiError, api } from '@/lib/api';
 import { todayISO } from '@/lib/dates';
 import { useDiets } from '@/lib/diets';
 import { useFoods } from '@/lib/foods';
+import { getLocale } from '@/lib/language';
 
-const number = (n: number) => n.toLocaleString('es-ES');
+const number = (n: number) => n.toLocaleString(getLocale());
 
 /** Una dieta que comparte un amigo: comidas con alimentos y gramos, las calorías del día, y un botón para guardarla. */
 export function SharedDietScreen() {

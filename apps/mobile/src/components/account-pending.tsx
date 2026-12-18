@@ -9,6 +9,7 @@ import { Waves, WAVES_HEIGHT } from '@/components/waves';
 import { Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { getLocale } from '@/lib/language';
 
 /**
  * Lo que ve una cuenta que ha pedido borrarse, en lugar de la app: puede recuperarla, borrarla ya (mantener pulsado 5 s)
@@ -18,7 +19,7 @@ export function AccountPending({ deleteAt, onRecover }: { deleteAt: string; onRe
   const { signOut } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const date = new Date(deleteAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date(deleteAt).toLocaleDateString(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 
   async function recover() {
     setBusy(true);

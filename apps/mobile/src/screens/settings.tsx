@@ -1,4 +1,4 @@
-import type { PushContentMode } from '@trainer/shared';
+import type { LanguagePreference, PushContentMode } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Switch, View } from 'react-native';
 
@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAccount } from '@/lib/account';
 import { useCoach } from '@/lib/coach';
 import { useFriends } from '@/lib/friends';
+import { useLanguage } from '@/lib/language';
 import { useSettings } from '@/lib/settings';
 import { DARK_MODE_ENABLED, useThemePreference } from '@/lib/theme-preference';
 
@@ -36,6 +37,7 @@ export function SettingsScreen() {
   const { requestDeletion } = useAccount();
   const { showTips, settings, setCoachNudges } = useSettings();
   const { forceLight, setForceLight } = useThemePreference();
+  const { preference: languagePreference, setPreference: setLanguagePreference } = useLanguage();
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/yo'));
   const named = Boolean(overview?.username);
   const content: PushContentMode = overview?.pushContent ?? 'name';
@@ -63,6 +65,19 @@ export function SettingsScreen() {
           ) : null}
         </Card>
       ) : null}
+
+      <Group title="Idioma" />
+      <Card style={styles.card}>
+        <OptionRows<LanguagePreference>
+          selected={languagePreference}
+          onSelect={(value) => value && setLanguagePreference(value)}
+          options={[
+            { value: 'auto', title: 'Automático', hint: 'El idioma de tu móvil' },
+            { value: 'es', title: 'Español' },
+            { value: 'en', title: 'English', hint: 'En preparación: de momento solo cambia el formato de fechas y números' },
+          ]}
+        />
+      </Card>
 
       <Group title="Privacidad" />
       {named ? (
