@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planAddDays, planMarks, planProblem, planProgress, type PlanDesign } from "../src/coach-plan";
+import { planAddDays, planMarks, planProblem, planProgress, type CoachPlan, type PlanDesign } from "../src/coach-plan";
 
 const design = (over: Partial<PlanDesign> = {}): PlanDesign => ({
   goal: "Llegar al verano",
@@ -30,9 +30,18 @@ describe("planProblem", () => {
     d.phases[0].endDate = "2026-12-31";
     expect(planProblem(d, "2026-12-15")).toMatch(/acaba antes/);
   });
-  it("rechaza empezar en el pasado salvo con earliestStart anterior", () => {
-    expect(planProblem(design(), "2027-01-10")).not.toBeNull();
-    expect(planProblem(design(), "2027-01-10", "2027-01-01")).toBeNull();
+  it("rechaza empezar en el pasado si no hay un plan en marcha", () => {
+    expect(planProblem(design(), "2027-01-10")).toMatch(/pasado/);
+  });
+  it("con un plan en marcha, deja conservar lo ya empezado", () => {
+    const current = { ...design(), startDate: "2027-01-01", endDate: "2027-05-31" } as unknown as CoachPlan;
+    expect(planProblem(design(), "2027-01-10", current)).toBeNull();
+  });
+  it("con un plan en marcha, no deja cambiar el inicio de la fase en curso", () => {
+    const current = { ...design(), startDate: "2027-01-01", endDate: "2027-05-31" } as unknown as CoachPlan;
+    const changed = design();
+    changed.phases[0].startDate = "2027-01-05";
+    expect(planProblem(changed, "2027-01-10", current)).toMatch(/en curso/);
   });
   it("rechaza planes demasiado cortos", () => {
     const d = design({ phases: [{ name: "x", kind: "otro", startDate: "2027-01-01", endDate: "2027-01-03" }] });

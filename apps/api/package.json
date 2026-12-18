@@ -9,6 +9,7 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
     "build:server": "nest build && node scripts/package-server.mjs",
     "seed": "node --env-file=.env scripts/seed-exercises.mjs && node --env-file=.env scripts/seed-foods.mjs && node --env-file=.env scripts/seed-training-templates.mjs"
   },
@@ -36,6 +37,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
     "@types/web-push": "^3.6.4",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   }
 }

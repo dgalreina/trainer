@@ -19,6 +19,7 @@ import {
 } from "@trainer/shared";
 import { randomUUID } from "node:crypto";
 import { isValidObjectId, type Model } from "mongoose";
+import { RateLimiter } from "../common/rate-limiter.js";
 import { sanitizeJpegSized } from "../photos/jpeg.js";
 import { PhotoStorage } from "../photos/photo-storage.js";
 import { PhotosService } from "../photos/photos.service.js";
@@ -59,6 +60,10 @@ const PUSH_DELAY_MS = 5000;
 /** De la misma conversación, un aviso como mucho cada tanto; de la misma solicitud, cada hora. */
 const MESSAGE_PUSH_EVERY_MS = 30_000;
 const REQUEST_PUSH_EVERY_MS = 60 * 60 * 1000;
+/** La app busca mientras se escribe: holgado para una persona, corto para quien quiera listar a todo el mundo. */
+const SEARCHES_PER_MINUTE = 40;
+/** Solicitudes nuevas por hora: pedir, retirar y volver a pedir manda un aviso cada vez. */
+const REQUESTS_PER_HOUR = 20;
 
 const duplicate = (error: unknown) => (error as { code?: number } | null)?.code === DUPLICATE_KEY;
 const pairOf = (a: string, b: string) => [a, b].sort().join("|");
@@ -73,6 +78,8 @@ const asUser = (p: SocialProfileDocument): FriendUser => ({ id: p.id, username: 
 @Injectable()
 export class FriendsService {
   private readonly logger = new Logger(FriendsService.name);
+  private readonly searches = new RateLimiter(SEARCHES_PER_MINUTE, 60_000);
+  private readonly requests = new RateLimiter(REQUESTS_PER_HOUR, 60 * 60_000);
 
   constructor(
     @InjectModel(SocialProfileDoc.name) private readonly profiles: Model<SocialProfileDoc>,
@@ -146,6 +153,7 @@ export class FriendsService {
     await this.requireProfile(userId);
     const text = query.trim().toLowerCase().replace(/^@/, "");
     if (text.length < USERNAME_SEARCH_MIN || text.length > USERNAME_MAX || !/^[a-z0-9_.]+$/.test(text)) return [];
+    if (!this.searches.take(userId)) throw new HttpException("Has buscado muchas veces seguidas, espera un momento", HttpStatus.TOO_MANY_REQUESTS);
     const links = await this.friendships.find({ users: userId });
     const byOther = new Map(links.map((l) => [l.users.find((u) => u !== userId)!, l]));
     const hidden = links.map((l) => ({ other: l.users.find((u) => u !== userId)!, l })).filter((x) => x.l.blockedBy.includes(x.other)).map((x) => x.other);
@@ -178,6 +186,7 @@ export class FriendsService {
       if ((await this.friendships.countDocuments({ by: userId, status: "pending" })) >= MAX_OUTGOING) {
         throw new BadRequestException("Tienes demasiadas solicitudes sin contestar");
       }
+      if (!this.requests.take(userId)) throw new HttpException("Has enviado muchas solicitudes, prueba dentro de un rato", HttpStatus.TOO_MANY_REQUESTS);
       try {
         // Una amistad nueva empieza sin restos de otra anterior.
         await this.purgeChat(pair);

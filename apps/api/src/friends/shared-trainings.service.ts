@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { legacyTechnique, type CreateRoutine, type ExerciseCategory, FriendUser, SaveSharedTraining, SharedTrainingSummary, SharedTrainingView, Technique, Training } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
@@ -10,6 +10,8 @@ import { TrainingsService } from "../trainings/trainings.service.js";
 import { FriendshipDoc, SocialProfileDoc } from "./friends.schema.js";
 
 const LIMIT = 100;
+/** Con cuántos entrenamientos propios se deja de poder copiar más. */
+const MAX_OWNED = 50;
 
 /**
  * Entrenamientos que los amigos comparten. Solo los ven amigos aceptados, sin pesos; las notas sí se ven (se avisa al
@@ -118,6 +120,9 @@ export class SharedTrainingsService {
   /** Guarda una copia: ejercicios del catálogo base tal cual; los que creó el amigo se crean (o se reutilizan) para quien guarda. */
   async save(userId: string, id: string, { startDate }: SaveSharedTraining): Promise<Training> {
     const doc = await this.visible(userId, id);
+    if ((await this.trainings.countDocuments({ userId })) >= MAX_OWNED) {
+      throw new BadRequestException(`Ya tienes ${MAX_OWNED} entrenamientos: borra alguno antes de guardar otro`);
+    }
     const ids = [...new Set(doc.routines.flatMap((r) => r.slots.map((s) => s.exerciseId)))].filter((e) => isValidObjectId(e));
     const found = await this.exercises.find({ _id: { $in: ids } });
     const mapped = new Map<string, string>();

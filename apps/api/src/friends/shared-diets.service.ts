@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { dietMacros, foodMacros, mealMacros, type CreateMeal, type Diet, type FriendUser, type SaveSharedTraining, type SharedDietSummary, type SharedDietView } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
@@ -9,6 +9,8 @@ import { PhotosService } from "../photos/photos.service.js";
 import { FriendshipDoc, SocialProfileDoc } from "./friends.schema.js";
 
 const LIMIT = 100;
+/** Con cuántas dietas propias se deja de poder copiar más. */
+const MAX_OWNED = 50;
 
 /**
  * Dietas que los amigos comparten. Solo las ven amigos aceptados. Se ven las comidas con sus alimentos y gramos y las
@@ -129,6 +131,7 @@ export class SharedDietsService {
 
   async save(userId: string, id: string, { startDate }: SaveSharedTraining): Promise<Diet> {
     const doc = await this.visible(userId, id);
+    if ((await this.diets.countDocuments({ userId })) >= MAX_OWNED) throw new BadRequestException(`Ya tienes ${MAX_OWNED} dietas: borra alguna antes de guardar otra`);
     const foods = await this.foodsOf([doc]);
     const mapped = new Map<string, string>();
     for (const [foodId, food] of foods) mapped.set(foodId, await this.foodFor(userId, food));
