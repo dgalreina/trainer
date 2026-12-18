@@ -121,6 +121,13 @@ Orden previsto, hablado con el usuario (no es asesoramiento de Apple: verificar 
 - **Cambios después de publicar:** la API no pasa por Apple; los cambios solo de JavaScript (textos, interfaz, lógica) pueden ir sin revisión con EAS Update si no cambian el propósito de la app; permisos o módulos nativos nuevos piden build y revisión. Por eso conviene afinar en TestFlight antes de salir.
 - **Base de datos de producción (propuesta, a confirmar con el usuario):** el usuario recordó «100 €/mes» y le pareció una barbaridad; la cifra real de Atlas es menor: dedicado M10 ≈ 57-60 $/mes + copias de seguridad aparte; el nivel **Flex** cuesta entre ~8 y ~30 $/mes (5 GB, tope de 500 ops/s; **verificar si incluye copias y qué política de snapshots**). Plan escalonado: (a) mientras sea solo él y sus amigos, M0 con **copias automáticas** (un `mongodump` programado a S3 cifrado, no a mano, que se olvida); (b) al abrir al público, Flex; (c) M10 solo si hace falta PrivateLink (que exige dedicado) o más carga. M0 tiene límites (512 MB, sin copias, acceso `0.0.0.0/0` por la IP variable de Fargate): revisar el tamaño actual de la base antes de decidir.
 
+## Idiomas (apuntado el 2026-12-18; aún NO se empieza)
+
+- El usuario quiere que, al estar en la App Store, la pueda usar gente de otros países: **varios idiomas** (español, inglés y quizá francés), **el del móvil por defecto y cambiable en Ajustes**. Se añaden, no se sustituye el español.
+- Propuesta: inglés primero y como idioma de reserva para quien tenga otro; francés después. En la App Store se eligen los países donde se publica.
+- Alcance (unos 1.500 textos): pantallas, avisos, fechas y números; catálogos de ejercicios, alimentos y plantillas; prompts, respuesta y voz del entrenador; fichas de ejercicios y textos legales. Orden: pantallas (con una comprobación de textos sin traducir), después catálogos y entrenador.
+- Mientras no se haga, cada función nueva suma textos que habrá que traducir.
+
 ## Moderación y legal antes de abrir al público (apuntado el 2026-12-06)
 
 Mientras la app la usan solo el usuario y sus amigos el riesgo es muy bajo; antes de abrirla hay que tener (lo explicado al usuario; no es asesoramiento jurídico, conviene consultarlo con un abogado):

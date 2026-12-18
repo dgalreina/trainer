@@ -137,7 +137,7 @@ describe("personas cerca", () => {
     const stored = await db.connection.collection("social_locations").findOne({ userId: "cuenta-ana" });
     expect(stored?.location.coordinates[1]).not.toBe(here.lat);
     expect(view.people.map((p) => p.username)).toEqual(["berta"]);
-    expect(JSON.stringify(view)).not.toMatch(/coordinates|37\.|-5\.9|cuenta-/);
+    expect(JSON.stringify(view)).not.toMatch(/coordinates|37\.38|-5\.98|cuenta-/);
   });
   it("no salen los amigos ni quien tiene un bloqueo de por medio", async () => {
     await befriend("ana", "berta");

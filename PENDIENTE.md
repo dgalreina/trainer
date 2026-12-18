@@ -52,6 +52,7 @@ Inventario de lo que es solo web en `docs/inventario-nativo.md`.
   - [ ] Dos `Modal` seguidos en iOS
 - [ ] Suscripciones con RevenueCat y plan en el servidor
 - [ ] Datos de Salud (HealthKit) para afinar el gasto (apuntado el 2026-12-12; Health Connect en Android). Por orden: (1) pasos; (2) energía activa del día, que sustituiría a la estimación por pasos y a la actividad media calibrada; (3) entrenos y sus kcal medidas (con Apple Watch, en vez del cálculo de «MET 5»). Sin reloj la energía activa la estima el iPhone (menos fiable); con reloj usa el pulso, pero tampoco es exacta (se pasa un 10-30 %). Además se pueden leer peso, altura, edad y sexo para no pedirlos a mano, y la frecuencia cardiaca del entreno. La digestión y el movimiento sin pasos siguen siendo cálculo propio y la calibración con el peso seguiría, corrigiendo poco. Cada dato se pide con su permiso y hay que contarlo en la política de privacidad. En web no se puede leer Salud: siguen los pasos a mano
+- [ ] Varios idiomas (inglés y quizá francés): el del móvil y cambiable en Ajustes; ver «Idiomas» en CLAUDE.md. Antes de publicar fuera de España
 - [ ] Enviar a revisión
 
 ## 3. Producto a medias
