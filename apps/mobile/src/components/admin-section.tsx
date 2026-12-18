@@ -708,7 +708,7 @@ function ReportsPanel({ reports, reload }: { reports: AdminReport[] | null; relo
   );
 }
 
-/** La bandeja de «Élite Trainer Admin»: escribir a todos y contestar a quien escribe. */
+/** La bandeja de «Horyzon Admin»: escribir a todos y contestar a quien escribe. */
 function InboxPanel({ inbox, reload }: { inbox: FriendsOverview | null; reload: () => Promise<void> }) {
   const theme = useTheme();
   const router = useRouter();

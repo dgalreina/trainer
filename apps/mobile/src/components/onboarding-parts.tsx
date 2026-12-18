@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -112,20 +112,3 @@ const styles = StyleSheet.create({
   title: { textAlign: 'center', fontSize: 28, lineHeight: 34 },
   centered: { textAlign: 'center' },
 });
-
-/** La É del logo, sola (mismos trazos y degradado que `scripts/generate-logo.py`). */
-export function LogoMark({ size }: { size: number }) {
-  const theme = useTheme();
-  return (
-    <Svg width={size * 0.6} height={size} viewBox="340 172 360 598" fill="none" accessibilityLabel="Élite Trainer">
-      <Defs>
-        <LinearGradient id="onboarding-mark" gradientUnits="userSpaceOnUse" x1="350" y1="140" x2="690" y2="770">
-          <Stop offset="0" stopColor={theme.primary} />
-          <Stop offset="1" stopColor={theme.pink} />
-        </LinearGradient>
-      </Defs>
-      <Path d="M652 372 H388 V722 H652 M388 547 H596" stroke="url(#onboarding-mark)" strokeWidth={76} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M472 262 L586 214" stroke="url(#onboarding-mark)" strokeWidth={64} strokeLinecap="round" />
-    </Svg>
-  );
-}

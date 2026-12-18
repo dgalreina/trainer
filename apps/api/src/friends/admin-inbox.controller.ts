@@ -20,7 +20,7 @@ import { FriendReportsService } from "./friend-reports.service.js";
 import { FriendsService, OFFICIAL_ID } from "./friends.service.js";
 
 /**
- * El chat de la cuenta oficial («Élite Trainer Admin»), que maneja el administrador. Las mismas rutas que `/friends`
+ * El chat de la cuenta oficial («Horyzon Admin»), que maneja el administrador. Las mismas rutas que `/friends`
  * pero actuando como esa cuenta, y SOLO las del chat: no da acceso a nada más de nadie (ni compartidos, ni rankings, ni
  * fotos de perfil).
  */

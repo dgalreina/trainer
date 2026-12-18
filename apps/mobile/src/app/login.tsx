@@ -86,7 +86,7 @@ export default function LoginScreen() {
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled">
             <ThemedText type="subtitle" style={styles.title}>
-              Élite Trainer
+              Horyzon
             </ThemedText>
             {mode !== 'signIn' && <ThemedText themeColor="textSecondary">{title}</ThemedText>}
 

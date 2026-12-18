@@ -18,7 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DateField } from '@/components/date-field';
 import { BACK_BUTTON_SIZE, BackButton } from '@/components/back-button';
 import { Button, Chip, ErrorText, Field, NumberInput } from '@/components/form';
-import { ChoiceCard, LogoMark, Question, type OnboardingIcon } from '@/components/onboarding-parts';
+import { ChoiceCard, Question, type OnboardingIcon } from '@/components/onboarding-parts';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Waves, WAVES_HEIGHT } from '@/components/waves';
@@ -173,13 +173,12 @@ export function OnboardingScreen() {
   const content = (key: Step) =>
     key === 'hola' ? (
       <View style={styles.hello}>
-        <LogoMark size={130} />
         <View style={styles.greeting}>
           <ThemedText type="subtitle" style={styles.centered}>
             ¡Hola!
           </ThemedText>
           <ThemedText type="smallBold" style={[styles.centered, styles.welcome]}>
-            Te damos la bienvenida a Élite Trainer
+            Te damos la bienvenida a Horyzon
           </ThemedText>
         </View>
         <ThemedText style={styles.centered}>

@@ -23,7 +23,7 @@ export type PushUnsubscribe = z.infer<typeof pushUnsubscribeSchema>;
 
 /** Lo que viaja en el aviso (cifrado hasta el dispositivo): una frase sin contenido privado y a dónde lleva. */
 export interface PushPayload {
-  /** Qué ha pasado, corto («Mensaje nuevo»). iOS pone debajo «from Élite Trainer» él solo. Sin título, el aviso dice «Élite Trainer». */
+  /** Qué ha pasado, corto («Mensaje nuevo»). iOS pone debajo «from Horyzon» él solo. Sin título, el aviso dice «Horyzon». */
   title?: string;
   body: string;
   /** Ruta de la app, por ejemplo «/amigos». */

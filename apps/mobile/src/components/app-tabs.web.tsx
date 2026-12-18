@@ -74,7 +74,7 @@ function TabBar() {
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
         {brand && (
           <ThemedText type="smallBold" style={styles.brandText}>
-            Élite Trainer
+            Horyzon
           </ThemedText>
         )}
 

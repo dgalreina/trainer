@@ -1,4 +1,4 @@
-# Élite Trainer
+# Horyzon
 
 App personal para registrar la evolución en el gimnasio, con un **entrenador de IA** que conoce tu historial y te guía: crea entrenamientos y dietas, analiza cada sesión, apunta lo que le cuentas y te escribe antes de entrenar.
 

@@ -198,7 +198,7 @@ function ProCard({
             <CoachOrb size={84} />
           </View>
           <ThemedText type="subtitle" style={[styles.center, { color: theme.aiText }]}>
-            {`Élite Trainer ${title}`}
+            {`Horyzon ${title}`}
           </ThemedText>
           <ThemedText style={[styles.center, styles.tagline]} themeColor="textSecondary">
             {tagline}

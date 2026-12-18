@@ -61,4 +61,4 @@ El mismo código sirve para iOS y Android (Expo). Cambia: cuenta de Google Play 
 
 ## Iconos y pantalla de arranque
 
-El icono de iOS, los adaptables de Android y la imagen de arranque (`splash-icon.png`) ya salen del logo (`scripts/generate-logo.py`), sin probar en un build nativo. Falta la animación de arranque: la de la web (ondas y «ÉLITE TRAINER») va escrita en el HTML (`scripts/splash.mjs`) y en nativo hay que rehacerla; hoy `components/animated-icon.tsx` sigue siendo la de la plantilla de Expo (logo de Expo sobre azul).
+El icono de iOS, los adaptables de Android y la imagen de arranque (`splash-icon.png`) ya salen del logo (`scripts/generate-logo.py`), sin probar en un build nativo. Falta la animación de arranque: la de la web (ondas y «HORYZON») va escrita en el HTML (`scripts/splash.mjs`) y en nativo hay que rehacerla; hoy `components/animated-icon.tsx` sigue siendo la de la plantilla de Expo (logo de Expo sobre azul).

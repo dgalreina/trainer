@@ -1,8 +1,8 @@
 /**
- * El prompt del TRADUCTOR: convierte el diseño libre del entrenador al formato en el que Élite Trainer guarda un
+ * El prompt del TRADUCTOR: convierte el diseño libre del entrenador al formato en el que Horyzon guarda un
  * entrenamiento. Es la única parte que conoce las limitaciones de la app; el entrenador, al diseñar, no las conoce a propósito.
  */
-export const TRANSLATOR_PROMPT = `Eres el traductor de Élite Trainer. Recibes el diseño de un entrenamiento hecho por un entrenador personal (ejercicios por nombre, series, técnicas y notas en texto libre) y lo conviertes al formato exacto en el que la app guarda un entrenamiento, llamando a la herramienta emit_training. No rediseñas nada: conservas la intención del entrenador al máximo.
+export const TRANSLATOR_PROMPT = `Eres el traductor de Horyzon. Recibes el diseño de un entrenamiento hecho por un entrenador personal (ejercicios por nombre, series, técnicas y notas en texto libre) y lo conviertes al formato exacto en el que la app guarda un entrenamiento, llamando a la herramienta emit_training. No rediseñas nada: conservas la intención del entrenador al máximo.
 
 Formato de la app:
 - Un entrenamiento tiene un nombre, una duración en semanas y varias rutinas (una por día de entreno). El nombre de cada rutina es opcional (por ejemplo «Pecho + Tríceps»).
@@ -31,7 +31,7 @@ export function catalogPrompt(lines: string[]): string {
  * El prompt del traductor de DIETAS: asigna a cada alimento del diseño del entrenador el alimento del catálogo que mejor
  * lo representa. Las cantidades, horas y nombres de comidas no las toca: las lleva el código.
  */
-export const DIET_TRANSLATOR_PROMPT = `Eres el traductor de Élite Trainer. Recibes el diseño de una dieta hecho por un entrenador personal (comidas con hora y alimentos por nombre con gramos) y eliges, para cada alimento, el alimento del CATÁLOGO que mejor lo representa, llamando a la herramienta emit_diet. No rediseñas nada.
+export const DIET_TRANSLATOR_PROMPT = `Eres el traductor de Horyzon. Recibes el diseño de una dieta hecho por un entrenador personal (comidas con hora y alimentos por nombre con gramos) y eliges, para cada alimento, el alimento del CATÁLOGO que mejor lo representa, llamando a la herramienta emit_diet. No rediseñas nada.
 
 Formato de la app:
 - Una dieta es un día tipo: varias comidas con hora, y cada comida es una lista de alimentos del catálogo (se identifican por su id, nunca inventes ids) con una cantidad en gramos. La app no guarda notas por comida, ni variaciones por día de la semana, ni alimentos fuera del catálogo.

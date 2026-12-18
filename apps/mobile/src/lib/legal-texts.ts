@@ -13,7 +13,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
     title: 'Normas de uso',
     updated: '16 de diciembre de 2026',
     sections: [
-      { heading: 'Qué es', body: [`Élite Trainer sirve para apuntar tus entrenos, tu peso y tu comida. En algunos planes incluye un entrenador de inteligencia artificial. La ha creado ${DEVELOPER_NAME} (${EMAIL}).`] },
+      { heading: 'Qué es', body: [`Horyzon sirve para apuntar tus entrenos, tu peso y tu comida. En algunos planes incluye un entrenador de inteligencia artificial. La ha creado ${DEVELOPER_NAME} (${EMAIL}).`] },
       { heading: 'Edad', body: [`Necesitas tener ${LEGAL_MIN_AGE} años o más. Para subir fotos de tu cuerpo, 18.`] },
       { heading: 'No es consejo médico', body: ['Las calorías, las rutinas, las dietas y lo que te diga el entrenador son una orientación, y la IA puede equivocarse. Si tienes una lesión, una enfermedad o dudas, pregunta a un profesional. Si algo te duele, para.'] },
       { heading: 'Lo que no se permite', body: ['No acoses ni amenaces, no envíes contenido sexual, violento o ilegal (y nada en lo que salgan menores), no te hagas pasar por otra persona, no mandes publicidad y no intentes entrar en datos ajenos.'] },
@@ -39,7 +39,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
       { heading: 'Tu salud', body: ['Peso, comidas y entrenos son datos de salud: solo los usamos si nos das permiso, y puedes retirarlo borrando los datos o la cuenta. En tu dispositivo guardamos la sesión y tus preferencias, sin cookies de seguimiento. No vendemos tus datos ni hay publicidad.'] },
       { heading: 'Quién puede ver qué', body: [
         'Tus amigos: tu nombre de usuario, tu foto, lo que les escribas, lo que compartas (entrenos sin pesos, con sus notas, y dietas) y tus marcas si activas los rankings.',
-        'El administrador: las fotos de perfil, lo que se reporta y lo que escribas a «Élite Trainer Admin». Su panel no muestra tu salud ni tu chat con el entrenador, aunque técnicamente tiene acceso a la base de datos para mantener la app.',
+        'El administrador: las fotos de perfil, lo que se reporta y lo que escribas a «Horyzon Admin». Su panel no muestra tu salud ni tu chat con el entrenador, aunque técnicamente tiene acceso a la base de datos para mantener la app.',
         'Si reportas un mensaje, guardamos una copia 180 días, aunque se borre la cuenta.',
       ] },
       { heading: 'Con quién se comparten', body: [

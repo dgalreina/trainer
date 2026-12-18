@@ -34,12 +34,12 @@ import {
   type SocialProfileDocument,
 } from "./friends.schema.js";
 
-/** La cuenta oficial («Élite Trainer Admin»): no es una persona con sesión; la maneja el administrador. */
+/** La cuenta oficial («Horyzon Admin»): no es una persona con sesión; la maneja el administrador. */
 export const OFFICIAL_ID = "official";
-const OFFICIAL_USERNAME = "elite_trainer_admin";
-const OFFICIAL_NAME = "Élite Trainer Admin";
+const OFFICIAL_USERNAME = "horyzon_admin";
+const OFFICIAL_NAME = "Horyzon Admin";
 /** Nadie más puede ponerse un nombre que parezca el oficial. */
-const reservedName = (username: string) => username.toLowerCase().replace(/[._]/g, "").includes("elitetrainer");
+const reservedName = (username: string) => username.toLowerCase().replace(/[._]/g, "").includes("horyzon");
 
 const SEARCH_LIMIT = 10;
 /** Solicitudes sin contestar que puede tener enviadas a la vez: contra quien se dedique a mandarlas. */
@@ -388,7 +388,7 @@ export class FriendsService {
     if (!link || (seen && new Date(seen) >= sentAt) || link.mutedBy?.includes(to)) return;
     // A la cuenta oficial la atiende el administrador: se le avisa a él.
     if (to === OFFICIAL_ID) {
-      await this.photos.notifyAdmins("Mensaje nuevo", "Te han escrito a Élite Trainer Admin", "admin-inbox");
+      await this.photos.notifyAdmins("Mensaje nuevo", "Te han escrito a Horyzon Admin", "admin-inbox");
       return;
     }
     const [me, recipient] = await Promise.all([this.profiles.findOne({ userId: from }), this.profiles.findOne({ userId: to })]);
@@ -409,6 +409,13 @@ export class FriendsService {
     const { pair } = await this.friendship(userId, id);
     await this.friendships.updateOne({ pair }, muted ? { $addToSet: { mutedBy: userId } } : { $pull: { mutedBy: userId } });
     return this.overview(userId);
+  }
+
+  /** La cuenta oficial ya creada toma el nombre actual (la app cambió de nombre). */
+  async onModuleInit(): Promise<void> {
+    await this.profiles
+      .updateOne({ userId: OFFICIAL_ID }, { $set: { username: OFFICIAL_USERNAME, display: OFFICIAL_NAME } })
+      .catch((error) => new Logger(FriendsService.name).warn(`No se pudo renombrar la cuenta oficial: ${String(error)}`));
   }
 
   private async ensureOfficialProfile(): Promise<void> {
