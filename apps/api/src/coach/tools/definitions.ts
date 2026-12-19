@@ -131,7 +131,7 @@ export const TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: {
         name: { type: "string", description: "Nombre del entrenamiento, por ejemplo «Fuerza»" },
-        durationWeeks: { type: "integer", minimum: 1, maximum: 52, description: "Duración en semanas (por defecto 8)" },
+        durationWeeks: { type: "integer", minimum: 1, maximum: 52, description: "Duración en ciclos (por defecto 8). Un ciclo es una vuelta por todas las rutinas: normalmente una semana, pero no tiene por qué" },
         days: {
           type: "array",
           description: "Un día de entreno cada uno, en orden",

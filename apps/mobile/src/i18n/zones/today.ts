@@ -3,8 +3,8 @@ import { zone } from '../zone';
 /** Textos de `screens/today.tsx`. */
 export const today = zone(
   {
-    youVeDoneAll: 'Ya has hecho todas las rutinas. ¿Quieres empezar una nueva semana?',
-    newWeek: 'Nueva semana',
+    youVeDoneAll: 'Ya has hecho todas las rutinas. ¿Quieres empezar un nuevo ciclo?',
+    newWeek: 'Nuevo ciclo',
     holdToStart: 'Mantén pulsado para empezar',
     whatAreYouTraining: '¿Qué vas a entrenar hoy?',
     youDonTHave: 'Aún no tienes entrenamiento',
@@ -21,12 +21,12 @@ export const today = zone(
     addRoutine: 'Añadir rutina',
     routineWithNoExercises: 'Rutina sin ejercicios',
     available: 'Disponibles',
-    doneThisWeek: 'Hechas esta semana',
+    doneThisWeek: 'Hechas este ciclo',
     chooseTrainingPlan: 'Elegir entrenamiento',
   },
   {
-    youVeDoneAll: 'You\'ve done all the routines. Do you want to start a new week?',
-    newWeek: 'New week',
+    youVeDoneAll: 'You\'ve done all the routines. Do you want to start a new cycle?',
+    newWeek: 'New cycle',
     holdToStart: 'Hold to start',
     whatAreYouTraining: 'What are you training today?',
     youDonTHave: 'You don\'t have a training plan yet',
@@ -43,7 +43,7 @@ export const today = zone(
     addRoutine: 'Add routine',
     routineWithNoExercises: 'Routine with no exercises',
     available: 'Available',
-    doneThisWeek: 'Done this week',
+    doneThisWeek: 'Done this cycle',
     chooseTrainingPlan: 'Choose training plan',
   },
 );

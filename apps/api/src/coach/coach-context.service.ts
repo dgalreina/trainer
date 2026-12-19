@@ -71,7 +71,7 @@ export class CoachContextService {
         const progress = trainingProgress(training, today);
         const routines = training.routines.map((r, i) => r.name || `Día ${i + 1}`).join(", ");
         lines.push(
-          `Entrenamiento actual: «${training.name}», semana ${progress.week} de ${progress.totalWeeks}` +
+          `Entrenamiento actual: «${training.name}», ciclo ${progress.week} de ${progress.totalWeeks} (un ciclo es una vuelta por todas sus rutinas, sin importar los días que tarde)` +
             (routines ? `. Rutinas: ${routines}.` : "."),
         );
       }

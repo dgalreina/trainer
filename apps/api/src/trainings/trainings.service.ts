@@ -41,6 +41,7 @@ function toTraining(doc: TrainingDocument): Training {
     name: doc.name,
     startDate: doc.startDate,
     durationWeeks: doc.durationWeeks,
+    cycle: doc.cycle ?? 1,
     routines: doc.routines.map((r) => toRoutine(r, doc.restSeconds)),
     shared: doc.shared ?? false,
   };
@@ -88,6 +89,7 @@ export class TrainingsService {
     if (dto.name !== undefined) doc.name = dto.name;
     if (dto.startDate !== undefined) doc.startDate = dto.startDate;
     if (dto.durationWeeks !== undefined) doc.durationWeeks = dto.durationWeeks;
+    if (dto.cycle !== undefined) doc.cycle = dto.cycle;
     if (dto.shared !== undefined && dto.shared !== doc.shared) {
       doc.shared = dto.shared;
       // Volver a compartirlo cuenta como novedad para los amigos.

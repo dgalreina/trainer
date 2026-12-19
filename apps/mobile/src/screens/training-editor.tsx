@@ -42,6 +42,7 @@ export function TrainingEditorScreen() {
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState(todayISO());
   const [weeks, setWeeks] = useState(String(DEFAULT_WEEKS));
+  const [cycle, setCycle] = useState('1');
   const [error, setError] = useState<string | null>(null);
 
   // El formulario se rellena una sola vez, cuando el entrenamiento está disponible.
@@ -54,10 +55,13 @@ export function TrainingEditorScreen() {
     setName(existing.name);
     setStartDate(existing.startDate);
     setWeeks(String(existing.durationWeeks));
+    setCycle(String(existing.cycle ?? 1));
   }, [existing, isNew]);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/entrenamientos'));
   const weeksNumber = Number.parseInt(weeks, 10);
+  const cycleNumber = Number.parseInt(cycle, 10);
+  const cycleValid = cycleNumber >= 1 && cycleNumber <= MAX_TRAINING_WEEKS + 1;
   const datesValid = isValidISODate(startDate) && weeksNumber >= 1 && weeksNumber <= MAX_TRAINING_WEEKS;
   const preview = datesValid
     ? trainingProgress({ startDate, durationWeeks: weeksNumber }, todayISO())
@@ -87,24 +91,25 @@ export function TrainingEditorScreen() {
   useEffect(() => {
     if (!existing || !initialized.current) return;
     const trimmed = name.trim();
-    if (!trimmed || !datesValid) return;
+    if (!trimmed || !datesValid || !cycleValid) return;
     if (
       trimmed === existing.name &&
       startDate === existing.startDate &&
-      weeksNumber === existing.durationWeeks
+      weeksNumber === existing.durationWeeks &&
+      cycleNumber === (existing.cycle ?? 1)
     ) {
       return;
     }
     const timer = setTimeout(async () => {
       try {
-        await update(existing.id, { name: trimmed, startDate, durationWeeks: weeksNumber });
+        await update(existing.id, { name: trimmed, startDate, durationWeeks: weeksNumber, cycle: cycleNumber });
         setError(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : tt.trainingEditor.couldnTSave);
       }
     }, 700);
     return () => clearTimeout(timer);
-  }, [existing, name, startDate, weeksNumber, datesValid, update]);
+  }, [existing, name, startDate, weeksNumber, cycleNumber, cycleValid, datesValid, update]);
 
   /** Crea la siguiente rutina (vacía y sin nombre: «Día N» es su posición) y entra directamente en ella para ponerle nombre y ejercicios. */
   async function onAddRoutine() {
@@ -199,6 +204,26 @@ export function TrainingEditorScreen() {
           />
         </View>
       </View>
+
+      {existing ? (
+        <View style={styles.weeks}>
+          <View style={styles.weeksText}>
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              {tt.trainingEditor.currentCycle}
+            </ThemedText>
+          </View>
+          <View style={styles.stepper}>
+            <StepButton label={tt.trainingEditor.previousCycle} glyph="−" disabled={!(cycleNumber > 1)} onPress={() => setCycle(String(cycleNumber - 1))} />
+            <NumberInput accessibilityLabel={tt.trainingEditor.currentCycle} compact value={cycle} onChangeText={setCycle} />
+            <StepButton
+              label={tt.trainingEditor.nextCycle}
+              glyph="+"
+              disabled={cycleNumber >= MAX_TRAINING_WEEKS + 1}
+              onPress={() => setCycle(String((Number.isFinite(cycleNumber) ? cycleNumber : 0) + 1))}
+            />
+          </View>
+        </View>
+      ) : null}
 
       <ErrorText message={error} />
 

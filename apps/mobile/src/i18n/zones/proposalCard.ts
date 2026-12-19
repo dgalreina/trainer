@@ -16,8 +16,8 @@ export const proposalCard = zone(
     setAsCurrent: 'Marcar como actual',
     thisIsYourCurrent: 'Es tu entrenamiento actual.',
     trainingProposed: 'Entrenamiento propuesto',
-    week: 'semana',
-    weeks: 'semanas',
+    week: 'ciclo',
+    weeks: 'ciclos',
   },
   {
     couldnTCompleteIt: 'Couldn\'t complete it.',
@@ -33,7 +33,7 @@ export const proposalCard = zone(
     setAsCurrent: 'Set as current',
     thisIsYourCurrent: 'This is your current training plan.',
     trainingProposed: 'Training plan proposed',
-    week: 'week',
-    weeks: 'weeks',
+    week: 'cycle',
+    weeks: 'cycles',
   },
 );

@@ -5,7 +5,7 @@
 export const TRANSLATOR_PROMPT = `Eres el traductor de Horyzon. Recibes el diseño de un entrenamiento hecho por un entrenador personal (ejercicios por nombre, series, técnicas y notas en texto libre) y lo conviertes al formato exacto en el que la app guarda un entrenamiento, llamando a la herramienta emit_training. No rediseñas nada: conservas la intención del entrenador al máximo.
 
 Formato de la app:
-- Un entrenamiento tiene un nombre, una duración en semanas y varias rutinas (una por día de entreno). El nombre de cada rutina es opcional (por ejemplo «Pecho + Tríceps»).
+- Un entrenamiento tiene un nombre, una duración en ciclos (un ciclo es una vuelta por todas las rutinas; normalmente una semana) y varias rutinas (una por día de entreno). El nombre de cada rutina es opcional (por ejemplo «Pecho + Tríceps»).
 - Cada rutina tiene un descanso entre series en segundos (0, 60, 90, 120 o 180; por defecto 90) y una lista ordenada de ejercicios.
 - Cada ejercicio es un ejercicio del CATÁLOGO (se identifica por su id, nunca inventes ids) con una lista de series. Cada serie lleva repeticiones (un número entero, sin rangos) y, opcionalmente, un peso en kg orientativo.
 - Un ejercicio puede tener UNA técnica, que se aplica a TODAS sus series (no a algunas): «ss» superserie (el ejercicio va encadenado con el SIGUIENTE de la lista, sin descanso entre ambos), «rp» rest-pause, «desc» serie descendente. Sin técnica = series normales.

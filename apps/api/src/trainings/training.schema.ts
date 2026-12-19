@@ -70,8 +70,13 @@ export class TrainingDoc {
   @Prop({ type: String, required: true })
   startDate!: string;
 
+  // Cuántos CICLOS dura (cada ciclo es una vuelta por todas las rutinas; el nombre del campo es antiguo).
   @Prop({ type: Number, required: true })
   durationWeeks!: number;
+
+  // Ciclo en que va; sube al pulsar «Nuevo ciclo». Los entrenamientos antiguos no lo tienen: valen 1.
+  @Prop({ type: Number })
+  cycle?: number;
 
   // Heredado: el descanso era del entrenamiento y ahora es de cada rutina. Solo se lee, para
   // las rutinas que aún no tienen el suyo.

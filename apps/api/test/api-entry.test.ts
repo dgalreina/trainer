@@ -190,6 +190,22 @@ describe("entrada de la API", () => {
       expect(await settingsOf("falso")).toBeNull();
     });
   });
+  it("«Nuevo ciclo» sube el ciclo del entrenamiento actual, y cambiar de entrenamiento no", async () => {
+    const auth = { Authorization: "Bearer ana", "Content-Type": "application/json" };
+    const send = async (method: string, path: string, body?: unknown) => (await fetch(base + path, { method, headers: auth, body: body ? JSON.stringify(body) : undefined })).json() as Promise<any>;
+    const one = await send("POST", "/trainings", { name: "Uno", startDate: "2026-11-27", durationWeeks: 4 });
+    const two = await send("POST", "/trainings", { name: "Dos", startDate: "2026-11-27", durationWeeks: 4 });
+    expect(one.cycle).toBe(1);
+    await send("PUT", "/me/settings", { activeTrainingId: one.id });
+    expect((await send("GET", `/trainings/${one.id}`)).cycle).toBe(1);
+    await send("PUT", "/me/settings", { routinesResetAt: new Date().toISOString() });
+    await send("PUT", "/me/settings", { routinesResetAt: new Date().toISOString() });
+    expect((await send("GET", `/trainings/${one.id}`)).cycle).toBe(3);
+    expect((await send("GET", `/trainings/${two.id}`)).cycle).toBe(1);
+    await send("PUT", "/me/settings", { activeTrainingId: two.id });
+    expect((await send("GET", `/trainings/${two.id}`)).cycle).toBe(1);
+    expect((await send("PATCH", `/trainings/${one.id}`, { cycle: 2 })).cycle).toBe(2);
+  });
   it("otra web no puede llamar a la API desde el navegador", async () => {
     const res = await fetch(`${base}/health`, { headers: { Origin: "https://otra.example" } });
     expect(res.headers.get("access-control-allow-origin")).not.toBe("https://otra.example");

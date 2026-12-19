@@ -24,6 +24,8 @@ export const trainingSchema = z.object({
   userId: z.string(),
   ...trainingFields,
   routines: z.array(routineSchema),
+  /** Ciclo en que va (1 = el primero): una vuelta por todas las rutinas. Sube al pulsar «Nuevo ciclo»; sin dato, 1. */
+  cycle: z.number().int().min(1).max(MAX_TRAINING_WEEKS + 1).optional(),
   /** Compartido con los amigos: ellos ven las rutinas (sin pesos) y pueden guardar una copia. */
   shared: z.boolean().optional(),
 });
@@ -33,17 +35,24 @@ export type Training = z.infer<typeof trainingSchema>;
 export const createTrainingSchema = z.object(trainingFields);
 export type CreateTraining = z.input<typeof createTrainingSchema>;
 
-export const updateTrainingSchema = z.object(trainingFields).partial().extend({ shared: z.boolean().optional() });
+export const updateTrainingSchema = z
+  .object(trainingFields)
+  .partial()
+  .extend({ shared: z.boolean().optional(), cycle: z.number().int().min(1).max(MAX_TRAINING_WEEKS + 1).optional() });
 export type UpdateTraining = z.input<typeof updateTrainingSchema>;
 
 export type TrainingStatus = "upcoming" | "active" | "finished";
 
 export interface TrainingProgress {
   status: TrainingStatus;
-  /** Semana en curso (1-based). Antes de empezar vale 0; al acabar, `totalWeeks`. */
+  /**
+   * Ciclo en curso (1-based). Antes de empezar vale 0; al acabar, `totalWeeks`. (El campo se llama «week» por
+   * historia: `durationWeeks` y `week` cuentan CICLOS, no semanas naturales.)
+   */
   week: number;
+  /** Cuántos ciclos dura (`durationWeeks`). */
   totalWeeks: number;
-  /** Último día del entrenamiento, "AAAA-MM-DD". */
+  /** Fecha de fin orientativa, "AAAA-MM-DD": la de empezar + 7 días por ciclo. Pasarse no termina nada. */
   endDate: string;
 }
 
@@ -54,11 +63,12 @@ function toDayNumber(date: string): number {
 }
 
 /**
- * En qué punto va un entrenamiento el día `today` ("AAAA-MM-DD"). Se calcula por días de
- * calendario, sin horas, para que no cambie con el huso horario.
+ * En qué punto va un entrenamiento el día `today` ("AAAA-MM-DD"). El ciclo es el que lleva guardado (`cycle`, que sube
+ * al pulsar «Nuevo ciclo»): no depende del calendario. La fecha solo dice si aún no ha empezado y da el fin orientativo.
+ * Termina al pasar del último ciclo, no por fecha.
  */
 export function trainingProgress(
-  training: Pick<Training, "startDate" | "durationWeeks">,
+  training: Pick<Training, "startDate" | "durationWeeks" | "cycle">,
   today: string,
 ): TrainingProgress {
   const start = toDayNumber(training.startDate);
@@ -69,12 +79,13 @@ export function trainingProgress(
   if (elapsed < 0) {
     return { status: "upcoming", week: 0, totalWeeks: training.durationWeeks, endDate };
   }
-  if (elapsed >= totalDays) {
+  const cycle = training.cycle ?? 1;
+  if (cycle > training.durationWeeks) {
     return { status: "finished", week: training.durationWeeks, totalWeeks: training.durationWeeks, endDate };
   }
   return {
     status: "active",
-    week: Math.floor(elapsed / 7) + 1,
+    week: cycle,
     totalWeeks: training.durationWeeks,
     endDate,
   };

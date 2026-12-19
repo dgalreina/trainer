@@ -586,7 +586,7 @@ export class CoachToolsService {
     const progress = trainingProgress(training, new Date().toISOString().slice(0, 10));
     return {
       name: training.name,
-      week: `${progress.week} de ${progress.totalWeeks}`,
+      cycle: `${progress.week} de ${progress.totalWeeks} (un ciclo es una vuelta por todas las rutinas, sin importar los días que tarde)`,
       status: progress.status,
       routines: training.routines.map((r, i) => ({
         day: dayLabel(i),

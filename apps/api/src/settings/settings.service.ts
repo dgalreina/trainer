@@ -128,6 +128,15 @@ export class SettingsService {
         { from: since, dietId: dto.activeDietId },
       ];
     }
+    // «Nuevo ciclo»: además de soltar las rutinas hechas, el entrenamiento actual pasa al ciclo siguiente. Un cambio de
+    // entrenamiento también reinicia las rutinas (arriba), pero no cuenta como ciclo nuevo.
+    if (routinesResetAt) {
+      const activeId = dto.activeTrainingId !== undefined ? dto.activeTrainingId : (await this.model.findOne({ userId }).lean())?.activeTrainingId;
+      if (activeId && isValidObjectId(activeId)) {
+        // Con `$ifNull`: los entrenamientos antiguos no tienen el campo y cuentan como ciclo 1.
+        await this.trainings.updateOne({ _id: activeId, userId }, [{ $set: { cycle: { $add: [{ $ifNull: ["$cycle", 1] }, 1] } } }], { updatePipeline: true });
+      }
+    }
     await this.model.updateOne({ userId }, { $set: set }, { upsert: true });
     return this.get(userId);
   }
