@@ -456,6 +456,18 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Entrenar sin colocar los topes.', 'Poner tanto peso que apenas dobles los codos.', 'Forzar los hombros para bajar más de lo que te permite el recorrido fijo.'],
   },
+  // Asiento con los mangos a media altura del pecho, espalda apoyada, codos a unos 45°, hombros atrás y abajo, empujar sin bloquear los codos:
+  // https://www.nasm.org/resource-center/exercise-library/chest-press-machine (leída entera; allí el agarre es con las palmas mirándose, aquí se deja «agarra los mangos»).
+  'press en maquina': {
+    purpose: ['Pecho, con ayuda del tríceps y la parte delantera del hombro.'],
+    steps: [
+      'Ajusta el asiento para que los mangos queden a la altura de la mitad del pecho, con la espalda apoyada y los pies en el suelo.',
+      'Agarra los mangos con los codos a unos 45° del cuerpo y los hombros atrás y abajo.',
+      'Empuja hacia delante hasta estirar los brazos sin bloquear los codos.',
+      'Vuelve despacio, controlando el peso y manteniendo la tensión en el pecho.',
+    ],
+    avoid: ['Poner tanto peso que tengas que coger impulso.', 'Mover los mangos a tirones o sin recorrido completo.', 'Bloquear los codos arriba.'],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
