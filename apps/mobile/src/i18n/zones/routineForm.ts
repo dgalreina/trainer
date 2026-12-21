@@ -28,6 +28,8 @@ export const routineForm = zone(
     deletedExercise: 'Ejercicio eliminado',
     none: 'Sin',
     rest: 'Descanso',
+    undo: 'Deshacer',
+    removedExercise: (a: string) => `Quitado: ${a}`,
   },
   {
     name: 'Name',
@@ -55,5 +57,7 @@ export const routineForm = zone(
     deletedExercise: 'Deleted exercise',
     none: 'None',
     rest: 'Rest',
+    undo: 'Undo',
+    removedExercise: (a: string) => `Removed: ${a}`,
   },
 );

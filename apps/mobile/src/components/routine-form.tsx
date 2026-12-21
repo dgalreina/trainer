@@ -42,6 +42,16 @@ interface EditorSlot {
 
 const DEFAULT_SETS = 4;
 const SAVE_DELAY_MS = 700;
+/** Cuánto tiempo se puede deshacer el quitar un ejercicio. */
+const UNDO_MS = 8000;
+
+/** Un ejercicio recién quitado: con su sitio y si dejó suelta la superserie del anterior. */
+interface RemovedSlot {
+  id: string;
+  slot: EditorSlot;
+  at: number;
+  unlinked: boolean;
+}
 
 let keyCounter = 0;
 const newKey = () => `slot-${keyCounter++}`;
@@ -148,16 +158,50 @@ export function RoutineForm({
   const updateSlot = (key: string, change: (slot: EditorSlot) => EditorSlot) =>
     setSlots((prev) => withTrailingEmpty(prev.map((s) => (s.key === key ? change(s) : s))));
 
-  const removeSlot = (key: string) =>
+  // Ejercicios quitados hace poco: durante unos segundos se pueden recuperar con «Deshacer».
+  const [removed, setRemoved] = useState<RemovedSlot[]>([]);
+  const undoTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(
+    () => () => {
+      undoTimers.current.forEach((timer) => clearTimeout(timer));
+    },
+    [],
+  );
+  const forgetRemoved = (id: string) => {
+    clearTimeout(undoTimers.current.get(id));
+    undoTimers.current.delete(id);
+    setRemoved((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const removeSlot = (key: string) => {
+    const prev = slotsRef.current;
+    const at = prev.findIndex((s) => s.key === key);
+    if (at < 0) return;
+    const gone = prev[at];
+    const next = prev.filter((s) => s.key !== key);
+    // Si el anterior iba encadenado con el que se borra, se queda suelto.
+    const unlinked = at > 0 && prev[at - 1].technique === 'ss' && Boolean(next[at - 1]);
+    if (unlinked) next[at - 1] = { ...next[at - 1], technique: undefined };
+    setSlots(withTrailingEmpty(next));
+    // Un hueco libre (sin ejercicio) no tiene nada que recuperar.
+    if (gone.exerciseId === null) return;
+    const id = newKey();
+    setRemoved((list) => [...list.slice(-4), { id, slot: gone, at, unlinked }]);
+    undoTimers.current.set(id, setTimeout(() => forgetRemoved(id), UNDO_MS));
+  };
+
+  /** Devuelve el ejercicio quitado a su sitio (o al final, si la lista ya es más corta), con su cadena de superserie. */
+  const restoreSlot = (item: RemovedSlot) => {
+    forgetRemoved(item.id);
     setSlots((prev) => {
-      const at = prev.findIndex((s) => s.key === key);
-      const next = prev.filter((s) => s.key !== key);
-      // Si el anterior iba encadenado con el que se borra, se queda suelto.
-      if (at > 0 && prev[at - 1].technique === 'ss' && next[at - 1]) {
-        next[at - 1] = { ...next[at - 1], technique: undefined };
-      }
+      // Si la rutina se quedó vacía solo hay un hueco libre: se sustituye. Si no, se respetan los huecos que haya.
+      const next = prev.length === 1 && prev[0].exerciseId === null ? [] : [...prev];
+      const at = Math.min(item.at, next.length);
+      if (item.unlinked && next[at - 1]) next[at - 1] = { ...next[at - 1], technique: 'ss' };
+      next.splice(at, 0, { ...item.slot, key: newKey() });
       return withTrailingEmpty(next);
     });
+  };
 
   // ── Arrastre para reordenar ──────────────────────────────────────────────────────────────────────────
   // Cómo funciona (lo básico de un arrastre bien hecho):
@@ -428,6 +472,23 @@ export function RoutineForm({
           </Animated.View>
         );
       })}
+
+      {/* Debajo de la lista (así no altera las posiciones del arrastre): lo quitado hace unos segundos, con «Deshacer». */}
+      {removed.map((item) => (
+        <Pressable
+          key={item.id}
+          accessibilityRole="button"
+          accessibilityLabel={`${t.routineForm.undo}: ${byId.get(item.slot.exerciseId as string)?.name ?? t.routineForm.deletedExercise}`}
+          onPress={() => restoreSlot(item)}
+          style={[styles.undoRow, { backgroundColor: theme.backgroundSelected }]}>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.undoText}>
+            {t.routineForm.removedExercise(byId.get(item.slot.exerciseId as string)?.name ?? t.routineForm.deletedExercise)}
+          </ThemedText>
+          <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
+            {t.routineForm.undo}
+          </ThemedText>
+        </Pressable>
+      ))}
 
       {/* Con algún ejercicio ya puesto, el siguiente se añade con «+» (el hueco libre solo sale en una rutina vacía). */}
       {slots.length > 0 && slots[slots.length - 1].exerciseId !== null ? (
@@ -732,6 +793,8 @@ function GridButton({ label, onPress }: { label: string; onPress: () => void }) 
 const styles = StyleSheet.create({
   form: { gap: Spacing.three },
   nameInput: { borderRadius: Radius.control, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, fontSize: 16 },
+  undoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three, borderRadius: Radius.control, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
+  undoText: { flexShrink: 1 },
   addExercise: { width: 52, height: 52, borderRadius: 26, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   plusBar: { position: 'absolute', width: 20, height: 3, borderRadius: 1.5 },
   plusBarVertical: { width: 3, height: 20 },
