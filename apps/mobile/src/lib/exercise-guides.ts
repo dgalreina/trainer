@@ -485,6 +485,24 @@ const GUIDES: Record<string, ExerciseGuide> = {
       'Bajar tanto que el pecho caiga y los hombros se adelanten.',
     ],
   },
+  // Mano y rodilla del mismo lado en el banco, palma hacia el banco, codo pegado, mancuerna hacia la cadera, sin girar el tronco:
+  // https://www.puregym.com/exercises/back/rows/single-arm-dumbbell-row/, https://breakingmuscle.com/single-arm-dumbbell-row/ y
+  // https://www.coachweb.com/dumbbell-exercises/7380/how-to-do-the-one-arm-dumbbell-row. REP Fitness prefiere los dos pies en el suelo:
+  // https://repfitness.com/blogs/training/how-to-do-dumbbell-rows-and-why. Ninguna da el ángulo del tronco.
+  'remo con mancuerna a una mano': {
+    purpose: ['Espalda (dorsal ancho y parte media). También trabaja el bíceps y la parte de atrás del hombro.'],
+    steps: [
+      'Apoya en el banco la mano y la rodilla del mismo lado, con el otro pie en el suelo y la espalda plana.',
+      'Deja colgar la mancuerna con el brazo estirado y la palma mirando al banco.',
+      'Lleva el codo hacia atrás, pegado al cuerpo, hasta que la mancuerna quede junto a la cadera.',
+      'Baja despacio hasta estirar el brazo. Al acabar, cambia de lado.',
+    ],
+    avoid: [
+      'Girar el tronco o redondear la espalda.',
+      'Separar el codo o tirar hacia el hombro en vez de hacia la cadera.',
+      'Usar tanto peso que tengas que coger impulso.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
