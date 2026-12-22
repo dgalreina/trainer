@@ -1,6 +1,6 @@
 import { type UpdateRoutine } from '@trainer/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import { Button, ErrorText } from '@/components/form';
@@ -21,6 +21,7 @@ export function RoutineEditorScreen() {
   const theme = useTheme();
   const { trainings, loading, updateRoutine, removeRoutine } = useTrainings();
   const [error, setError] = useState<string | null>(null);
+  const [undoBar, setUndoBar] = useState<ReactNode>(null);
 
   const training = trainings.find((t) => t.id === id);
   const index = training?.routines.findIndex((r) => r.id === rid) ?? -1;
@@ -71,8 +72,8 @@ export function RoutineEditorScreen() {
   }
 
   return (
-    <Screen title={tt.routineEditor.editRoutine} subtitle={routine.name || undefined} stacked fade onBack={goBack}>
-      <RoutineForm routine={routine} onSave={onSave} />
+    <Screen title={tt.routineEditor.editRoutine} subtitle={routine.name || undefined} stacked fade onBack={goBack} footer={undoBar}>
+      <RoutineForm routine={routine} onSave={onSave} onUndoBar={setUndoBar} />
       <ErrorText message={error} />
       <Button variant="danger" title={tt.routineEditor.deleteRoutine} onPress={onDelete} />
     </Screen>

@@ -12,6 +12,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { COACH_EDGE, COACH_ICON } from '@/components/coach/coach-layout';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Chip, NumberInput } from '@/components/form';
 import { useScrollControl } from '@/components/scroll-control';
@@ -116,9 +117,12 @@ function toPayload(name: string, restSeconds: number, slots: EditorSlot[]): Upda
 export function RoutineForm({
   routine,
   onSave,
+  onUndoBar,
 }: {
   routine: Routine;
   onSave: (changes: UpdateRoutine) => Promise<void>;
+  /** La barra de «Deshacer» la dibuja la pantalla en su pie fijo (siempre a la vista, aunque la página esté scrolleada). */
+  onUndoBar: (bar: ReactNode) => void;
 }) {
   const t = useT();
   const theme = useTheme();
@@ -202,6 +206,37 @@ export function RoutineForm({
       return withTrailingEmpty(next);
     });
   };
+
+  // Lo quitado hace unos segundos, con «Deshacer»: la pantalla lo pinta en su pie fijo, siempre a la vista.
+  useEffect(() => {
+    onUndoBar(
+      removed.length === 0 ? null : (
+        <>
+          {removed.map((item) => {
+            const name = byId.get(item.slot.exerciseId as string)?.name ?? t.routineForm.deletedExercise;
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.routineForm.undo}: ${name}`}
+                onPress={() => restoreSlot(item)}
+                style={[styles.undoRow, { backgroundColor: theme.primarySoft, borderColor: theme.primary }]}>
+                <ThemedText type="small" numberOfLines={1} style={[styles.undoText, { color: theme.text }]}>
+                  {t.routineForm.removedExercise(name)}
+                </ThemedText>
+                <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
+                  {t.routineForm.undo.toLocaleUpperCase()}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </>
+      ),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [removed, byId, t, theme]);
+  // Al salir de la pantalla no se deja la barra colgada.
+  useEffect(() => () => onUndoBar(null), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Arrastre para reordenar ──────────────────────────────────────────────────────────────────────────
   // Cómo funciona (lo básico de un arrastre bien hecho):
@@ -472,23 +507,6 @@ export function RoutineForm({
           </Animated.View>
         );
       })}
-
-      {/* Debajo de la lista (así no altera las posiciones del arrastre): lo quitado hace unos segundos, con «Deshacer». */}
-      {removed.map((item) => (
-        <Pressable
-          key={item.id}
-          accessibilityRole="button"
-          accessibilityLabel={`${t.routineForm.undo}: ${byId.get(item.slot.exerciseId as string)?.name ?? t.routineForm.deletedExercise}`}
-          onPress={() => restoreSlot(item)}
-          style={[styles.undoRow, { backgroundColor: theme.backgroundSelected }]}>
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.undoText}>
-            {t.routineForm.removedExercise(byId.get(item.slot.exerciseId as string)?.name ?? t.routineForm.deletedExercise)}
-          </ThemedText>
-          <ThemedText type="smallBold" style={{ color: theme.primaryText }}>
-            {t.routineForm.undo}
-          </ThemedText>
-        </Pressable>
-      ))}
 
       {/* Con algún ejercicio ya puesto, el siguiente se añade con «+» (el hueco libre solo sale en una rutina vacía). */}
       {slots.length > 0 && slots[slots.length - 1].exerciseId !== null ? (
@@ -793,7 +811,7 @@ function GridButton({ label, onPress }: { label: string; onPress: () => void }) 
 const styles = StyleSheet.create({
   form: { gap: Spacing.three },
   nameInput: { borderRadius: Radius.control, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, fontSize: 16 },
-  undoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three, borderRadius: Radius.control, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
+  undoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three, borderRadius: Radius.control, paddingVertical: Spacing.three, borderWidth: 1, paddingHorizontal: Spacing.three, marginRight: COACH_EDGE + COACH_ICON - Spacing.four + Spacing.two, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   undoText: { flexShrink: 1 },
   addExercise: { width: 52, height: 52, borderRadius: 26, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   plusBar: { position: 'absolute', width: 20, height: 3, borderRadius: 1.5 },
