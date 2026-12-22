@@ -486,7 +486,7 @@ export function CoachChat() {
               { maxWidth: width - COACH_EDGE * 2 - COACH_ICON - COACH_GREETING_GAP, backgroundColor: theme.background, borderColor: theme.skySoft },
             ]}>
             {nudge ? (
-              <CoachNudgeText key={nudge.text} nudge={nudge} textStyle={styles.greetingText} />
+              <CoachNudgeText key={nudge.text} nudge={nudge} textStyle={styles.nudgeText} />
             ) : (
               <ThemedText numberOfLines={2} style={styles.greetingText}>
                 {greeting}
@@ -728,6 +728,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   greetingText: { flexShrink: 1, fontSize: 14, lineHeight: 20 },
+  // El comentario del entrenador tras un entreno: texto más grande que el saludo, con sitio para varias líneas.
+  nudgeText: { flexShrink: 1, fontSize: 16, lineHeight: 23 },
   sideTail: {
     position: 'absolute',
     right: -TAIL / 2,

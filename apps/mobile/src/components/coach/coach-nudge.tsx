@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { ThinkingDots } from '@/components/coach/thinking-dots';
@@ -10,8 +10,12 @@ import type { CoachNudge } from '@/lib/coach';
 import { parseBlocks } from '@/lib/rich-text';
 import { useT } from '@/i18n';
 
-/** Líneas que enseña como mucho el bocadillo. */
-const MAX_LINES = 3;
+/** Alto de línea del texto del bocadillo (el mismo que `nudgeText` en coach-chat.tsx). */
+const LINE_HEIGHT = 23;
+/** Hasta qué parte de la pantalla puede crecer el bocadillo: queda por debajo de lo que haya arriba (p. ej. «Nuevo ciclo»). */
+const MAX_HEIGHT_FRACTION = 0.5;
+/** Lo que ocupan el relleno del bocadillo y la línea de «Leer todo». */
+const CHROME = 60;
 
 /** El Markdown del entrenador como texto corrido, sin marcas. */
 const plain = (text: string) =>
@@ -22,11 +26,14 @@ const plain = (text: string) =>
 
 /**
  * Lo que dice el entrenador en el bocadillo cuando habla él primero. Mientras piensa, el texto lleva unos puntos animados.
- * La respuesta se corta en tres líneas y, si hay más, debajo sale «Leer todo»: sin eso parecía que no tenía más que decir.
+ * La respuesta se corta cuando llega a media pantalla de alto y, si hay más, debajo sale «Leer todo»: sin eso parecía que no tenía más que decir.
  */
 export function CoachNudgeText({ nudge, textStyle }: { nudge: CoachNudge; textStyle: StyleProp<TextStyle> }) {
   const t = useT();
   const theme = useTheme();
+  // Las líneas que caben salen del alto de la pantalla: en un móvil alto crece más que en uno bajo.
+  const { height: screenHeight } = useWindowDimensions();
+  const maxLines = Math.max(3, Math.floor((screenHeight * MAX_HEIGHT_FRACTION - CHROME) / LINE_HEIGHT));
   // Para saber si se ha cortado se compara con una copia invisible sin cortar, del mismo ancho.
   const [shown, setShown] = useState(0);
   const [whole, setWhole] = useState(0);
@@ -45,7 +52,7 @@ export function CoachNudgeText({ nudge, textStyle }: { nudge: CoachNudge; textSt
   return (
     <View style={styles.shrink}>
       <View>
-        <ThemedText numberOfLines={MAX_LINES} style={textStyle} onLayout={height(setShown)}>
+        <ThemedText numberOfLines={maxLines} style={textStyle} onLayout={height(setShown)}>
           {text}
         </ThemedText>
         <ThemedText
