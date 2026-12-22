@@ -468,6 +468,23 @@ const GUIDES: Record<string, ExerciseGuide> = {
     ],
     avoid: ['Poner tanto peso que tengas que coger impulso.', 'Mover los mangos a tirones o sin recorrido completo.', 'Bloquear los codos arriba.'],
   },
+  // Mangos entre la mitad del pecho y las clavículas, talón de la mano y muñecas rectas, empujar hacia la línea de los ojos, sin rebotar:
+  // https://breakingmuscle.com/chest-press-machine/ (apartado «Incline Chest Press Machine»; leída en su mayor parte) y
+  // https://www.uwo.ca/campusrec/orientation/equipment_guides/chest.html. Ninguna da el ángulo de los codos, por eso no se dice.
+  'press inclinado en maquina': {
+    purpose: ['Pecho, con ayuda del tríceps y la parte delantera del hombro.'],
+    steps: [
+      'Ajusta el asiento para que los mangos queden entre la mitad del pecho y las clavículas, con la espalda y los hombros contra el respaldo y los pies en el suelo.',
+      'Agarra los mangos apoyándolos en el talón de la mano, con las muñecas rectas y los hombros abajo, sin encogerlos.',
+      'Empuja hacia delante y arriba, hacia la línea de los ojos, hasta casi estirar los codos.',
+      'Vuelve despacio hasta notar el estiramiento en el pecho, sin rebotar.',
+    ],
+    avoid: [
+      'Agarrar el mango por el centro de la palma, con la muñeca doblada hacia atrás.',
+      'Rebotar abajo para coger impulso.',
+      'Bajar tanto que el pecho caiga y los hombros se adelanten.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
