@@ -264,7 +264,7 @@ const GUIDES: Record<string, ExerciseGuide> = {
   // el codo; fallos: arquear la espalda o inclinarse demasiado y demasiado peso: https://www.strengthlog.com/tricep-pushdown-with-rope/ (leída entera).
   // Polea en lo más alto, rodillas y cadera algo flexionadas, espalda neutra, agarre con las palmas enfrentadas; fallos:
   // codos abiertos (el hombro hace el trabajo), impulso y recorrido incompleto: https://fitnessvolt.com/rope-tricep-extension/ (leída entera).
-  'extensión de tríceps en polea (cuerda)': {
+  'extension de triceps en polea (cuerda)': {
     purpose: ['Tríceps, las tres cabezas.'],
     steps: [
       'Cuerda en la polea alta. Da un paso atrás, pies a la anchura de los hombros y rodillas algo flexionadas.',
@@ -293,7 +293,7 @@ const GUIDES: Record<string, ExerciseGuide> = {
   // https://us.humankinetics.com/blogs/excerpt/cable-push-down (leída entera).
   // Codos contra las costillas como si hubiera un eje, hombros quietos y extender solo el codo; fallos: demasiado peso, acortar
   // el recorrido, tirar hacia el cuerpo en lugar de empujar hacia abajo: https://www.garagegymreviews.com/tricep-pushdown (leída entera, con cuerda).
-  'extensión de tríceps en polea (barra)': {
+  'extension de triceps en polea (barra)': {
     purpose: ['Tríceps, las tres cabezas.'],
     steps: [
       'Barra recta en la polea alta. Agárrala por encima, con las palmas hacia abajo, pies a la anchura de los hombros.',
