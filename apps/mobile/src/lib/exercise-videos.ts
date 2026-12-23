@@ -200,6 +200,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/curl-bayesian-en-polea.webp'),
     ratio: 1,
   },
+  'extension de triceps sobre la cabeza en polea': {
+    video: require('../../assets/exercise-videos/extension-de-triceps-sobre-la-cabeza-en-polea.mp4'),
+    poster: require('../../assets/exercise-videos/extension-de-triceps-sobre-la-cabeza-en-polea.webp'),
+    ratio: 1,
+  },
   'sentadilla hack': {
     video: require('../../assets/exercise-videos/sentadilla-hack.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-hack.webp'),

@@ -536,6 +536,23 @@ const GUIDES: Record<string, ExerciseGuide> = {
       'Coger impulso con el tronco.',
     ],
   },
+  // Polea baja, de espaldas, codos altos junto a la cabeza y quietos, palmas enfrentadas, sin arquear la espalda:
+  // https://repfitness.com/blogs/training/cable-tricep-overhead-extensions-mastering-form-benefits-and-variations y
+  // free-exercise-db (Cable_Rope_Overhead_Triceps_Extension). Lo de la parte larga es anatomía general.
+  'extension de triceps sobre la cabeza en polea': {
+    purpose: ['Tríceps, sobre todo la parte larga, que se estira al bajar las manos por detrás de la cabeza.'],
+    steps: [
+      'Pon la cuerda en la polea más baja, cógela con las palmas mirándose y da un paso adelante, de espaldas a la máquina.',
+      'Sube los codos junto a la cabeza, con las manos detrás y el abdomen apretado.',
+      'Estira los brazos hacia arriba sin mover los codos y para un momento.',
+      'Baja despacio las manos por detrás de la cabeza hasta notar el estiramiento.',
+    ],
+    avoid: [
+      'Abrir o mover los codos.',
+      'Arquear la espalda.',
+      'Usar tanto peso que tengas que ayudarte con el cuerpo.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
