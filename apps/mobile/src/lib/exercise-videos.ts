@@ -235,6 +235,16 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/curl-femoral-tumbado.webp'),
     ratio: 1,
   },
+  'extension de triceps sobre la cabeza con mancuerna': {
+    video: require('../../assets/exercise-videos/extension-triceps-sobre-la-cabeza-con-mancuerna.mp4'),
+    poster: require('../../assets/exercise-videos/extension-triceps-sobre-la-cabeza-con-mancuerna.webp'),
+    ratio: 500 / 800,
+  },
+  'curl arana': {
+    video: require('../../assets/exercise-videos/curl-arana.mp4'),
+    poster: require('../../assets/exercise-videos/curl-arana.webp'),
+    ratio: 1,
+  },
   'sentadilla hack': {
     video: require('../../assets/exercise-videos/sentadilla-hack.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-hack.webp'),

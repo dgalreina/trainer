@@ -651,6 +651,37 @@ const GUIDES: Record<string, ExerciseGuide> = {
       'Quedarte a medio recorrido.',
     ],
   },
+  // https://www.coachweb.com/tricep-exercises/6053/how-to-do-an-overhead-dumbbell-tricep-extension y
+  // https://fitnessvolt.com/seated-dumbbell-overhead-tricep-extension-triceps/
+  'extension de triceps sobre la cabeza con mancuerna': {
+    purpose: ['Tríceps, sobre todo la parte larga, que se estira al bajar el peso por detrás de la cabeza.'],
+    steps: [
+      'De pie, sujeta una mancuerna en vertical con las dos manos, con las palmas bajo el disco de arriba.',
+      'Súbela por encima de la cabeza con los brazos estirados y el abdomen apretado.',
+      'Dobla los codos y bájala despacio por detrás de la cabeza, con los codos cerca de la cabeza y apuntando al frente.',
+      'Estira los brazos hacia arriba sin mover los codos.',
+    ],
+    avoid: [
+      'Abrir los codos hacia los lados.',
+      'Arquear la espalda.',
+      'Quedarte a medio recorrido.',
+    ],
+  },
+  // https://breakingmuscle.com/spider-curl/ y https://www.garagegymreviews.com/spider-curl
+  'curl arana': {
+    purpose: ['Bíceps, sin que puedas ayudarte con el cuerpo.'],
+    steps: [
+      'Pon el banco a unos 45° y túmbate boca abajo, con el pecho apoyado y la cabeza por encima del borde.',
+      'Coge la barra Z con las palmas hacia arriba y deja los brazos colgando.',
+      'Sube la barra doblando solo los codos, que siguen apuntando al suelo.',
+      'Baja despacio hasta estirar los brazos.',
+    ],
+    avoid: [
+      'Adelantar los codos al subir.',
+      'Despegar el pecho del banco.',
+      'Coger impulso.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
