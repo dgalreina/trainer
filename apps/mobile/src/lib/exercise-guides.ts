@@ -602,6 +602,55 @@ const GUIDES: Record<string, ExerciseGuide> = {
       'Meter las rodillas hacia dentro.',
     ],
   },
+  // Punteras en la barra, almohadilla justo por encima de las rodillas, pausa de 2 s abajo y 1 s arriba, sin rebotar:
+  // https://legionathletics.com/seated-calf-raise
+  'elevacion de gemelos sentado': {
+    purpose: ['Gemelos, sobre todo el sóleo, el músculo que queda por debajo.'],
+    steps: [
+      'Siéntate, apoya las punteras en la barra y ajusta la almohadilla justo por encima de las rodillas.',
+      'Sube un poco los talones y quita el seguro.',
+      'Baja los talones hasta notar el estiramiento y para un par de segundos.',
+      'Empuja con las punteras, sube los talones todo lo que puedas y aguanta un segundo arriba.',
+    ],
+    avoid: [
+      'Rebotar abajo.',
+      'Hacer medio recorrido.',
+      'Bajar tanto que se te resbalen los pies de la barra.',
+    ],
+  },
+  // Pie entero sobre un cajón estable, empujar con la pierna de arriba y bajar frenando:
+  // https://fitnessvolt.com/exercises/dumbbell-step-up/ y https://legionathletics.com/dumbbell-step-up. Rodilla y tronco:
+  // resumen de búsqueda (https://livestrong.com/article/13769129-step-up-exercise-mistakes).
+  'step-up con mancuernas': {
+    purpose: ['Cuádriceps y glúteos. También trabajan los isquiotibiales y los gemelos.'],
+    steps: [
+      'Ponte frente a un cajón o banco estable, más o menos a la altura de la rodilla o algo más bajo, con una mancuerna en cada mano.',
+      'Apoya un pie entero encima.',
+      'Empuja con ese pie y sube hasta quedar de pie, sin darte impulso con el de abajo.',
+      'Baja despacio, frenando con la pierna que sigue arriba. Haz todas las repeticiones y cambia de lado.',
+    ],
+    avoid: [
+      'Impulsarte con la pierna de abajo.',
+      'Dejar el talón fuera del cajón.',
+      'Que la rodilla se vaya hacia dentro o inclinar mucho el tronco.',
+    ],
+  },
+  // Rodillo por encima de los tobillos y caderas pegadas: https://www.nasm.org/resource-center/exercise-library/lying-leg-curl.
+  // Rodillas a la altura del eje: resumen de búsqueda (https://fitnessvolt.com/24561/lying-leg-curl/).
+  'curl femoral tumbado': {
+    purpose: ['Isquiotibiales (la parte de atrás del muslo). Los gemelos ayudan.'],
+    steps: [
+      'Túmbate boca abajo con las rodillas justo fuera del banco, a la altura del eje de la máquina, y el rodillo por encima de los talones.',
+      'Agarra las asas y pega la cadera al banco.',
+      'Dobla las rodillas y lleva los talones hacia los glúteos.',
+      'Baja despacio hasta casi estirar las piernas.',
+    ],
+    avoid: [
+      'Levantar la cadera del banco.',
+      'Usar tanto peso que vayas a tirones.',
+      'Quedarte a medio recorrido.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [

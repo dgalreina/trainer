@@ -220,6 +220,21 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/prensa-de-piernas-con-pies-altos.webp'),
     ratio: 1,
   },
+  'elevacion de gemelos sentado': {
+    video: require('../../assets/exercise-videos/elevacion-de-gemelos-sentado.mp4'),
+    poster: require('../../assets/exercise-videos/elevacion-de-gemelos-sentado.webp'),
+    ratio: 1,
+  },
+  'step-up con mancuernas': {
+    video: require('../../assets/exercise-videos/step-up-con-mancuernas.mp4'),
+    poster: require('../../assets/exercise-videos/step-up-con-mancuernas.webp'),
+    ratio: 1,
+  },
+  'curl femoral tumbado': {
+    video: require('../../assets/exercise-videos/curl-femoral-tumbado.mp4'),
+    poster: require('../../assets/exercise-videos/curl-femoral-tumbado.webp'),
+    ratio: 1,
+  },
   'sentadilla hack': {
     video: require('../../assets/exercise-videos/sentadilla-hack.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-hack.webp'),

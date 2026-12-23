@@ -306,7 +306,7 @@ function Group({
                     onPress={() => setWatching(exercise)}
                     hitSlop={12}
                     style={styles.play}>
-                    <PlayBadge still={exerciseVideo(exercise.name)?.video === undefined} />
+                    <PlayBadge />
                   </Pressable>
                 ) : null}
               </View>
