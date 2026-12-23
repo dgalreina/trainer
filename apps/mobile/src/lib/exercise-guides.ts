@@ -519,6 +519,23 @@ const GUIDES: Record<string, ExerciseGuide> = {
       'Usar tanto peso que tengas que coger impulso o no llegues arriba.',
     ],
   },
+  // De espaldas a la polea baja, pie contrario adelantado, palma al frente, codo unos centímetros por detrás del tronco y quieto:
+  // https://legionathletics.com/bayesian-cable-curl, https://barbend.com/bayesian-curl/ y
+  // https://www.bodyspec.com/blog/post/bayesian_curl_guide_for_bigger_stronger_biceps
+  'curl bayesian en polea': {
+    purpose: ['Bíceps, con el músculo muy estirado al empezar.'],
+    steps: [
+      'Pon un asa en la polea más baja, cógela con una mano y ponte de espaldas a la máquina.',
+      'Da un paso adelante con el pie contrario y deja que el cable te lleve el brazo estirado hacia atrás, con la palma al frente.',
+      'Con el codo quieto, un poco por detrás del cuerpo, dobla el brazo y lleva el asa hacia el hombro.',
+      'Baja despacio hasta estirar el brazo. Al acabar, cambia de lado.',
+    ],
+    avoid: [
+      'Adelantar el codo al subir.',
+      'Echar el cuerpo hacia atrás o sacar la cadera para estirar más.',
+      'Coger impulso con el tronco.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [

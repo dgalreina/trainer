@@ -195,6 +195,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/pajaros-elevacion-posterior.webp'),
     ratio: 1,
   },
+  'curl bayesian en polea': {
+    video: require('../../assets/exercise-videos/curl-bayesian-en-polea.mp4'),
+    poster: require('../../assets/exercise-videos/curl-bayesian-en-polea.webp'),
+    ratio: 1,
+  },
   'sentadilla hack': {
     video: require('../../assets/exercise-videos/sentadilla-hack.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-hack.webp'),
