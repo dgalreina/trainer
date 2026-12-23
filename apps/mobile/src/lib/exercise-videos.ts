@@ -210,6 +210,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/plancha-abdominal.webp'),
     ratio: 1024 / 512,
   },
+  'hip thrust con barra': {
+    video: require('../../assets/exercise-videos/hip-thrust-con-barra.mp4'),
+    poster: require('../../assets/exercise-videos/hip-thrust-con-barra.webp'),
+    ratio: 1,
+  },
   'sentadilla hack': {
     video: require('../../assets/exercise-videos/sentadilla-hack.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-hack.webp'),

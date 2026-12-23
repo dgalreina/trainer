@@ -570,6 +570,22 @@ const GUIDES: Record<string, ExerciseGuide> = {
       'Hundir el pecho entre los hombros o aguantar la respiración.',
     ],
   },
+  // Espalda alta en el borde del banco, recto de hombros a rodillas, rodillas a 90 grados arriba, costillas abajo, pies no
+  // demasiado cerca: https://barbend.com/hip-thrusts/ y https://www.garagegymreviews.com/hip-thrust-workout
+  'hip thrust con barra': {
+    purpose: ['Glúteos. También trabaja la parte de atrás del muslo.'],
+    steps: [
+      'Siéntate con la espalda contra el borde de un banco y la barra, con almohadilla, sobre el pliegue de la cadera.',
+      'Apoya la parte alta de la espalda en el banco y los pies planos, y sujeta la barra con las manos.',
+      'Aprieta los glúteos y sube la cadera hasta quedar recto de los hombros a las rodillas, con las rodillas a 90°.',
+      'Para un momento arriba y baja despacio.',
+    ],
+    avoid: [
+      'Arquear la zona lumbar o sacar las costillas al subir.',
+      'Poner los pies demasiado cerca del culo.',
+      'Perder el apoyo de la espalda en el banco.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
