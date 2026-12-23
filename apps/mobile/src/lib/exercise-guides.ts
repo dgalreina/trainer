@@ -586,6 +586,22 @@ const GUIDES: Record<string, ExerciseGuide> = {
       'Perder el apoyo de la espalda en el banco.',
     ],
   },
+  // Pies en la mitad alta, a la anchura de los hombros, puntas algo hacia fuera, más glúteo e isquio, talones apoyados y
+  // zona lumbar sin despegarse: https://powerliftingtechnique.com/leg-press-foot-placement/ y
+  // https://www.setforset.com/blogs/news/leg-press-foot-placement
+  'prensa de piernas con pies altos': {
+    purpose: ['Glúteos e isquiotibiales, más que con los pies en el centro. Los cuádriceps también trabajan.'],
+    steps: [
+      'Apoya la espalda y la cadera en el respaldo y pon los pies en la parte alta de la plataforma, a la anchura de los hombros y con las puntas algo hacia fuera.',
+      'Suelta los seguros y baja despacio, hasta donde puedas sin que la zona lumbar se despegue.',
+      'Empuja con el talón y el centro del pie hasta casi estirar las piernas, sin bloquear las rodillas.',
+    ],
+    avoid: [
+      'Que la cadera o la zona lumbar se levanten del respaldo.',
+      'Despegar los talones.',
+      'Meter las rodillas hacia dentro.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [
