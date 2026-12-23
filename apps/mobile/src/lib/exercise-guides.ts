@@ -503,6 +503,22 @@ const GUIDES: Record<string, ExerciseGuide> = {
       'Usar tanto peso que tengas que coger impulso.',
     ],
   },
+  // Sentado e inclinado sobre los muslos, palmas mirándose, codos algo doblados y guiando, hasta la altura de los hombros:
+  // https://barbend.com/reverse-flye/ y https://www.garagegymreviews.com/reverse-fly-exercise
+  'pajaros (elevacion posterior)': {
+    purpose: ['Parte de atrás del hombro. También trabaja la parte media de la espalda, entre los omóplatos.'],
+    steps: [
+      'Siéntate en el borde del banco e inclina el tronco sobre los muslos, con la espalda recta.',
+      'Deja colgar las mancuernas junto a las piernas, con las palmas mirándose y los codos un poco doblados.',
+      'Abre los brazos hacia los lados, guiando con los codos, hasta la altura de los hombros.',
+      'Junta los omóplatos arriba y baja despacio.',
+    ],
+    avoid: [
+      'Encoger los hombros hacia las orejas.',
+      'Redondear la espalda o levantar el tronco para ayudarte.',
+      'Usar tanto peso que tengas que coger impulso o no llegues arriba.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [

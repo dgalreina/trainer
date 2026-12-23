@@ -190,6 +190,11 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     poster: require('../../assets/exercise-videos/remo-con-mancuerna-a-una-mano.webp'),
     ratio: 1,
   },
+  'pajaros (elevacion posterior)': {
+    video: require('../../assets/exercise-videos/pajaros-elevacion-posterior.mp4'),
+    poster: require('../../assets/exercise-videos/pajaros-elevacion-posterior.webp'),
+    ratio: 1,
+  },
   'sentadilla hack': {
     video: require('../../assets/exercise-videos/sentadilla-hack.mp4'),
     poster: require('../../assets/exercise-videos/sentadilla-hack.webp'),
