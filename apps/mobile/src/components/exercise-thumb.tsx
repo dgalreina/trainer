@@ -57,6 +57,7 @@ export function ExerciseThumb({
   // El chat a pantalla completa las tapa: IntersectionObserver no se entera de eso.
   const { open, expanded } = useCoach();
   const covered = open && expanded;
+  const media = exerciseVideo(name);
   const moving = visible && awake && !reduced && !still && !zoomed && !covered;
 
   return (
@@ -64,9 +65,9 @@ export function ExerciseThumb({
       <Pressable accessibilityRole="button" accessibilityLabel={t.exerciseThumb.viewLarger(name)} onPress={() => setZoomed(true)}>
         <View ref={ref} style={styles.thumb}>
           <ExerciseMotion frames={frames} animate={moving} />
-          {exerciseVideo(name) ? (
+          {media ? (
             <View style={styles.badge}>
-              <PlayBadge />
+              <PlayBadge still={media.video === undefined} />
             </View>
           ) : null}
         </View>

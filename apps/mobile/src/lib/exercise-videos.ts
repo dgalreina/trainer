@@ -4,9 +4,10 @@ import { exerciseNameKey } from '@trainer/shared';
 
 /**
  * El vídeo de un ejercicio, la imagen fija que se ve mientras carga (o si no se puede reproducir solo) y su ancho entre
- * alto: verticales los de pie con poco material, casi cuadrados los de barra.
+ * alto: verticales los de pie con poco material, casi cuadrados los de barra. Sin `video`, el ejercicio es estático (una
+ * plancha) y se enseña solo la foto.
  */
-export type ExerciseVideoSource = { video: number; poster: ImageSourcePropType; ratio: number };
+export type ExerciseVideoSource = { video?: number; poster: ImageSourcePropType; ratio: number };
 
 /** Por nombre del catálogo base. */
 const VIDEOS: Record<string, ExerciseVideoSource> = {
@@ -204,6 +205,10 @@ const VIDEOS: Record<string, ExerciseVideoSource> = {
     video: require('../../assets/exercise-videos/extension-de-triceps-sobre-la-cabeza-en-polea.mp4'),
     poster: require('../../assets/exercise-videos/extension-de-triceps-sobre-la-cabeza-en-polea.webp'),
     ratio: 1,
+  },
+  'plancha abdominal': {
+    poster: require('../../assets/exercise-videos/plancha-abdominal.webp'),
+    ratio: 1024 / 512,
   },
   'sentadilla hack': {
     video: require('../../assets/exercise-videos/sentadilla-hack.mp4'),

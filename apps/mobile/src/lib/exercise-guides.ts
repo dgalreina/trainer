@@ -553,6 +553,23 @@ const GUIDES: Record<string, ExerciseGuide> = {
       'Usar tanto peso que tengas que ayudarte con el cuerpo.',
     ],
   },
+  // Codos bajo los hombros, cuerpo recto, glúteos y muslos apretados, empujar el suelo, sin dejar caer la cadera ni hundir
+  // los hombros: https://experiencelife.lifetime.life/article/perfect-your-plank-with-these-expert-cues/ (leída). Cadera
+  // alta, cuello en línea y respirar: resumen de búsqueda de varias guías (Goodlife, Speediance, Bustle).
+  'plancha abdominal': {
+    purpose: ['Abdomen y zona media, que aprende a mantener el tronco firme. También trabajan los hombros, la espalda y los glúteos.'],
+    steps: [
+      'Apoya los antebrazos y las puntas de los pies, con los codos justo debajo de los hombros.',
+      'Aprieta abdomen, glúteos y muslos hasta que el cuerpo quede recto de la cabeza a los talones.',
+      'Empuja el suelo con los antebrazos y mira hacia abajo, con el cuello en línea con la espalda.',
+      'Aguanta sin dejar de respirar y para cuando empieces a perder la postura.',
+    ],
+    avoid: [
+      'Dejar caer la cadera: carga la zona lumbar.',
+      'Subir el culo para que cueste menos.',
+      'Hundir el pecho entre los hombros o aguantar la respiración.',
+    ],
+  },
   'jalon con goma': {
     purpose: ['Dorsal ancho (espalda) sin máquina. También trabaja el bíceps.'],
     steps: [

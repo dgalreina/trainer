@@ -1,13 +1,24 @@
 import { StyleSheet, View } from 'react-native';
 
+import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
  * La marca de «este ejercicio tiene vídeo», en la esquina de abajo a la derecha del dibujo: solo un triángulo pequeño en
- * salmón, discreto a propósito. El hueco de alrededor es para que sea fácil de tocar.
+ * salmón, discreto a propósito. El hueco de alrededor es para que sea fácil de tocar. Con `still` (ejercicio estático, que
+ * tiene foto y ficha pero no vídeo) es una «i».
  */
-export function PlayBadge() {
+export function PlayBadge({ still = false }: { still?: boolean }) {
   const theme = useTheme();
+  if (still) {
+    return (
+      <View style={styles.box}>
+        <ThemedText type="smallBold" themeColor="primaryText">
+          i
+        </ThemedText>
+      </View>
+    );
+  }
   return (
     <View style={styles.box}>
       <View style={[styles.triangle, { borderLeftColor: theme.primary }]} />
