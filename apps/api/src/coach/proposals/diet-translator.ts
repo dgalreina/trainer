@@ -1,4 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { requestLang } from "../../i18n/language.js";
+import { languageLine } from "../prompts/index.js";
 import { Injectable, Logger } from "@nestjs/common";
 import { type DietDesign, type Food, type Limitation, limitationSchema } from "@trainer/shared";
 import { z } from "zod";
@@ -72,6 +74,7 @@ export class DietTranslator {
         system: [
           { type: "text", text: DIET_TRANSLATOR_PROMPT },
           { type: "text", text: foodCatalogPrompt(lines), cache_control: { type: "ephemeral" } },
+          { type: "text", text: languageLine(requestLang()) },
         ],
         tools: [EMIT_TOOL],
         messages: [{ role: "user", content: `Diseño del entrenador:\n${JSON.stringify(brief)}` }],

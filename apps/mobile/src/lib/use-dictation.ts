@@ -1,6 +1,9 @@
+'use no memo';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { tr, useT } from '@/i18n';
+import { getLocale } from '@/lib/language';
 
 /** Lo mínimo que usamos de la API de reconocimiento de voz del navegador (no está en los tipos de TypeScript). */
 interface Recognition {
@@ -59,7 +62,7 @@ export function useDictation(onText: (text: string) => void) {
     const Ctor = recognitionClass();
     if (!Ctor || rec.current) return;
     const r = new Ctor();
-    r.lang = 'es-ES';
+    r.lang = getLocale();
     r.continuous = true;
     r.interimResults = true;
     r.onresult = (e) => {

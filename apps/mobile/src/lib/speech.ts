@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 
 import { ApiError, api } from '@/lib/api';
 import { tr } from '@/i18n';
+import { getLanguage, getLocale } from '@/lib/language';
 
 /** Los textos largos se leen a trozos: algunos navegadores cortan una locución larga a medias. */
 const CHUNK_CHARS = 200;
@@ -78,11 +79,13 @@ export function resetSpeech(): void {
 
 function speakWithDevice(mine: number, markdown: string) {
   const voices = window.speechSynthesis.getVoices();
-  const spanish = voices.filter((v) => v.lang.startsWith('es') && !NOVELTY_VOICES.test(v.name));
-  const voice = spanish.find((v) => v.lang.replace('_', '-') === 'es-ES') ?? spanish[0];
+  // La voz del móvil, en el idioma de la app (español de España o inglés británico, y si no, cualquiera de ese idioma).
+  const locale = getLocale();
+  const suitable = voices.filter((v) => v.lang.startsWith(getLanguage()) && !NOVELTY_VOICES.test(v.name));
+  const voice = suitable.find((v) => v.lang.replace('_', '-') === locale) ?? suitable[0];
   const parts = speechChunks(speechText(markdown), CHUNK_CHARS).map((text) => {
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = voice?.lang ?? 'es-ES';
+    utterance.lang = voice?.lang ?? locale;
     if (voice) utterance.voice = voice;
     return utterance;
   });

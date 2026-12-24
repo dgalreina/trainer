@@ -1,4 +1,6 @@
 import { Injectable } from "@nestjs/common";
+import { requestLang } from "../../i18n/language.js";
+import { coachTexts } from "../coach-texts.js";
 import {
   availableEquipment,
   canDoWith,
@@ -143,15 +145,15 @@ export class CoachToolsService {
       if (name === "getDayLog") return { content: await this.log.dayLog(userId, dayLogInput.parse(input).day) };
       if (name === "logWeight") {
         const content = await this.log.logWeight(userId, logWeightInput.parse(input));
-        return { content, changed: true, action: "saved" in content && content.saved ? `un peso de ${content.saved.kg} kg del ${content.saved.day}` : undefined };
+        return { content, changed: true, action: "saved" in content && content.saved ? coachTexts(requestLang()).actions.weight(content.saved.kg, content.saved.day) : undefined };
       }
       if (name === "fixSession") {
         const content = await this.log.fixSession(userId, fixSessionInput.parse(input));
-        return { content, changed: true, action: `la duración/hora del entreno del ${content.saved.day}` };
+        return { content, changed: true, action: coachTexts(requestLang()).actions.session(content.saved.day) };
       }
       if (name === "logSteps") {
         const content = await this.log.logSteps(userId, logStepsInput.parse(input));
-        return { content, changed: true, action: `${content.saved.steps} pasos del ${content.saved.day}` };
+        return { content, changed: true, action: coachTexts(requestLang()).actions.steps(content.saved.steps, content.saved.day) };
       }
       const design = mealLogDesignSchema.safeParse(input);
       if (!design.success) {

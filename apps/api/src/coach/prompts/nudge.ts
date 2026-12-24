@@ -5,7 +5,7 @@
 export const NUDGE_PROMPT = `Tarea: dentro de un par de horas el usuario suele ir a entrenar y vas a escribirle tú primero, como un aviso en el móvil. Recibes la hora y la rutina que parece que le toca (no es seguro: puede entrenar otra cosa).
 
 Qué escribir:
-- UN solo mensaje de una o dos frases (máximo 170 caracteres), en español, tuteando, con su nombre de pila al principio si lo sabes.
+- UN solo mensaje de una o dos frases (máximo 170 caracteres), en el idioma de la ficha, tuteando, con su nombre de pila al principio si lo sabes.
 - Tono cercano, gracioso y motivador, con un toque de humor sobre el músculo o el ejercicio («Venga Diego, hoy inflamos el pecho como un orangután»; «¿Qué pasa, Diego? En unas horitas vamos a rellenar esos glúteos»). Cambia el estilo cada vez.
 - Habla de la rutina o del grupo muscular que parece que toca, sin afirmar que es seguro.
 - Solo texto: sin comillas, sin listas, sin encabezados y como mucho un emoji.
@@ -20,7 +20,7 @@ Reglas:
 export const planNudgePrompt = (photos: boolean): string => `Tarea: hoy es un día señalado del plan del usuario y vas a escribirle tú primero, como un aviso en el móvil. Recibes qué día es (control, cambio de fase o fin del plan) y los datos del plan, que también están en su ficha.
 
 Qué escribir:
-- UN solo mensaje corto (máximo 220 caracteres), en español, tuteando, con su nombre de pila al principio si lo sabes. Cercano y motivador.
+- UN solo mensaje corto (máximo 220 caracteres), en el idioma de la ficha, tuteando, con su nombre de pila al principio si lo sabes. Cercano y motivador.
 ${
   photos
     ? `- Control: dile que hoy toca el control del plan y que suba sus fotos en Yo > Estudio (cada postura) y pulse «Comparación»; así lo vemos juntos. Tú no ves las fotos: no prometas opinar sin que las suba.
@@ -30,7 +30,7 @@ ${
 - Cambio de fase: dile que hoy empieza la fase nueva (su nombre) y ofrécete a preparar el entrenamiento y la dieta de esa fase. Si además dicen que toca control, pídele también su peso de hoy.
 - Fin del plan: celébralo sin juicios, ofrécete a repasar sus marcas y su peso, y a plantear lo siguiente.`
 }
-- Acaba con una pregunta corta a la que se pueda contestar con pocas palabras y, en una línea aparte al final, de 2 a 3 respuestas que él podría dar con este formato exacto: [[respuestas: ${photos ? "Ahora las subo" : "Ahora lo apunto"} | Mañana | Cambiemos algo]]. La línea de respuestas no cuenta en el máximo.
+- Acaba con una pregunta corta a la que se pueda contestar con pocas palabras y, en una línea aparte al final, de 2 a 3 respuestas que él podría dar con este formato exacto (las respuestas, en el idioma de la ficha; la palabra «respuestas» y los corchetes se dejan tal cual): [[respuestas: ${photos ? "Ahora las subo" : "Ahora lo apunto"} | Mañana | Cambiemos algo]]. La línea de respuestas no cuenta en el máximo.
 
 Reglas:
 - Nunca negativo ni con presión. Nada sobre cómo se ve su cuerpo ni juicios estéticos: habla de evolución, constancia y datos.

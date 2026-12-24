@@ -29,6 +29,9 @@ import { CoachToolsService } from "./tools/coach-tools.service.js";
 import { TOOLS } from "./tools/definitions.js";
 import { MONTHLY_TOKEN_CAP } from "./plans.js";
 import { SYSTEM_PROMPT, WELCOME_MESSAGE, cardPrompt } from "./prompts/index.js";
+import { requestLang } from "../i18n/language.js";
+import { translateError } from "../i18n/errors.js";
+import { coachTexts } from "./coach-texts.js";
 import { actionRecord } from "./card-note.js";
 
 /**
@@ -205,10 +208,10 @@ export class CoachService {
     const job = await this.jobs.get(userId, jobId);
     if (!job) throw new NotFoundException("Mensaje no encontrado");
     if (job.status === "error") {
-      return { status: "error", error: { message: job.errorMessage ?? "No he podido responder.", code: job.errorCode ?? undefined } };
+      return { status: "error", error: { message: translateError(job.errorMessage ?? "No he podido responder.", requestLang()), code: job.errorCode ?? undefined } };
     }
     if (job.status === "running") {
-      return { status: "running", partial: job.partial ?? undefined, activity: job.activity ?? undefined };
+      return { status: "running", partial: job.partial ?? undefined, activity: job.activity ? translateError(job.activity, requestLang()) : undefined };
     }
     const proposal = job.proposalId ? (await this.proposals.views(userId, [job.proposalId])).get(job.proposalId) : undefined;
     return {
@@ -389,16 +392,9 @@ export class CoachService {
     }
 
     if (!answer && proposalId) {
-      answer =
-        proposalKind === "plan"
-          ? "Te he preparado el plan. Revísalo en la tarjeta de abajo."
-          : proposalKind === "meals"
-          ? "Te he preparado lo que voy a apuntar. Revísalo en la tarjeta de abajo."
-          : proposalKind === "diet"
-          ? "Te he preparado la dieta. Debajo tienes la tarjeta para guardarla o pedirme cambios."
-          : "Te he preparado el entrenamiento. Debajo tienes la tarjeta para guardarlo o pedirme cambios.";
+      answer = coachTexts(requestLang()).prepared[proposalKind === "plan" || proposalKind === "meals" || proposalKind === "diet" ? proposalKind : "training"];
     }
-    if (!answer && actions.length > 0) answer = `He apuntado ${actions.join(" y ")}.`;
+    if (!answer && actions.length > 0) answer = coachTexts(requestLang()).noted(actions);
     // Una respuesta vacía no se guarda: ensuciaría la conversación y el siguiente mensaje partiría de ella.
     if (!answer) throw new ServiceUnavailableException("No he podido terminar la consulta. Inténtalo de nuevo.");
     const joined = refused ? answer : [...preambles, answer].join("\n\n");
@@ -446,7 +442,7 @@ export class CoachService {
         // Parte estable (se puede cachear: cambia solo cuando se edita el prompt)...
         { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
         // ...y la ficha, que cambia con los datos del usuario, después.
-        { type: "text", text: cardPrompt(card) },
+        { type: "text", text: cardPrompt(card, requestLang()) },
       ],
       tools: TOOLS,
       // En la última vuelta ya no se permiten más herramientas: tiene que contestar con lo que tenga.

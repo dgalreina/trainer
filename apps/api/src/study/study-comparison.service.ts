@@ -19,7 +19,8 @@ import type { AuthUser } from "../auth/current-user.decorator.js";
 import { anthropic, isBillingError, modelsFor, reasoningFor } from "../coach/anthropic.js";
 import { CoachUsageService } from "../coach/coach-usage.service.js";
 import { CoachService } from "../coach/coach.service.js";
-import { COMPARISON_PROMPT, COMPARISON_STRUCTURE_PROMPT } from "../coach/prompts/index.js";
+import { COMPARISON_PROMPT, COMPARISON_STRUCTURE_PROMPT, languageLine } from "../coach/prompts/index.js";
+import { requestLang } from "../i18n/language.js";
 import { PhotoStorage } from "../photos/photo-storage.js";
 import {
   StudyComparisonDoc,
@@ -213,7 +214,7 @@ export class StudyComparisonService {
         model,
         max_tokens: COMPARISON_MAX_TOKENS,
         ...reasoningFor(model),
-        system: [{ type: "text", text: COMPARISON_PROMPT }],
+        system: [{ type: "text", text: COMPARISON_PROMPT }, { type: "text", text: languageLine(requestLang()) }],
         messages: [{ role: "user", content }],
       });
       await record(model, free.usage, free.stop_reason);
@@ -232,7 +233,7 @@ export class StudyComparisonService {
           model: structurer,
           max_tokens: STRUCTURE_MAX_TOKENS,
           ...reasoningFor(structurer),
-          system: [{ type: "text", text: COMPARISON_STRUCTURE_PROMPT }],
+          system: [{ type: "text", text: COMPARISON_STRUCTURE_PROMPT }, { type: "text", text: languageLine(requestLang()) }],
           tools: [EMIT_COMPARISON],
           tool_choice: { type: "tool", name: "emit_comparison" },
           messages: [{ role: "user", content: `Opinión del entrenador:\n\n${opinion}` }],

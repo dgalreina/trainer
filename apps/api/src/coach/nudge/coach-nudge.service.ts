@@ -190,13 +190,14 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
   /** Una llamada corta a Haiku con un prompt de tarea y un texto de datos. */
   private async writeFree(userId: string, task: string, info: string): Promise<string | null> {
     const card = await this.context.buildCard(userId);
+    const lang = await this.push.languageOf(userId);
     const response = await anthropic().messages.create({
       model: CHAT_MODEL,
       max_tokens: 300,
       ...reasoningFor(CHAT_MODEL),
       system: [
         { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-        { type: "text", text: cardPrompt(card) },
+        { type: "text", text: cardPrompt(card, lang) },
         { type: "text", text: task },
       ],
       messages: [{ role: "user", content: info }],
@@ -324,6 +325,7 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
   /** Una llamada corta a Haiku. Devuelve null si no sale un texto aprovechable. */
   private async write(userId: string, info: { routine: string; groups: string[]; exercises: string[]; at: Date }): Promise<string | null> {
     const card = await this.context.buildCard(userId);
+    const lang = await this.push.languageOf(userId);
     const time = localParts(info.at).time;
     const response = await anthropic().messages.create({
       model: CHAT_MODEL,
@@ -331,7 +333,7 @@ export class CoachNudgeService implements OnModuleInit, OnModuleDestroy {
       ...reasoningFor(CHAT_MODEL),
       system: [
         { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-        { type: "text", text: cardPrompt(card) },
+        { type: "text", text: cardPrompt(card, lang) },
         { type: "text", text: NUDGE_PROMPT },
       ],
       messages: [

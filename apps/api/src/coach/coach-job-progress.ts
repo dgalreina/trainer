@@ -15,7 +15,7 @@ export interface JobSnapshot {
 export const PROGRESS_EVERY_MS = 300;
 
 /** Qué se le dice al usuario mientras se usa cada herramienta. */
-const ACTIVITIES: Record<string, string> = {
+export const ACTIVITIES: Record<string, string> = {
   getRecentSessions: "Mirando tus entrenos…",
   getExerciseProgress: "Mirando tu progreso…",
   getWeightTrend: "Mirando tu peso…",

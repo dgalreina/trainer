@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus, Injectable, Logger, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { requestLang } from "../../i18n/language.js";
 import { InjectModel } from "@nestjs/mongoose";
 import { speechChunks, speechText, type SpeechResponse } from "@trainer/shared";
 import type { Model } from "mongoose";
@@ -7,7 +8,7 @@ import { SettingsService } from "../../settings/settings.service.js";
 import { CoachMessageDoc } from "../coach-message.schema.js";
 import { monthKey } from "../coach-usage.service.js";
 import { DEFAULT_VOICE_TOTAL_CHARS, MONTHLY_VOICE_CHARS } from "../plans.js";
-import { synthesizeMp3, VoiceRejectedError } from "./google-voice.js";
+import { detectLang, synthesizeMp3, VoiceRejectedError } from "./google-voice.js";
 import { VoiceUsageDoc } from "./voice-usage.schema.js";
 
 /** Caracteres por petición a Google (su límite son 5000 bytes y las tildes ocupan dos). */
@@ -97,7 +98,8 @@ export class VoiceService {
 
     // Los trozos van a la vez: una respuesta larga no se acerca a los 30 s que aguanta el API Gateway.
     const chunks = speechChunks(text, REQUEST_CHARS);
-    const results = await Promise.allSettled(chunks.map((chunk) => synthesizeMp3(chunk, apiKey)));
+    const lang = detectLang(text, requestLang());
+    const results = await Promise.allSettled(chunks.map((chunk) => synthesizeMp3(chunk, apiKey, lang)));
     const failed = results.find((r) => r.status === "rejected");
     if (!failed) {
       // Los MP3 se pueden pegar uno detrás de otro.

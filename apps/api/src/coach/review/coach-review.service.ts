@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { requestLang } from "../../i18n/language.js";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import {
@@ -227,7 +228,7 @@ export class CoachReviewService {
         ...reasoningFor(CHAT_MODEL),
         system: [
           { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-          { type: "text", text: cardPrompt(card) },
+          { type: "text", text: cardPrompt(card, requestLang()) },
           { type: "text", text: REVIEW_PROMPT },
         ],
         tools: [EMIT_REVIEW],

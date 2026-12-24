@@ -107,6 +107,32 @@ const EXACT_EN: Record<string, string> = {
   "Ese mensaje no existe": "That message does not exist",
   "No hay nada que leer": "There is nothing to read",
   "Se ha acabado la voz de este mes.": "This month's voice allowance is used up.",
+
+  // Avisos de lo que hace el entrenador mientras contesta y errores guardados en el trabajo
+  "Mirando tus entrenos…": "Looking at your workouts…",
+  "Mirando tu progreso…": "Looking at your progress…",
+  "Mirando tu peso…": "Looking at your weight…",
+  "Mirando tus pasos…": "Looking at your steps…",
+  "Mirando tu entrenamiento…": "Looking at your training…",
+  "Preparando tu entrenamiento…": "Preparing your training…",
+  "Mirando lo que has comido…": "Looking at what you've eaten…",
+  "Mirando tu dieta…": "Looking at your diet…",
+  "Preparando tu dieta…": "Preparing your diet…",
+  "Preparando tu plan…": "Preparing your plan…",
+  "Mirando tu plan…": "Looking at your plan…",
+  "Mirando tu día…": "Looking at your day…",
+  "Preparando lo que apunto…": "Preparing what I'm logging…",
+  "Mirando qué puedes hacer en casa…": "Looking at what you can do at home…",
+  "Buscando ejercicios…": "Searching exercises…",
+  "Calculando tus calorías…": "Calculating your calories…",
+  "Buscando alimentos…": "Searching foods…",
+  "Apuntándolo…": "Noting it down…",
+  "Apuntando tu peso…": "Logging your weight…",
+  "Apuntando tus pasos…": "Logging your steps…",
+  "Consultando tus datos…": "Checking your data…",
+  "No he podido responder ahora mismo. Inténtalo de nuevo.": "I couldn't answer right now. Please try again.",
+  "No he podido responder.": "I couldn't answer.",
+  "No he podido guardar la foto. Inténtalo de nuevo.": "I couldn't save the photo. Please try again.",
 };
 
 const PATTERNS_EN: [RegExp, (...groups: string[]) => string][] = [

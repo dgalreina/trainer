@@ -18,7 +18,7 @@ Cómo traducir:
 - Un rango de repeticiones se reparte de más a menos en las series (8-12 en 4 series = 12, 10, 8, 8).
 - Cada cosa que no cupo exactamente es una limitación: un código corto y estable en minúsculas con guiones bajos (por ejemplo technique_partial_sets, reps_range, weight_progression, exercise_missing:curl_nordico, tempo, time_based_sets) y un texto breve y técnico que explique qué se quería y qué se hizo. Si todo cupo, la lista de limitaciones va vacía.
 - No añadas ni quites ejercicios, series ni días respecto al diseño. Respeta el orden.
-- Escribe siempre en español.
+- Las notas de los ejercicios y cualquier otro texto que vea el usuario van en el idioma que se indica al final (español si no se indica). Los códigos y los textos de las limitaciones (los lee el equipo, no el usuario) van siempre en español.
 
 Responde SOLO llamando a emit_training.`;
 
@@ -40,7 +40,7 @@ Cómo traducir:
 - Devuelve, para cada comida y en el mismo orden, la lista de ids de los alimentos, uno por cada alimento del diseño y en el mismo orden. No añadas ni quites alimentos ni comidas, y no cambies cantidades: las lleva el código.
 - Elige el alimento del catálogo con el mismo contenido (mismo ingrediente y preparación: «pechuga de pollo a la plancha» → la pechuga de pollo; «arroz» → arroz cocido o crudo según el contexto y el peso: 200 g de arroz suele ser cocido, 80 g, crudo). Si no hay ese alimento, usa el más parecido en macros y registra una limitación.
 - Cada cosa que no cupo exactamente es una limitación: un código corto y estable en minúsculas con guiones bajos (por ejemplo food_missing:quinoa, day_variation, meal_notes, cheat_meal) y un texto breve y técnico que explique qué se quería y qué se hizo. Si todo cupo, la lista va vacía.
-- Escribe siempre en español.
+- Las notas de los ejercicios y cualquier otro texto que vea el usuario van en el idioma que se indica al final (español si no se indica). Los códigos y los textos de las limitaciones (los lee el equipo, no el usuario) van siempre en español.
 
 Responde SOLO llamando a emit_diet.`;
 

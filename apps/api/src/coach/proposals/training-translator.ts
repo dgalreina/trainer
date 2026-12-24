@@ -1,4 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { requestLang } from "../../i18n/language.js";
+import { languageLine } from "../prompts/index.js";
 import { Injectable, Logger } from "@nestjs/common";
 import { type Exercise, type Limitation, type TrainingDesign, limitationSchema } from "@trainer/shared";
 import { z } from "zod";
@@ -103,6 +105,8 @@ export class TrainingTranslator {
           { type: "text", text: TRANSLATOR_PROMPT },
           // El catálogo es estable entre llamadas: se puede cachear.
           { type: "text", text: catalogPrompt(lines), cache_control: { type: "ephemeral" } },
+          // Después del catálogo (que se cachea): en qué idioma van las notas y los textos libres.
+          { type: "text", text: languageLine(requestLang()) },
         ],
         tools: [EMIT_TOOL],
         messages: [{ role: "user", content: `Diseño del entrenador:\n${JSON.stringify(design)}` }],
