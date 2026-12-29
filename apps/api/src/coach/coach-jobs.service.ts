@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import type { TrainingChart } from "@trainer/shared";
 import { InjectModel } from "@nestjs/mongoose";
 import { isValidObjectId, type Model } from "mongoose";
 import { CoachJobDoc, type CoachJobDocument } from "./coach-job.schema.js";
@@ -53,9 +54,9 @@ export class CoachJobsService {
     await this.model.updateOne({ _id: id, status: "running" }, { $set: { partial, activity } }).maxTimeMS(PROGRESS_TIMEOUT_MS);
   }
 
-  async complete(id: string, reply: string, proposalId: string | null, changed = false, replies: string[] = []): Promise<void> {
+  async complete(id: string, reply: string, proposalId: string | null, changed = false, replies: string[] = [], chart: TrainingChart | null = null): Promise<void> {
     // Solo si sigue en marcha: uno que ya se dio por perdido no se «resucita». Se reintenta una vez por si Mongo parpadea.
-    const update = () => this.model.updateOne({ _id: id, status: "running" }, { $set: { status: "done", reply, proposalId, changed, replies, partial: null, activity: null } });
+    const update = () => this.model.updateOne({ _id: id, status: "running" }, { $set: { status: "done", reply, proposalId, changed, replies, chart, partial: null, activity: null } });
     await update().catch(update);
   }
 

@@ -21,6 +21,7 @@ export const ACTIVITIES: Record<string, string> = {
   getWeightTrend: "Mirando tu peso…",
   getDailySteps: "Mirando tus pasos…",
   getActiveTraining: "Mirando tu entrenamiento…",
+  analyzeTrainings: "Analizando tus entrenamientos…",
   searchExercises: "Buscando ejercicios…",
   proposeTraining: "Preparando tu entrenamiento…",
   getDietTargets: "Calculando tus calorías…",

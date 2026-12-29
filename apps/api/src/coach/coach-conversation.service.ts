@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import { COACH_MAX_STORED_MESSAGES, type CoachMessage, type CoachStoredMessage } from "@trainer/shared";
+import { COACH_MAX_STORED_MESSAGES, type CoachMessage, type CoachStoredMessage, type TrainingChart } from "@trainer/shared";
 import type { Model } from "mongoose";
 import { CoachMessageDoc, type CoachMessageDocument } from "./coach-message.schema.js";
 
@@ -15,6 +15,7 @@ const toStored = (doc: CoachMessageDocument): StoredWithProposal => ({
   proposalId: doc.proposalId ?? null,
   ...(doc.imageKey ? { imageKey: doc.imageKey } : {}),
   ...(doc.pdf ? { pdf: true } : {}),
+  ...(doc.chart ? { chart: doc.chart } : {}),
   ...(doc.replies && doc.replies.length > 0 ? { replies: doc.replies } : {}),
 });
 
@@ -46,7 +47,9 @@ export class CoachConversationService {
       ...(d.pdfKey ? { fileKey: d.pdfKey, fileKind: "pdf" as const } : d.imageKey ? { fileKey: d.imageKey, fileKind: "image" as const } : {}),
       content: d.pdf && !d.pdfKey ? `${d.content}
 
-[Adjuntó un PDF: ya no se te muestra, solo lo que dijiste de él.]` : d.usedTools ? `${d.content}
+[Adjuntó un PDF: ya no se te muestra, solo lo que dijiste de él.]` : d.chart ? `${d.content}
+
+[Nota del sistema: para esta respuesta SÍ consultaste analyzeTrainings (datos reales) y el usuario vio la gráfica de: ${d.chart.trainings.map((t) => t.name).join(", ")}. No digas que no lo consultaste ni te corrijas por ello.]` : d.usedTools ? `${d.content}
 
 [Nota del sistema: esta respuesta se basó en datos reales consultados con herramientas en ese momento.]` : d.content,
     }));
@@ -73,11 +76,12 @@ export class CoachConversationService {
     imageKey?: string,
     pdfKey?: string,
     replies: string[] = [],
+    chart?: TrainingChart,
   ): Promise<void> {
     const now = Date.now();
     await this.model.insertMany([
       { userId, role: "user", content: userText, hidden: hideUserText, createdAt: new Date(now), ...(imageKey ? { imageKey } : {}), ...(pdfKey ? { pdf: true, pdfKey } : {}) },
-      { userId, role: "assistant", content: reply, usedTools, proposalId, actions, replies, createdAt: new Date(now + 1) },
+      { userId, role: "assistant", content: reply, usedTools, proposalId, actions, replies, createdAt: new Date(now + 1), ...(chart ? { chart } : {}) },
     ]);
     await this.prune(userId);
   }

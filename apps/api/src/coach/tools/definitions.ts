@@ -72,6 +72,28 @@ export const TOOLS: Anthropic.Tool[] = [
     input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
+    name: "analyzeTrainings",
+    description:
+      "TODOS los entrenamientos del usuario (no solo el actual), con sus rutinas y las series por grupo muscular de cada " +
+      "uno. Úsala cuando quiera que revises, compares o valores sus entrenamientos, o pregunte por uno que no es el actual. " +
+      "Sin `names` ni `all` se miran 3 (el actual y los más recientes); con `all` o `names`, hasta 6. Llámala UNA sola vez y sin " +
+      "anunciarlo antes. Con `chart` " +
+      "la app le enseña además una gráfica de radar con ellos.",
+    input_schema: {
+      type: "object",
+      properties: {
+        names: {
+          type: "array",
+          items: { type: "string" },
+          description: "Nombres de los entrenamientos a mirar (hasta 6). Sin ellos, el actual y los dos más recientes.",
+        },
+        all: { type: "boolean", description: "SOLO si dice expresamente «todos». «Mis entrenamientos» no basta: entonces no lo pongas." },
+        chart: { type: "boolean", description: "Enseñar la gráfica de radar (por defecto sí). Ponlo a false si solo consultas un dato." },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "searchExercises",
     description:
       "Busca ejercicios en el catálogo de la app por nombre (tolera erratas y palabras sueltas): devuelve los que existen, " +
@@ -438,6 +460,11 @@ export const weightTrendInput = z.object({
 });
 export const dailyStepsInput = z.object({
   days: z.number().int().min(1).max(60).default(14),
+});
+export const analyzeTrainingsInput = z.object({
+  names: z.array(z.string().trim().min(1).max(100)).max(10).optional(),
+  all: z.boolean().default(false),
+  chart: z.boolean().default(true),
 });
 export const searchExercisesInput = z.object({
   query: z.string().trim().min(1).max(100),

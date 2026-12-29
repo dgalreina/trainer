@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import type { HydratedDocument } from "mongoose";
+import type { TrainingChart } from "@trainer/shared";
+import { Schema as MongooseSchema, type HydratedDocument } from "mongoose";
 
 /**
  * Un mensaje de la conversación con el entrenador (del usuario o de la IA). Son datos de salud: solo los ve su dueño,
@@ -23,6 +24,10 @@ export class CoachMessageDoc {
   /** La propuesta de entrenamiento que acompaña a esta respuesta (la tarjeta del chat). */
   @Prop({ type: String, default: null })
   proposalId?: string | null;
+
+  /** La gráfica de radar de un análisis de entrenamientos (cifras ya calculadas). */
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  chart?: TrainingChart;
 
   /** Lo que apuntó al contestar («peso 78,4 kg del 2026-12-05»): se le recuerda en los mensajes siguientes. */
   @Prop({ type: [String], default: [] })

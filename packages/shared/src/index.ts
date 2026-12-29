@@ -10,6 +10,7 @@ export * from "./meal-log";
 export * from "./routine";
 export * from "./training";
 export * from "./training-template";
+export * from "./training-chart";
 export * from "./profile";
 export * from "./session";
 export * from "./health";

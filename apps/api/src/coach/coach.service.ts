@@ -9,7 +9,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { COACH_PDF_MAX_BYTES, COACH_PDF_MAX_PAGES, type AiPlan, type CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, CoachWelcomeStarted } from "@trainer/shared";
+import { COACH_PDF_MAX_BYTES, COACH_PDF_MAX_PAGES, type AiPlan, type CoachJob, CoachMessage, CoachStoredMessage, CoachUsage, CoachWelcomeStarted, TrainingChart } from "@trainer/shared";
 import { aiTier, splitReplies } from "@trainer/shared";
 import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import type { AuthUser } from "../auth/current-user.decorator.js";
@@ -189,10 +189,10 @@ export class CoachService {
   private async runJob(jobId: string, user: AuthUser, text: string, welcome = false, photo?: Attachment): Promise<void> {
     const progress = new JobProgress(({ partial, activity }) => this.jobs.progress(jobId, partial, activity));
     try {
-      const { reply, proposalId, changed, replies } = await this.chat(user, text, progress, welcome, photo);
+      const { reply, proposalId, changed, replies, chart } = await this.chat(user, text, progress, welcome, photo);
       if (welcome) await this.settings.markCoachWelcomed(user.userId);
       await progress.close();
-      await this.jobs.complete(jobId, reply, proposalId, changed, replies);
+      await this.jobs.complete(jobId, reply, proposalId, changed, replies, chart);
     } catch (error) {
       await progress.close();
       const { message, code } = describeError(error);
@@ -218,6 +218,7 @@ export class CoachService {
       status: "done",
       reply: job.reply ?? "",
       proposal,
+      ...(job.chart ? { chart: job.chart } : {}),
       ...(job.changed ? { changed: true } : {}),
       ...(job.replies && job.replies.length > 0 ? { replies: job.replies } : {}),
     };
@@ -261,7 +262,7 @@ export class CoachService {
     progress: JobProgress,
     hideText = false,
     photo?: Attachment,
-  ): Promise<{ reply: string; proposalId: string | null; changed: boolean; replies: string[] }> {
+  ): Promise<{ reply: string; proposalId: string | null; changed: boolean; replies: string[]; chart: TrainingChart | null }> {
     const { userId } = user;
     const [baseCard, past, done] = await Promise.all([
       this.context.buildCard(userId),
@@ -326,6 +327,7 @@ export class CoachService {
     let proposalId: string | null = null;
     let proposalKind: "training" | "diet" | "meals" | "plan" = "training";
     let changed = false;
+    let chart: TrainingChart | null = null;
     // El modelo depende del tramo de uso del mes: con margen (A) el chat va con Sonnet; al pasar el 80 % (B) con Haiku y solo
     // los diseños con Sonnet; pasado el 90 % (C), todo con Haiku. Cambia entre mensajes, nunca a mitad de uno.
     const month = await this.monthUsage(user);
@@ -379,6 +381,7 @@ export class CoachService {
             }
             if (outcome.changed && !(outcome.content as { error?: string }).error) changed = true;
             if (outcome.action) actions.push(outcome.action);
+            if (outcome.chart) chart = outcome.chart;
             content = outcome.content;
           }
           results.push({ type: "tool_result", tool_use_id: block.id, content: JSON.stringify(content) });
@@ -415,8 +418,9 @@ export class CoachService {
       photo?.kind === "image" ? photo.key : undefined,
       photo?.kind === "pdf" ? photo.key : undefined,
       replies,
+      chart ?? undefined,
     );
-    return { reply, proposalId, changed, replies };
+    return { reply, proposalId, changed, replies, chart };
   }
 
   /**

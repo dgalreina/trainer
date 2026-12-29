@@ -22,6 +22,7 @@ import { COACH_EDGE, COACH_ICON, useCoachIconBottom, useKeyboardInset } from '@/
 import { CoachNudgeText } from '@/components/coach/coach-nudge';
 import { ThinkingDots } from '@/components/coach/thinking-dots';
 import { ProposalCard } from '@/components/coach/proposal-card';
+import { TrainingRadar } from '@/components/coach/training-radar';
 import { RichText } from '@/components/coach/rich-text';
 import { FadingScroll } from '@/components/fading-scroll';
 import { ThemedText } from '@/components/themed-text';
@@ -156,6 +157,7 @@ function Bubble({
   message: Pick<CoachMessage, 'role' | 'text' | 'streaming' | 'activity' | 'error' | 'imageUrl' | 'pdf'> & {
     id?: string;
     proposal?: CoachMessage['proposal'];
+    chart?: CoachMessage['chart'];
   };
   onRequestChanges?: () => void;
   /** Antes de empezar a leer en voz alta. */
@@ -206,6 +208,11 @@ function Bubble({
         )}
       </View>
     </View>
+    {!mine && message.chart && !unfinished ? (
+      <View style={[styles.row, styles.rowCoach]}>
+        <TrainingRadar chart={message.chart} />
+      </View>
+    ) : null}
     {/* Si el entrenador propone un entrenamiento, debajo de su mensaje va la tarjeta para guardarlo o pedir cambios. */}
     {!mine && message.proposal && message.id && !unfinished ? (
       <View style={[styles.row, styles.rowCoach]}>

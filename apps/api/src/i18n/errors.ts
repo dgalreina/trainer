@@ -114,6 +114,7 @@ const EXACT_EN: Record<string, string> = {
   "Mirando tu peso…": "Looking at your weight…",
   "Mirando tus pasos…": "Looking at your steps…",
   "Mirando tu entrenamiento…": "Looking at your training…",
+  "Analizando tus entrenamientos…": "Analysing your trainings…",
   "Preparando tu entrenamiento…": "Preparing your training…",
   "Mirando lo que has comido…": "Looking at what you've eaten…",
   "Mirando tu dieta…": "Looking at your diet…",

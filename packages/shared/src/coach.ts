@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CoachProposal } from "./coach-proposal";
+import type { TrainingChart } from "./training-chart";
 
 /**
  * Plan de IA del usuario. `gratis` no puede hablar con el entrenador; `prueba` y `pro` sí, con distinto tope; `legacy`
@@ -46,6 +47,8 @@ export interface CoachStoredMessage {
   createdAt: string;
   /** Si el entrenador propuso un entrenamiento en este mensaje, la tarjeta con su estado actual. */
   proposal?: CoachProposal;
+  /** La gráfica de radar de un análisis de entrenamientos. */
+  chart?: TrainingChart;
   /** Enlace (firmado, caduca) a la foto que mandó el usuario, si la hay. Se conserva 30 días. */
   imageUrl?: string;
   /** Mandó un PDF con este mensaje (no se guarda: solo se le enseñó a la IA en ese momento). */
@@ -118,6 +121,7 @@ export interface CoachJob {
   activity?: string;
   reply?: string;
   proposal?: CoachProposal;
+  chart?: TrainingChart;
   /** El entrenador ha apuntado algo por su cuenta (peso o pasos): la app recarga sus datos. */
   changed?: boolean;
   /** Respuestas cortas que propone al usuario. */

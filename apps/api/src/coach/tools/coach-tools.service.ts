@@ -5,17 +5,21 @@ import {
   availableEquipment,
   canDoWith,
   dayLabel,
+  CHART_DEFAULT_TRAININGS,
+  CHART_MAX_TRAININGS,
   dayMeals,
   dietIdOn,
   dietMacros,
   mondayOfIso,
   mayUseStudy,
+  muscleVolume,
   planProgress,
   STUDY_ZONE_LABELS,
   searchExercises,
   searchFoods,
   sumMacros,
   trainingProgress,
+  type TrainingChart,
 } from "@trainer/shared";
 import { InjectModel } from "@nestjs/mongoose";
 import type { Model } from "mongoose";
@@ -38,6 +42,7 @@ import { LogError } from "../log/day-log.js";
 import { NutritionTargetsService } from "../nutrition-targets.service.js";
 import { CoachProposalsService, ProposalError } from "../proposals/coach-proposals.service.js";
 import {
+  analyzeTrainingsInput,
   dayLogInput,
   dietDesignSchema,
   logStepsInput,
@@ -62,6 +67,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_PROGRESS_ROWS = 60;
 /** El tope de las notas del perfil (ver `profileSchema`). */
 const MAX_NOTES = 1000;
+/** Para buscar un entrenamiento por su nombre sin mirar mayúsculas ni tildes. */
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 /** Un día de comidas tal y como se le cuenta a Claude. */
 interface DaySummary {
@@ -95,6 +102,8 @@ export interface ToolOutcome {
   changed?: boolean;
   /** Qué se ha guardado, en una frase. */
   action?: string;
+  /** La gráfica que la app enseña bajo la respuesta. */
+  chart?: TrainingChart;
 }
 
 /**
@@ -133,6 +142,7 @@ export class CoachToolsService {
       if (name === "proposeMealLog" || name === "getDayLog" || name === "logWeight" || name === "logSteps" || name === "fixSession") {
         return await this.runLog(userId, name, input);
       }
+      if (name === "analyzeTrainings") return await this.analyzeTrainings(userId, analyzeTrainingsInput.parse(input));
       return { content: await this.runRead(userId, name, input) };
     } catch {
       return { content: { error: "No he podido consultar ese dato ahora mismo." } };
@@ -576,6 +586,71 @@ export class CoachToolsService {
       overallChangeKg: weeklyAverages.length > 1 ? round1(last.avgKg - first.avgKg) : null,
       latestWeighIn: { date: entries[entries.length - 1].date.slice(0, 10), kg: entries[entries.length - 1].weightKg },
     };
+  }
+
+  /** Todos sus entrenamientos con las series por grupo muscular, contadas aquí; y la gráfica para la app. */
+  private async analyzeTrainings(userId: string, { names, all: everything, chart }: z.infer<typeof analyzeTrainingsInput>): Promise<ToolOutcome> {
+    const [settings, all, catalog] = await Promise.all([
+      this.settings.get(userId),
+      this.trainings.list(userId),
+      // Con los archivados: una rutina puede llevar un ejercicio propio que ya no está en la lista.
+      this.exercises.listWithEquipment(userId),
+    ]);
+    if (all.length === 0) return { content: { message: "El usuario no tiene ningún entrenamiento." } };
+    // El actual primero; el resto, del más reciente al más antiguo.
+    const ordered = [...all].sort((a, b) => Number(b.id === settings.activeTrainingId) - Number(a.id === settings.activeTrainingId));
+    const asked = everything || Boolean(names && names.length > 0);
+    let selected = ordered;
+    if (names && names.length > 0) {
+      const wanted = names.map(plain);
+      const exact = ordered.filter((t) => wanted.includes(plain(t.name)));
+      selected = exact.length > 0 ? exact : ordered.filter((t) => wanted.some((w) => plain(t.name).includes(w)));
+      if (selected.length === 0) {
+        return { content: { error: "No tiene ningún entrenamiento con ese nombre.", trainings: ordered.map((t) => t.name) } };
+      }
+    }
+    const byId = new Map(catalog.map((e) => [e.id, e]));
+    const volumes = selected.map((t) => ({ name: t.name, ...muscleVolume(t.routines, (id) => byId.get(id)?.category) }));
+    // Sin nombres se miran los 3 primeros; si los pide, hasta 6. Uno sin ejercicios no pinta nada en la gráfica.
+    const limit = asked ? CHART_MAX_TRAININGS : CHART_DEFAULT_TRAININGS;
+    const looked = selected.slice(0, limit);
+    const charted = volumes.slice(0, limit).filter((v) => v.other > 0 || Object.values(v.sets).some((n) => n > 0));
+    const left = selected.slice(limit).map((t) => t.name);
+    const show = chart && charted.length > 0;
+
+    const content = {
+      note:
+        "Las series por grupo son de un ciclo (una vuelta por todas sus rutinas) y cuentan solo el grupo principal de cada " +
+        "ejercicio: los tríceps y bíceps trabajan además en presses y remos. No hagas otras cuentas.",
+      ...(show
+        ? { chart: `El usuario ve debajo de tu mensaje una gráfica de radar con ${charted.map((c) => c.name).join(", ")} y sus cifras: no repitas la tabla.` }
+        : {}),
+      trainings: looked.map((t, i) => ({
+        name: t.name,
+        ...(t.id === settings.activeTrainingId ? { current: true } : {}),
+        cycles: t.durationWeeks,
+        setsPerCycle: { ...volumes[i].sets, otros: volumes[i].other },
+        routines: t.routines.map((r, day) => ({
+          day: dayLabel(day),
+          name: r.name || null,
+          restSeconds: r.restSeconds,
+          exercises: r.slots.map(
+            (slot) =>
+              `${byId.get(slot.exerciseId)?.name ?? "Ejercicio"}: ${slot.sets.map(plannedSetText).join(", ")}` +
+              `${slot.technique ? ` [${slot.technique}]` : ""}${slot.notes ? ` (${slot.notes})` : ""}`,
+          ),
+        })),
+      })),
+      ...(left.length > 0
+        ? {
+            notLooked: left,
+            tellUser: asked
+              ? `Dile que de una vez comparas como mucho ${CHART_MAX_TRAININGS} y que estos se han quedado fuera: ${left.join(", ")}.`
+              : `Dile en una frase que, como no ha dicho cuáles, has comparado ${looked.map((t) => t.name).join(", ")} (el actual y los más recientes), que puede elegir otros y que comparas hasta ${CHART_MAX_TRAININGS} a la vez.`,
+          }
+        : {}),
+    };
+    return { content, ...(show ? { chart: { trainings: charted } } : {}) };
   }
 
   private async activeTraining(userId: string) {

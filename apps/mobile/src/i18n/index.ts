@@ -11,12 +11,13 @@ import { onboarding } from './zones/onboarding';
 import { profile } from './zones/profile';
 import { sharedLabels } from './zones/sharedLabels';
 import { tabs } from './zones/tabs';
+import { trainingRadar } from './zones/trainingRadar';
 
 /**
  * Todas las zonas de textos. Para añadir una: crear `zones/<nombre>.ts` con `zone(es, en)` y añadirla aquí. Se usan
  * con `useT()` en los componentes (`t.tabs.index`) o con `tr()` fuera de ellos (funciones, errores).
  */
-const ZONES = { tabs, auth, common, onboarding, profile, sharedLabels, ...GENERATED };
+const ZONES = { tabs, auth, common, onboarding, profile, sharedLabels, trainingRadar, ...GENERATED };
 
 type Messages = { [K in keyof typeof ZONES]: (typeof ZONES)[K] extends Zone<infer T> ? T : never };
 

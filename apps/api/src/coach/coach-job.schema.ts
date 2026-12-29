@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import type { CoachJobStatus } from "@trainer/shared";
-import type { HydratedDocument } from "mongoose";
+import type { CoachJobStatus, TrainingChart } from "@trainer/shared";
+import { Schema as MongooseSchema, type HydratedDocument } from "mongoose";
 
 /**
  * Un mensaje al entrenador que se está trabajando en segundo plano. La app pregunta por él hasta que acaba. Dura un día
@@ -23,6 +23,9 @@ export class CoachJobDoc {
 
   @Prop({ type: String, default: null })
   proposalId!: string | null;
+
+  @Prop({ type: MongooseSchema.Types.Mixed, default: null })
+  chart?: TrainingChart | null;
 
   /** Respuestas cortas que propone el entrenador. */
   @Prop({ type: [String], default: [] })

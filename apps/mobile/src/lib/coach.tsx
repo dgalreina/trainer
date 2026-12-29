@@ -18,6 +18,7 @@ import type {
   CoachStoredMessage,
   CoachUsage,
   CoachWelcomeStarted,
+  TrainingChart,
 } from '@trainer/shared';
 import { replacesMealCard } from '@trainer/shared';
 
@@ -47,6 +48,8 @@ export interface CoachMessage {
   error?: boolean;
   /** El entrenamiento que el entrenador propone en este mensaje (se enseña como tarjeta). */
   proposal?: CoachProposal;
+  /** La gráfica de radar de un análisis de entrenamientos. */
+  chart?: TrainingChart;
   /** La foto que mandó el usuario con este mensaje. */
   imageUrl?: string;
   /** Mandó un PDF (su nombre, o «PDF» si ya no se sabe). */
@@ -205,6 +208,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
                 role: m.role === 'user' ? 'user' : 'coach',
                 text: m.content,
                 proposal: m.proposal,
+                chart: m.chart,
                 imageUrl: m.imageUrl,
                 replies: m.replies,
                 ...(m.pdf ? { pdf: 'PDF' } : {}),
@@ -222,7 +226,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
           setMessages((current) => {
             const known = new Set(current.map((m) => m.id));
             if (stored.every((m) => known.has(m.id))) return current;
-            return stored.map((m) => ({ id: m.id, role: m.role === 'user' ? 'user' : 'coach', text: m.content, proposal: m.proposal, imageUrl: m.imageUrl, replies: m.replies, ...(m.pdf ? { pdf: 'PDF' } : {}) }));
+            return stored.map((m) => ({ id: m.id, role: m.role === 'user' ? 'user' : 'coach', text: m.content, proposal: m.proposal, chart: m.chart, imageUrl: m.imageUrl, replies: m.replies, ...(m.pdf ? { pdf: 'PDF' } : {}) }));
           });
         })
         .catch(() => {});
@@ -279,7 +283,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
   // Sigue un mensaje que el servidor está contestando en segundo plano, hasta pintar la respuesta en `replyId`.
   const follow = useCallback(
     async (start: () => Promise<string>, replyId: string, controller: AbortController) => {
-      let result: { text: string; error?: boolean; proposal?: CoachProposal; replies?: string[] };
+      let result: { text: string; error?: boolean; proposal?: CoachProposal; chart?: TrainingChart; replies?: string[] };
       try {
         // El chat es asíncrono: se envía el mensaje, el servidor lo trabaja en segundo plano y aquí se pregunta por él.
         const jobId = await start();
@@ -326,7 +330,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
           notifySessionsChanged();
           void refreshWeights();
         }
-        if (job.status === 'done') result = { text: job.reply ?? '', proposal: job.proposal, replies: job.replies };
+        if (job.status === 'done') result = { text: job.reply ?? '', proposal: job.proposal, chart: job.chart, replies: job.replies };
         else if (job.status === 'error') result = { text: job.error?.message ?? t.coach.iCouldnTAnswer, error: true };
         else result = { text: t.coach.itSTakingLonger, error: true };
       } catch (e) {
@@ -343,7 +347,7 @@ export function CoachProvider({ children }: { children: ReactNode }) {
         setMessages((prev) =>
           prev.map((m) =>
             m.id === replyId
-              ? { ...m, text: result.text, error: result.error, proposal: result.proposal, replies: result.replies, activity: undefined, streaming: false }
+              ? { ...m, text: result.text, error: result.error, proposal: result.proposal, chart: result.chart, replies: result.replies, activity: undefined, streaming: false }
               : next && m.proposal?.kind === 'meals' && m.proposal.status === 'pending' && replacesMealCard(next, m.proposal.meals)
                 ? { ...m, proposal: { ...m.proposal, status: 'rejected' as const } }
                 : m,
