@@ -33,6 +33,7 @@ const EXACT_EN: Record<string, string> = {
   "Ese entrenamiento no existe": "That training does not exist",
   "Esa dieta no existe": "That diet does not exist",
   "Entrenamiento no encontrado": "Training not found",
+  "Este entrenamiento todavía no tiene ejercicios": "This training plan has no exercises yet",
   "Rutina no encontrada": "Routine not found",
   "Plantilla no encontrada": "Template not found",
   "Pesada no encontrada": "Weigh-in not found",

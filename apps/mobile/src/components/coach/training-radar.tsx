@@ -24,9 +24,10 @@ const polygon = (shares: number[]) => shares.map((share, i) => `${point(i, share
 
 /**
  * Gráfica de radar con las series por grupo muscular de hasta seis entrenamientos, y debajo las cifras (de tres en tres). Los números
- * los calcula el servidor a partir de las rutinas, no la IA.
+ * se calculan a partir de las rutinas, no los pone la IA. Con uno solo, las cifras van seguidas, sin tabla. `bare`: sin
+ * recuadro, para ir dentro de otra tarjeta.
  */
-export function TrainingRadar({ chart }: { chart: TrainingChart }) {
+export function TrainingRadar({ chart, bare }: { chart: TrainingChart; bare?: boolean }) {
   const t = useT();
   const theme = useTheme();
   const colors = [theme.aiText, theme.amber, theme.skyDeep, theme.primaryText, theme.teal, theme.textSecondary];
@@ -43,9 +44,10 @@ export function TrainingRadar({ chart }: { chart: TrainingChart }) {
   };
   const max = Math.max(1, ...chart.trainings.flatMap((tr) => MUSCLE_AXES.map((axis) => tr.sets[axis])));
   const others = chart.trainings.filter((tr) => tr.other > 0);
+  const single = chart.trainings.length === 1;
 
   return (
-    <View style={[styles.card, { borderColor: theme.skySoft, backgroundColor: theme.background }]}>
+    <View style={bare ? styles.bare : [styles.card, { borderColor: theme.skySoft, backgroundColor: theme.background }]}>
       <ThemedText type="smallBold" style={{ color: theme.aiText }}>
         {t.trainingRadar.title}
       </ThemedText>
@@ -97,7 +99,19 @@ export function TrainingRadar({ chart }: { chart: TrainingChart }) {
         </Svg>
       </View>
 
-      {tables.map((first) => {
+      {single ? (
+        <View style={styles.figures}>
+          {MUSCLE_AXES.map((axis) => (
+            <View key={axis} style={styles.figure}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {labels[axis]}
+              </ThemedText>
+              <ThemedText type="smallBold">{chart.trainings[0].sets[axis]}</ThemedText>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {(single ? [] : tables).map((first) => {
         const columns = chart.trainings.slice(first, first + 3);
         return (
           <View key={first} style={styles.table}>
@@ -129,7 +143,7 @@ export function TrainingRadar({ chart }: { chart: TrainingChart }) {
       })}
       {others.length > 0 ? (
         <ThemedText type="small" themeColor="textSecondary" style={styles.other}>
-          {t.trainingRadar.withoutAxis(others.map((tr) => `${tr.name}: ${tr.other}`).join(' · '))}
+          {t.trainingRadar.withoutAxis(others.map((tr) => (single ? `${tr.other}` : `${tr.name}: ${tr.other}`)).join(' · '))}
         </ThemedText>
       ) : null}
     </View>
@@ -137,7 +151,10 @@ export function TrainingRadar({ chart }: { chart: TrainingChart }) {
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.one },
+  bare: { alignSelf: 'stretch', gap: Spacing.one },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing.three, rowGap: Spacing.one },
+  figure: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  card: { alignSelf: 'stretch', borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.one },
   chart: { width: '100%', aspectRatio: WIDTH / HEIGHT, maxWidth: 420, alignSelf: 'center' },
   table: { gap: Spacing.one, marginBottom: Spacing.two },
   tableRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },

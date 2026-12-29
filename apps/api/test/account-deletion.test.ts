@@ -14,7 +14,7 @@ const files = import.meta.glob<Record<string, any>>("../src/**/*.schema.ts", { e
 const PERSONAL = [
   "coach_jobs", "coach_messages", "coach_plans", "coach_proposals", "coach_reviews", "diets", "legal_consents", "meal_logs",
   "profile_photos", "profiles", "promo_redemptions", "push_subscriptions", "sessions", "settings", "social_locations",
-  "social_profiles", "step_logs", "study_comparisons", "study_consents", "study_photos", "trainings", "weights",
+  "social_profiles", "step_logs", "study_comparisons", "study_consents", "study_photos", "training_analyses", "trainings", "weights",
 ];
 
 let db: TestDb;

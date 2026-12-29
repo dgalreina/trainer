@@ -12,6 +12,7 @@ import {
   type UpdateTraining,
 } from "@trainer/shared";
 import { isValidObjectId, type Model, type Types } from "mongoose";
+import { TrainingAnalysisDoc } from "../coach/analysis/training-analysis.schema.js";
 import { ExercisesService } from "../exercises/exercises.service.js";
 import { SettingsService } from "../settings/settings.service.js";
 import { type TrainingRoutineDoc, TrainingDoc, type TrainingDocument } from "./training.schema.js";
@@ -53,6 +54,7 @@ export class TrainingsService {
     @InjectModel(TrainingDoc.name) private readonly model: Model<TrainingDoc>,
     private readonly exercises: ExercisesService,
     private readonly settings: SettingsService,
+    @InjectModel(TrainingAnalysisDoc.name) private readonly analyses: Model<TrainingAnalysisDoc>,
   ) {}
 
   /** Los más recientes primero. */
@@ -102,6 +104,7 @@ export class TrainingsService {
   async remove(userId: string, id: string): Promise<void> {
     const doc = await this.findOwn(userId, id);
     await doc.deleteOne();
+    await this.analyses.deleteMany({ userId, trainingId: id });
     await this.settings.clearActiveTraining(userId, id);
   }
 

@@ -210,7 +210,9 @@ function Bubble({
     </View>
     {!mine && message.chart && !unfinished ? (
       <View style={[styles.row, styles.rowCoach]}>
-        <TrainingRadar chart={message.chart} />
+        <View style={styles.chartHolder}>
+          <TrainingRadar chart={message.chart} />
+        </View>
       </View>
     ) : null}
     {/* Si el entrenador propone un entrenamiento, debajo de su mensaje va la tarjeta para guardarlo o pedir cambios. */}
@@ -761,6 +763,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   // Sin bocadillo en las respuestas, el aire es lo que separa un turno del siguiente.
   rowMine: { justifyContent: 'flex-end', marginVertical: Spacing.two },
+  chartHolder: { flex: 1 },
   rowCoach: { justifyContent: 'flex-start' },
   bubble: { maxWidth: '88%', borderRadius: Radius.card, paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three },
   answer: { flex: 1, paddingHorizontal: Spacing.one },

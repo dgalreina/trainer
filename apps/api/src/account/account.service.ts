@@ -42,6 +42,7 @@ const DELETE_BY_USER_ID = [
   "study_comparisons",
   "study_consents",
   "study_photos",
+  "training_analyses",
   "trainings",
   "weights",
 ];

@@ -11,6 +11,7 @@ import { Button, ErrorText, Field, NumberInput } from '@/components/form';
 import { HoldButton } from '@/components/hold-button';
 import { Screen } from '@/components/screen';
 import { ShareCard } from '@/components/share-card';
+import { TrainingAnalysisSection } from '@/components/training-analysis';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -289,6 +290,7 @@ export function TrainingEditorScreen() {
             <View style={[styles.plusBar, styles.plusH, { backgroundColor: theme.onPrimary }]} />
             <View style={[styles.plusBar, styles.plusV, { backgroundColor: theme.onPrimary }]} />
           </Pressable>
+          <TrainingAnalysisSection training={existing} />
           <ShareCard
             shared={Boolean(existing.shared)}
             sharing={sharing}

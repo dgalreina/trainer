@@ -1,6 +1,6 @@
 'use no memo';
 
-import { type CoachProposal, type Training, type TrainingProposal } from '@trainer/shared';
+import { muscleVolume, type CoachProposal, type Training, type TrainingProposal } from '@trainer/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -9,6 +9,7 @@ import { DietProposalCard } from '@/components/coach/diet-proposal-card';
 import { MealLogCard } from '@/components/coach/meal-log-card';
 import { PlanProposalCard } from '@/components/coach/plan-proposal-card';
 import { ActionButton } from '@/components/coach/proposal-button';
+import { TrainingRadar } from '@/components/coach/training-radar';
 import { SupersetMark } from '@/components/superset-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -18,6 +19,7 @@ import { chainBlocks } from '@/lib/superset';
 import { api } from '@/lib/api';
 import { useCoach } from '@/lib/coach';
 import { todayISO } from '@/lib/dates';
+import { useExercises } from '@/lib/exercises';
 import { useSettings } from '@/lib/settings';
 import { useTrainings } from '@/lib/trainings';
 import { tr, useT } from '@/i18n';
@@ -43,6 +45,7 @@ function TrainingProposalCard({
   const theme = useTheme();
   const router = useRouter();
   const { updateProposal, setOpen: setChatOpen } = useCoach();
+  const { byId } = useExercises();
   const { reload, loading: listLoading, error: listError } = useTrainings();
   const { settings, setActiveTraining, activeTraining, loaded } = useSettings();
   const [open, setOpen] = useState<number | null>(null);
@@ -150,6 +153,9 @@ function TrainingProposalCard({
         ))}
       </View>
 
+      {/* Qué músculos trabaja, antes de decidir si se guarda. */}
+      <TrainingRadar bare chart={{ trainings: [{ name: training.name, ...muscleVolume(training.routines, (id) => byId.get(id)?.category) }] }} />
+
       {error ? (
         <ThemedText type="small" themeColor="textSecondary">
           {error}
@@ -198,7 +204,7 @@ function TrainingProposalCard({
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two, maxWidth: '96%' },
+  card: { borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two, width: '96%' },
   note: { paddingHorizontal: Spacing.two },
   routines: { gap: Spacing.one },
   routineRow: {

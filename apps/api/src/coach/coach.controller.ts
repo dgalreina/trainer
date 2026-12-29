@@ -16,6 +16,7 @@ import {
   type MealsProposal,
   type PlanProposal,
   type CoachPlan,
+  type TrainingAnalysis,
   type Training,
   type StartReview,
   type UpdateSuggestion,
@@ -27,6 +28,7 @@ import {
 } from "@trainer/shared";
 import { CurrentUser, type AuthUser } from "../auth/current-user.decorator.js";
 import { ZodPipe } from "../common/zod.pipe.js";
+import { TrainingAnalysisService } from "./analysis/training-analysis.service.js";
 import { CoachService } from "./coach.service.js";
 import { CoachProposalsService } from "./proposals/coach-proposals.service.js";
 import { CoachReviewService } from "./review/coach-review.service.js";
@@ -41,6 +43,7 @@ export class CoachController {
     private readonly reviews: CoachReviewService,
     private readonly voice: VoiceService,
     private readonly plans: CoachPlanService,
+    private readonly analyses: TrainingAnalysisService,
   ) {}
 
   /** Empieza a contestar un mensaje (en segundo plano) y devuelve el `jobId` por el que preguntar. */
@@ -143,6 +146,19 @@ export class CoachController {
   @HttpCode(204)
   async removePlan(@CurrentUser() user: AuthUser): Promise<void> {
     await this.plans.remove(user.userId);
+  }
+
+  /** El análisis guardado de un entrenamiento (o null). */
+  @Get("trainings/:id/analysis")
+  async trainingAnalysis(@CurrentUser() user: AuthUser, @Param("id") id: string): Promise<{ analysis: TrainingAnalysis | null }> {
+    return { analysis: await this.analyses.get(user.userId, id) };
+  }
+
+  /** Pide el análisis de un entrenamiento (en segundo plano, si el plan incluye IA). */
+  @Post("trainings/:id/analysis")
+  @HttpCode(202)
+  analyzeTraining(@CurrentUser() user: AuthUser, @Param("id") id: string): Promise<TrainingAnalysis> {
+    return this.analyses.start(user, id);
   }
 
   @Get("usage")

@@ -11,6 +11,8 @@ import { SettingsModule } from "../settings/settings.module.js";
 import { TrainingsModule } from "../trainings/trainings.module.js";
 import { StepsModule } from "../steps/steps.module.js";
 import { WeightsModule } from "../weights/weights.module.js";
+import { TrainingAnalysisDoc, TrainingAnalysisSchema } from "./analysis/training-analysis.schema.js";
+import { TrainingAnalysisService } from "./analysis/training-analysis.service.js";
 import { CoachContextService } from "./coach-context.service.js";
 import { CoachConversationService } from "./coach-conversation.service.js";
 import { CoachMessageDoc, CoachMessageSchema } from "./coach-message.schema.js";
@@ -55,6 +57,7 @@ import { CoachService } from "./coach.service.js";
       { name: VoiceUsageDoc.name, schema: VoiceUsageSchema },
       { name: PushSubscriptionDoc.name, schema: PushSubscriptionSchema },
       { name: CoachPlanDoc.name, schema: CoachPlanSchema },
+      { name: TrainingAnalysisDoc.name, schema: TrainingAnalysisSchema },
       { name: StudyComparisonDoc.name, schema: StudyComparisonSchema },
       { name: StudyPhotoDoc.name, schema: StudyPhotoSchema },
       { name: StudyConsentDoc.name, schema: StudyConsentSchema },
@@ -89,6 +92,7 @@ import { CoachService } from "./coach.service.js";
     CoachUsageService,
     DietTranslator,
     NutritionTargetsService,
+    TrainingAnalysisService,
     TrainingTranslator,
     VoiceService,
   ],

@@ -41,6 +41,7 @@ import { CoachLogService } from "../log/coach-log.service.js";
 import { LogError } from "../log/day-log.js";
 import { NutritionTargetsService } from "../nutrition-targets.service.js";
 import { CoachProposalsService, ProposalError } from "../proposals/coach-proposals.service.js";
+import { describeRoutines, plannedSetText } from "./describe-routines.js";
 import {
   analyzeTrainingsInput,
   dayLogInput,
@@ -89,10 +90,6 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const kg = (n: number) => (Number.isInteger(n) ? String(n) : String(round1(n)));
 /** «8×60» (repeticiones × kg). */
 const setText = (s: { reps: number; weightKg: number }) => `${s.reps > 0 ? s.reps : "?"}×${kg(s.weightKg)}`;
-/** Una serie planeada: puede no tener repeticiones o peso previstos («8×—», «—×60»). */
-const plannedSetText = (s: { reps?: number; weightKg?: number }) =>
-  `${s.reps ?? "—"}×${s.weightKg === undefined ? "—" : kg(s.weightKg)}`;
-
 /** Lo que devuelve una herramienta: el resultado para Claude y, si preparó un entrenamiento, el id de la propuesta. */
 export interface ToolOutcome {
   content: unknown;
@@ -630,16 +627,7 @@ export class CoachToolsService {
         ...(t.id === settings.activeTrainingId ? { current: true } : {}),
         cycles: t.durationWeeks,
         setsPerCycle: { ...volumes[i].sets, otros: volumes[i].other },
-        routines: t.routines.map((r, day) => ({
-          day: dayLabel(day),
-          name: r.name || null,
-          restSeconds: r.restSeconds,
-          exercises: r.slots.map(
-            (slot) =>
-              `${byId.get(slot.exerciseId)?.name ?? "Ejercicio"}: ${slot.sets.map(plannedSetText).join(", ")}` +
-              `${slot.technique ? ` [${slot.technique}]` : ""}${slot.notes ? ` (${slot.notes})` : ""}`,
-          ),
-        })),
+        routines: describeRoutines(t.routines, byId),
       })),
       ...(left.length > 0
         ? {

@@ -19,6 +19,17 @@ export interface TrainingChart {
   trainings: (MuscleVolume & { name: string })[];
 }
 
+/** El análisis de un entrenamiento que se pide con un botón desde su pantalla. */
+export interface TrainingAnalysis {
+  status: "running" | "done" | "error";
+  /** El último análisis que salió bien, en Markdown. */
+  text?: string;
+  /** El entrenamiento ha cambiado desde que se escribió. */
+  outdated?: boolean;
+  /** El fallo fue del servicio de IA. */
+  unavailable?: boolean;
+}
+
 /**
  * Series por grupo muscular en un ciclo. Cada ejercicio cuenta solo para su grupo principal (el press de banca, para
  * pecho y no para tríceps): el catálogo no guarda los secundarios.
