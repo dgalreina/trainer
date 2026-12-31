@@ -22,7 +22,7 @@ interface SettingsValue {
   /** El entrenamiento que el usuario tiene en marcha ahora, si lo hay. */
   activeTraining: Training | null;
   setActiveTraining: (id: string | null) => Promise<void>;
-  /** «Desmarcar todos»: desde ahora no cuentan los entrenos anteriores para marcar rutinas como hechas. */
+  /** «Nuevo ciclo»: no cuentan los entrenos anteriores para las rutinas hechas y el entrenamiento actual sube de ciclo. */
   resetRoutines: () => Promise<void>;
   /** Gasto diario extra (kcal) por moverte y digerir que se suma al basal en las gráficas; null lo quita. */
   setExtraBurn: (kcal: number | null) => Promise<void>;
@@ -66,7 +66,7 @@ const normalize = (s: UserSettings): UserSettings => ({
 /** Qué entrenamiento y qué dieta tiene el usuario en marcha ahora. */
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { status } = useAuth();
-  const { trainings } = useTrainings();
+  const { trainings, refresh: refreshTrainings } = useTrainings();
   const { diets } = useDiets();
   const [settings, setSettings] = useState<UserSettings>(EMPTY);
   const [loaded, setLoaded] = useState(false);
@@ -94,7 +94,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const resetRoutines = useCallback(async () => {
     setSettings(normalize(await api.put<UserSettings>('/me/settings', { routinesResetAt: new Date().toISOString() })));
-  }, []);
+    // El servidor acaba de pasar el entrenamiento actual al ciclo siguiente: sin volver a pedirlo, seguiría saliendo el de antes.
+    await refreshTrainings(true);
+  }, [refreshTrainings]);
 
   const setExtraBurn = useCallback(async (kcal: number | null) => {
     setSettings(normalize(await api.put<UserSettings>('/me/settings', { extraBurnKcal: kcal })));

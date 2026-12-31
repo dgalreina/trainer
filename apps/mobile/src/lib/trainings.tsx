@@ -32,8 +32,11 @@ interface TrainingsValue {
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
-  /** Vuelve a pedir la lista al servidor sin mostrar la carga (por si cambió desde otro dispositivo). */
-  refresh: () => Promise<void>;
+  /**
+   * Vuelve a pedir la lista al servidor sin mostrar la carga (por si cambió desde otro dispositivo). Con `fresh`, no vale una
+   * petición que ya estuviera en camino: hace falta cuando se acaba de cambiar algo en el servidor.
+   */
+  refresh: (fresh?: boolean) => Promise<void>;
   /** Copia una plantilla a «Mis entrenos», empezando en `startDate`, y devuelve el entrenamiento creado. */
   applyTemplate: (templateId: string, startDate: string) => Promise<Training>;
   create: (training: CreateTraining) => Promise<Training>;
@@ -77,7 +80,8 @@ export function TrainingsProvider({ children }: { children: ReactNode }) {
     }
   }, [fetchAll]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (fresh?: boolean) => {
+    if (fresh) inflight.current = null;
     try {
       setTrainings(await fetchAll());
     } catch {
