@@ -1,10 +1,11 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { requestLang } from "../../i18n/language.js";
 import { coachTexts } from "../coach-texts.js";
 import {
   availableEquipment,
   canDoWith,
   dayLabel,
+  type TrainingProposal,
   CHART_DEFAULT_TRAININGS,
   CHART_MAX_TRAININGS,
   dayMeals,
@@ -41,6 +42,8 @@ import { CoachLogService } from "../log/coach-log.service.js";
 import { LogError } from "../log/day-log.js";
 import { NutritionTargetsService } from "../nutrition-targets.service.js";
 import { CoachProposalsService, ProposalError } from "../proposals/coach-proposals.service.js";
+import { TrainingAnalysisWriter } from "../analysis/training-analysis.writer.js";
+import { CoachModelPolicy } from "../model-policy.js";
 import { describeRoutines, plannedSetText } from "./describe-routines.js";
 import {
   analyzeTrainingsInput,
@@ -110,6 +113,8 @@ export interface ToolOutcome {
  */
 @Injectable()
 export class CoachToolsService {
+  private readonly logger = new Logger(CoachToolsService.name);
+
   constructor(
     private readonly sessions: SessionsService,
     private readonly exercises: ExercisesService,
@@ -125,6 +130,8 @@ export class CoachToolsService {
     private readonly profile: ProfileService,
     private readonly log: CoachLogService,
     private readonly plans: CoachPlanService,
+    private readonly analysisWriter: TrainingAnalysisWriter,
+    private readonly models: CoachModelPolicy,
     @InjectModel(StudyComparisonDoc.name) private readonly studyComparisons: Model<StudyComparisonDoc>,
     @InjectModel(StudyPhotoDoc.name) private readonly studyPhotos: Model<StudyPhotoDoc>,
     @InjectModel(StudyConsentDoc.name) private readonly studyConsents: Model<StudyConsentDoc>,
@@ -275,12 +282,16 @@ export class CoachToolsService {
     try {
       const { proposal, substitutions } = await this.proposals.createTraining(userId, design.data);
       const exercises = proposal.training.routines.reduce((n, r) => n + r.slots.length, 0);
+      const analysed = await this.analyseProposal(userId, proposal);
       return {
         proposalId: proposal.id,
         proposalKind: "training" as const,
         content: {
           ok: true,
-          summary: `${proposal.training.routines.length} días, ${exercises} ejercicios, ${proposal.training.durationWeeks} semanas.`,
+          summary: `${proposal.training.routines.length} días, ${exercises} ejercicios, ${proposal.training.durationWeeks} ciclos (un ciclo es una vuelta por todos los días).`,
+          ...(analysed
+            ? { analysis: "La tarjeta ya lleva la gráfica de series por músculo y este análisis: no lo repitas, contesta en 2 o 3 líneas.", text: analysed }
+            : {}),
           // Ejercicios que se han cambiado por otro parecido: menciónalo con naturalidad para que lo que dices coincida con la tarjeta.
           ...(substitutions.length > 0 ? { exercisesChanged: substitutions } : {}),
           note:
@@ -292,6 +303,19 @@ export class CoachToolsService {
       };
     } catch (error) {
       return { content: { error: error instanceof ProposalError ? error.message : "No he podido preparar el entrenamiento ahora mismo." } };
+    }
+  }
+
+  /** El análisis que sale en la tarjeta. Si falla, la propuesta sale sin él (queda el botón «Analizar» al guardarla). */
+  private async analyseProposal(userId: string, proposal: TrainingProposal): Promise<string | null> {
+    try {
+      const text = await this.analysisWriter.write(userId, proposal.training, this.models.designModel(userId));
+      await this.proposals.setAnalysis(userId, proposal.id, text);
+      return text;
+    } catch (error) {
+      // Nunca el texto: son datos de salud.
+      this.logger.warn(`Propuesta sin análisis: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
     }
   }
 

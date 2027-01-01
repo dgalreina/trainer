@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { RichText } from '@/components/coach/rich-text';
 import { DietProposalCard } from '@/components/coach/diet-proposal-card';
 import { MealLogCard } from '@/components/coach/meal-log-card';
 import { PlanProposalCard } from '@/components/coach/plan-proposal-card';
@@ -155,6 +156,14 @@ function TrainingProposalCard({
 
       {/* Qué músculos trabaja, antes de decidir si se guarda. */}
       <TrainingRadar bare chart={{ trainings: [{ name: training.name, ...muscleVolume(training.routines, (id) => byId.get(id)?.category) }] }} />
+      {proposal.analysis ? (
+        <View style={[styles.analysis, { backgroundColor: theme.skySoft }]}>
+          <ThemedText type="smallBold" style={{ color: theme.aiText }}>
+            {t.trainingRadar.coachSays}
+          </ThemedText>
+          <RichText text={proposal.analysis} />
+        </View>
+      ) : null}
 
       {error ? (
         <ThemedText type="small" themeColor="textSecondary">
@@ -207,6 +216,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two, width: '96%' },
   note: { paddingHorizontal: Spacing.two },
   routines: { gap: Spacing.one },
+  analysis: { borderRadius: Radius.control, padding: Spacing.three, gap: Spacing.two },
   routineRow: {
     flexDirection: 'row',
     alignItems: 'center',

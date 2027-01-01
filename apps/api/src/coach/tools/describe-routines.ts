@@ -7,7 +7,7 @@ export const plannedSetText = (s: { reps?: number; weightKg?: number }) =>
   `${s.reps ?? "—"}×${s.weightKg === undefined ? "—" : kg(s.weightKg)}`;
 
 /** Las rutinas en texto compacto, para el entrenador. */
-export function describeRoutines(routines: readonly Routine[], byId: ReadonlyMap<string, { name: string }>) {
+export function describeRoutines(routines: readonly Omit<Routine, "id">[], byId: ReadonlyMap<string, { name: string }>) {
   return routines.map((r, day) => ({
     day: dayLabel(day),
     name: r.name || null,

@@ -13,6 +13,7 @@ import { StepsModule } from "../steps/steps.module.js";
 import { WeightsModule } from "../weights/weights.module.js";
 import { TrainingAnalysisDoc, TrainingAnalysisSchema } from "./analysis/training-analysis.schema.js";
 import { TrainingAnalysisService } from "./analysis/training-analysis.service.js";
+import { TrainingAnalysisWriter } from "./analysis/training-analysis.writer.js";
 import { CoachContextService } from "./coach-context.service.js";
 import { CoachConversationService } from "./coach-conversation.service.js";
 import { CoachMessageDoc, CoachMessageSchema } from "./coach-message.schema.js";
@@ -93,6 +94,7 @@ import { CoachService } from "./coach.service.js";
     DietTranslator,
     NutritionTargetsService,
     TrainingAnalysisService,
+    TrainingAnalysisWriter,
     TrainingTranslator,
     VoiceService,
   ],

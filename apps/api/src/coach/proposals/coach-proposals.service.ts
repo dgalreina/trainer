@@ -28,6 +28,8 @@ import {
   trainingProposalPayloadSchema,
 } from "@trainer/shared";
 import { isValidObjectId, type Model } from "mongoose";
+import { TrainingAnalysisDoc } from "../analysis/training-analysis.schema.js";
+import { trainingHash } from "../analysis/training-analysis.writer.js";
 import { DietsService } from "../../diets/diets.service.js";
 import { ExercisesService } from "../../exercises/exercises.service.js";
 import { FoodsService } from "../../foods/foods.service.js";
@@ -81,6 +83,7 @@ const toView = (doc: CoachProposalDocument): CoachProposal =>
         id: doc.id,
         status: doc.status,
         training: doc.training!,
+        ...(doc.analysis ? { analysis: doc.analysis } : {}),
         ...(doc.trainingId ? { trainingId: doc.trainingId } : {}),
       };
 
@@ -110,6 +113,7 @@ export class CoachProposalsService {
     private readonly profile: ProfileService,
     private readonly log: CoachLogService,
     private readonly plans: CoachPlanService,
+    @InjectModel(TrainingAnalysisDoc.name) private readonly analyses: Model<TrainingAnalysisDoc>,
   ) {}
 
   /** La tarjeta del plan hasta una fecha. Las fechas las valida el código; si no valen, el motivo vuelve al entrenador. Sustituye a otra pendiente. */
@@ -215,6 +219,11 @@ export class CoachProposalsService {
       }),
     );
     return { proposal: toView(doc) as TrainingProposal, substitutions };
+  }
+
+  /** El análisis de un entrenamiento propuesto: se ve en la tarjeta y, si se guarda, se queda dentro. */
+  async setAnalysis(userId: string, id: string, analysis: string): Promise<void> {
+    await this.model.updateOne({ _id: id, userId }, { $set: { analysis } });
   }
 
   /**
@@ -417,6 +426,12 @@ export class CoachProposalsService {
     }
     doc.trainingId = created.id;
     await doc.save();
+    if (doc.analysis) {
+      // El análisis que ya leyó en la tarjeta. Si no se puede guardar, el entrenamiento queda igual (se pide con el botón).
+      await this.analyses
+        .create({ userId, trainingId: created.id, status: "done", text: doc.analysis, hash: trainingHash(created) })
+        .catch((e) => this.logger.warn(`No se pudo guardar el análisis: ${e instanceof Error ? e.message : String(e)}`));
+    }
     if (setActive) await this.settings.update(userId, { activeTrainingId: created.id });
     return created;
   }

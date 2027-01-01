@@ -8,6 +8,8 @@ const STATE: Record<ProposalStatus, string> = {
 
 function cardLine(proposal: CoachProposal): string {
   const state = STATE[proposal.status];
+  // El análisis va en la tarjeta: sin esto no sabría de qué le hablan si pide cambiar algo de lo que dice.
+  if (proposal.kind === "training" && proposal.analysis) return `Tarjeta de entrenamiento (${state}), con este análisis tuyo: ${proposal.analysis.slice(0, 900)}`;
   if (proposal.kind !== "meals") return `Tarjeta de ${proposal.kind === "diet" ? "dieta" : proposal.kind === "plan" ? "plan hasta una fecha" : "entrenamiento"} (${state}).`;
   const changes = proposal.meals.changes
     // Con la acción, la hora y los ids: si rehace la tarjeta, que no cambie ni pierda nada de la anterior.

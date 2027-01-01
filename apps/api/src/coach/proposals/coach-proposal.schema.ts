@@ -19,6 +19,10 @@ export class CoachProposalDoc {
   @Prop({ type: Object })
   training?: TrainingProposalPayload;
 
+  /** El análisis del entrenamiento propuesto, en Markdown. */
+  @Prop({ type: String })
+  analysis?: string;
+
   /** Lo mismo, si es una dieta. */
   @Prop({ type: Object })
   diet?: DietProposalPayload;

@@ -79,6 +79,8 @@ export interface TrainingProposal {
   id: string;
   status: ProposalStatus;
   training: TrainingProposalPayload;
+  /** El análisis del entrenador, en Markdown (se guarda con el entrenamiento). */
+  analysis?: string;
   /** Si ya se aceptó: el id del entrenamiento que se creó (para abrirlo desde la tarjeta). */
   trainingId?: string;
 }
