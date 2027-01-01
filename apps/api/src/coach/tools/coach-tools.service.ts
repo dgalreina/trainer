@@ -45,6 +45,7 @@ import { CoachProposalsService, ProposalError } from "../proposals/coach-proposa
 import { TrainingAnalysisWriter } from "../analysis/training-analysis.writer.js";
 import { CoachModelPolicy } from "../model-policy.js";
 import { describeRoutines, plannedSetText } from "./describe-routines.js";
+import { setsPerCycle } from "../card-note.js";
 import {
   analyzeTrainingsInput,
   dayLogInput,
@@ -283,11 +284,14 @@ export class CoachToolsService {
       const { proposal, substitutions } = await this.proposals.createTraining(userId, design.data);
       const exercises = proposal.training.routines.reduce((n, r) => n + r.slots.length, 0);
       const analysed = await this.analyseProposal(userId, proposal);
+      const categories = new Map((await this.exercises.listWithEquipment(userId)).map((e) => [e.id, e.category]));
       return {
         proposalId: proposal.id,
         proposalKind: "training" as const,
         content: {
           ok: true,
+          // Contadas por la app: si da cifras, son estas.
+          setsPerCycle: setsPerCycle(proposal.training.routines, (id) => categories.get(id)),
           summary: `${proposal.training.routines.length} días, ${exercises} ejercicios, ${proposal.training.durationWeeks} ciclos (un ciclo es una vuelta por todos los días).`,
           ...(analysed
             ? { analysis: "La tarjeta ya lleva la gráfica de series por músculo y este análisis: no lo repitas, contesta en 2 o 3 líneas.", text: analysed }

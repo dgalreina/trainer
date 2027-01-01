@@ -46,6 +46,20 @@ const ERRORS: Record<string, string> = {
 const SILENCE_LIMIT_MS = 45_000;
 
 /**
+ * Une los trozos reconocidos. En Android cada trozo nuevo trae otra vez todo lo anterior («quiero», «quiero priorizar»…):
+ * sumarlos repetía la frase entera muchas veces, así que ese trozo sustituye a lo que había.
+ */
+function joinResults(results: ArrayLike<ArrayLike<{ transcript: string }>>): string {
+  let text = '';
+  for (let i = 0; i < results.length; i++) {
+    const piece = results[i][0].transcript;
+    const repeats = text !== '' && piece.trim().toLowerCase().startsWith(text.trim().toLowerCase());
+    text = repeats ? piece : text + piece;
+  }
+  return text.trim();
+}
+
+/**
  * Dictado por voz (solo web, con el reconocimiento del navegador: gratis y sin backend). `onText` recibe el texto dictado
  * hasta ahora (lo provisional se va corrigiendo) y quien lo use decide cómo unirlo a lo que ya había escrito.
  * El navegador corta solo al quedarse uno callado: se vuelve a escuchar hasta que se pare a mano (o pase mucho en
@@ -79,9 +93,7 @@ export function useDictation(onText: (text: string) => void) {
     r.continuous = true;
     r.interimResults = true;
     r.onresult = (e) => {
-      let text = '';
-      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
-      said = [before, text.trim()].filter(Boolean).join(' ');
+      said = [before, joinResults(e.results)].filter(Boolean).join(' ');
       heardAt.current = Date.now();
       callback.current(said);
     };

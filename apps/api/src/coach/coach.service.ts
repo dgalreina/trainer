@@ -33,6 +33,7 @@ import { requestLang } from "../i18n/language.js";
 import { translateError } from "../i18n/errors.js";
 import { coachTexts } from "./coach-texts.js";
 import { actionRecord } from "./card-note.js";
+import { ExercisesService } from "../exercises/exercises.service.js";
 
 /**
  * Tope de tokens de cada respuesta: acota lo que puede costar una sola llamada. Incluye los tokens de pensamiento (con
@@ -113,6 +114,7 @@ export class CoachService {
     private readonly settings: SettingsService,
     private readonly policy: CoachModelPolicy,
     private readonly storage: PhotoStorage,
+    private readonly exercises: ExercisesService,
   ) {}
 
   /**
@@ -271,7 +273,9 @@ export class CoachService {
     ]);
     // Detrás de la ficha, lo que ya hizo (tarjetas con su estado de ahora y lo apuntado).
     const cards = await this.proposals.views(userId, done.flatMap((d) => (d.proposalId ? [d.proposalId] : [])));
-    const card = baseCard + actionRecord(done, cards);
+    const catalog = [...cards.values()].some((c) => c.kind === "training") ? await this.exercises.listWithEquipment(userId) : [];
+    const categories = new Map(catalog.map((e) => [e.id, e.category]));
+    const card = baseCard + actionRecord(done, cards, (id) => categories.get(id));
     // Lo que se manda a Claude. Los pasos con herramientas viven solo aquí, en esta llamada: no se guardan en la conversación.
     const trimmed = trimHistory([...past, { role: "user" as const, content: text || "(foto)" }]);
     // Sin campos de más: la API de Claude rechaza los que no conoce.
