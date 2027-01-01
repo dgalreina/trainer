@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import { PhotoStorage } from "../photos/photo-storage.js";
 import { sanitizeJpegSized } from "../photos/jpeg.js";
 import { SettingsService } from "../settings/settings.service.js";
-import { anthropic, CHAT_MODEL, modelsFor, reasoningFor } from "./anthropic.js";
+import { anthropic, CHAT_MODEL, DESIGN_MAX_TOKENS, designReasoningFor, modelsFor, reasoningFor } from "./anthropic.js";
 import { CoachModelPolicy } from "./model-policy.js";
 import { CoachContextService } from "./coach-context.service.js";
 import { activityFor, JobProgress } from "./coach-job-progress.js";
@@ -43,8 +43,8 @@ const MAX_TOKENS = 6000;
 /** Cuántas vueltas de «Claude pide una herramienta → la ejecutamos» se permiten por mensaje. Cada vuelta es una llamada que cuesta. */
 const MAX_TOOL_TURNS = 6;
 /**
- * Las herramientas que DISEÑAN algo nuevo: cuando el modelo de chat (Haiku) las pide, el mensaje se repite entero con
- * Sonnet, que es quien diseña entrenamientos y dietas.
+ * Las herramientas que DISEÑAN algo nuevo: cuando se piden con los ajustes del chat, esa vuelta se corta y se repite con
+ * los de diseñar (Sonnet con esfuerzo alto).
  */
 const DESIGN_TOOLS = new Set(["proposeTraining", "proposeDiet", "proposePlan"]);
 /** Cuánta conversación se reenvía a Claude en cada llamada (en tokens estimados). La API no tiene memoria: se manda el historial. */
@@ -334,18 +334,19 @@ export class CoachService {
     const models = modelsFor(aiTier(month.totalTokens, month.capTokens));
     this.policy.set(userId, aiTier(month.totalTokens, month.capTokens));
     let model = models.chat;
-    // Con Haiku en el chat, si pide diseñar algo nuevo se pasa a Sonnet (solo si el diseño va con otro modelo).
-    const canEscalate = models.chat === CHAT_MODEL && models.design !== CHAT_MODEL;
+    // Si pide diseñar algo nuevo, se pasa al modelo y al esfuerzo de diseñar (con todo en Haiku no hay nada que subir).
+    let designing = false;
     // Lo que apunta por su cuenta, para recordárselo en los mensajes siguientes.
     const actions: string[] = [];
     try {
       for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
         // Cada vuelta es una llamada que cuesta: el tope mensual se vuelve a comprobar (la primera ya lo hizo `startChat`).
         if (turn > 0) await this.assertQuota(user);
-        const response = await this.ask(userId, card, convo, turn === MAX_TOOL_TURNS - 1, progress, model, canEscalate && model === CHAT_MODEL);
+        const response = await this.ask(userId, card, convo, turn === MAX_TOOL_TURNS - 1, progress, model, designing, !designing && models.design !== CHAT_MODEL);
         if (response === "escalate") {
-          // Haiku quería diseñar algo nuevo: se descarta su intento (apenas ha costado) y esta misma vuelta la hace Sonnet.
+          // Quería diseñar algo nuevo: se descarta su intento (apenas ha costado) y esta misma vuelta se hace para diseñar.
           model = models.design;
+          designing = true;
           progress.discardTurn();
           turn -= 1;
           continue;
@@ -434,14 +435,16 @@ export class CoachService {
     lastTurn: boolean,
     progress: JobProgress,
     model: string,
+    designing: boolean,
     canEscalate: boolean,
   ): Promise<Anthropic.Message | "escalate"> {
     const params: Anthropic.MessageStreamParams = {
       model,
-      max_tokens: MAX_TOKENS,
+      max_tokens: designing ? DESIGN_MAX_TOKENS : MAX_TOKENS,
       // Un chat no necesita razonar a fondo: poco o nada de pensamiento (más rápido y barato; según el modelo). Los
       // tokens de pensamiento cuentan contra max_tokens, así que dejarlos activos podría gastar la respuesta entera.
-      ...reasoningFor(model),
+      // Diseñar es la excepción: ahí sí merece la pena que piense más.
+      ...(designing ? designReasoningFor(model) : reasoningFor(model)),
       system: [
         // Parte estable (se puede cachear: cambia solo cuando se edita el prompt)...
         { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
@@ -482,7 +485,7 @@ export class CoachService {
     params: Anthropic.MessageStreamParams,
     progress: JobProgress,
     retry = true,
-    /** Con el modelo barato: si pide diseñar un entrenamiento o una dieta, se corta en seco y se devuelve `"escalate"`. */
+    /** Con los ajustes del chat: si pide diseñar algo nuevo, se corta en seco y se devuelve `"escalate"`. */
     canEscalate = false,
   ): Promise<Anthropic.Message | "escalate"> {
     const stream = anthropic().messages.stream(params);

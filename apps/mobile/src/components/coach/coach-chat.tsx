@@ -420,6 +420,12 @@ export function CoachChat() {
   }, [visible]);
   useEffect(() => stopSpeech, []);
 
+  // El chat sigue montado al cerrarse: el micrófono se apaga aquí.
+  const stopDictation = dictation.stop;
+  useEffect(() => {
+    if (!open) stopDictation();
+  }, [open, stopDictation]);
+
   if (!mounted) return null;
 
   // «Pedir cambios» de una propuesta: el cuadro de texto queda listo para decir qué cambiar.

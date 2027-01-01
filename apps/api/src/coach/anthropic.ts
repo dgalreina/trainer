@@ -31,6 +31,17 @@ export function reasoningFor(model: string): { thinking: { type: "between_tools"
     : { thinking: { type: "disabled" } };
 }
 
+/** Tope de tokens de la vuelta que diseña: con esfuerzo alto se piensa más, y el pensamiento cuenta contra el tope. */
+export const DESIGN_MAX_TOKENS = 16000;
+
+/**
+ * El razonamiento al DISEÑAR un entrenamiento, una dieta o un plan: con esfuerzo alto (el valor por defecto de la API), que
+ * apenas cuesta más y da repartos más estables. El resto (chat, consultas, traducciones) sigue en bajo.
+ */
+export function designReasoningFor(model: string): { thinking: { type: "between_tools" } | { type: "disabled" }; output_config?: { effort: "low" | "high" } } {
+  return model !== CHAT_MODEL ? { thinking: { type: "between_tools" }, output_config: { effort: "high" } } : reasoningFor(model);
+}
+
 let client: Anthropic | null = null;
 
 /** Desde cuándo Anthropic rechaza por falta de saldo (null = con saldo, o aún no se ha visto). Solo en memoria. */
